@@ -1,5 +1,5 @@
 /**
- * Jade.io integration for Mike OSS
+ * Jade.io integration for Rose
  *
  * Provides Australian case-law citation validation, judgment retrieval and
  * AGLC4 citation formatting via Jade.io (BarNet).

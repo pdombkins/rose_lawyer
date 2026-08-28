@@ -1,5 +1,5 @@
 /**
- * Jade.io tool definitions, system prompt, and event types for Mike OSS.
+ * Jade.io tool definitions, system prompt, and event types for Rose.
  *
  * ⚠️  RESEARCH & EDUCATIONAL USE ONLY. Jade.io (BarNet) requires prior written
  * permission for automated access — obtain it before enabling these tools in a

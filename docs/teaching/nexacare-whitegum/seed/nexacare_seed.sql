@@ -1,5 +1,5 @@
 -- ============================================================================
--- NexaCare / Whitegum case study — seed data for Mike (Australia)
+-- NexaCare / Whitegum case study — seed data for Rose
 -- For research and educational purposes only. All entities, people, documents
 -- and disputes are fictional. Not legal advice.
 --
