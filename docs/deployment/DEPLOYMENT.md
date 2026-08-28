@@ -33,7 +33,7 @@ Prepared in the repo already (no action needed):
 
 ## Part 1 — Backend on Railway
 
-1. In Railway, **New Project → Deploy from GitHub repo** → pick `pdombkins/mikeOSS_Australia`.
+1. In Railway, **New Project → Deploy from GitHub repo** → pick `pdombkins/rose_lawyer`.
 2. **Set the root directory to `backend`** (Settings → Root Directory). Railway
    will detect `nixpacks.toml` and build from there.
 3. **Variables** (Settings → Variables): copy every key/value from your local

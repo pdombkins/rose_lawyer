@@ -3,7 +3,7 @@
 ## Me
 Peter Dombkins, Adjunct Associate Professor in Legal Transformation (UNSW). Building Rose as a **research and educational** project for teaching law students about legal technology — not for commercial use.
 Email: pdombkins@gmail.com
-GitHub: pdombkins/mikeOSS_Australia
+GitHub: pdombkins/rose_lawyer
 
 ## Project
 **Rose** — Australian fork of Mike OSS. AI legal assistant for Australian/NZ law. **For research and educational purposes only** (not commercial; not legal advice).

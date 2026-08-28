@@ -7,7 +7,7 @@
 | Mike OSS | Open-source legal AI assistant base |
 | rose.lawyer | Primary live URL (custom domain on the rose-lawyer Cloudflare Worker; DNS migrated from Sav to Cloudflare) |
 | rose-lawyer.pdombkins.workers.dev | Underlying Workers.dev URL (fallback, always works even if the custom domain has issues) |
-| pdombkins/mikeOSS_Australia | GitHub repo |
+| pdombkins/rose_lawyer | GitHub repo |
 
 ## Legal Research
 | Term | Meaning |

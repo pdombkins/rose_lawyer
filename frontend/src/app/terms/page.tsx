@@ -152,12 +152,12 @@ export default function TermsPage() {
                     Affero General Public License, version 3 (AGPL-3.0). The
                     source code, including any modifications, is available at{" "}
                     <a
-                        href="https://github.com/pdombkins/mikeOSS_Australia"
+                        href="https://github.com/pdombkins/rose_lawyer"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:underline"
                     >
-                        github.com/pdombkins/mikeOSS_Australia
+                        github.com/pdombkins/rose_lawyer
                     </a>
                     , and your use of the underlying code is governed by that
                     licence. Documents, notes, or other content you upload or

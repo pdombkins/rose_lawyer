@@ -5,7 +5,7 @@ Australian fork of Mike OSS — an AI legal document assistant for Australian/NZ
 **For research and educational purposes only** (university teaching project; not commercial, not legal advice).
 
 ## Repo
-https://github.com/pdombkins/mikeOSS_Australia (branch: main)
+https://github.com/pdombkins/rose_lawyer (branch: main)
 
 ## Stack
 - **Frontend**: Next.js 16 with Turbopack, port 3000 (`npm run dev --prefix frontend`)

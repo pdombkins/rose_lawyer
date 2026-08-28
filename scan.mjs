@@ -18,7 +18,7 @@ import { execFile, execFileSync } from "node:child_process";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const UPSTREAM = "willchen96/mike";
-const MY_FORK = "pdombkins/mikeOSS_Australia";
+const MY_FORK = "pdombkins/rose_lawyer";
 const REGISTER = join(DIR, "register.json");
 const REPORTS = join(DIR, "reports");
 const API = "https://api.github.com";
