@@ -43,6 +43,7 @@ function resolveSofficeBinaryPaths(): string[] {
     "/snap/bin/libreoffice",
     "/opt/libreoffice/program/soffice",
     "/opt/libreoffice7.6/program/soffice",
+    "/Applications/LibreOffice.app/Contents/MacOS/soffice",
   ]) {
     candidates.add(filePath);
   }
