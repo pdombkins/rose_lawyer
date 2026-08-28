@@ -23,7 +23,7 @@ interface Task {
   priority: string;
   assignedTo: string;
   assignedToName: string;
-  status: 'Open' | 'In Progress' | 'Completed' | 'Paused' | 'Late' | 'Cancelled';
+  status: 'open' | 'in_progress' | 'completed' | 'paused' | 'late' | 'cancelled';
   dueDate: string;
   commencementDate: string;
   completedDate?: string;
@@ -36,6 +36,11 @@ interface GroupedTasksTableProps {
   tasks: Task[];
   onEditTask: (task: Task) => void;
 }
+
+const formatStatusLabel = (status: string) =>
+  status
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 
 const getStatusIcon = (status: string) => {
   switch (status.toLowerCase()) {
@@ -166,9 +171,7 @@ const TaskRow = ({ task, onEditTask }: { task: Task; onEditTask: (task: Task) =>
     <TableCell className="p-2">
       <div className="space-y-1 min-w-[80px]">
        <Badge className={`${getStatusColor(task.status)} text-xs px-1 py-0`}>
-         {task.status === 'Open' ? 'Open' : 
-          task.status === 'In Progress' ? 'In Progress' :
-          task.status}
+         {formatStatusLabel(task.status)}
        </Badge>
         <Progress value={getProgressPercentage(task)} className="h-1" />
         <div className="text-xs text-muted-foreground text-center">
