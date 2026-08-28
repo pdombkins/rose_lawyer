@@ -58,5 +58,5 @@ The source documents contain **planted deviations** so that correct AI output is
 
 - Setup order matters: run the SQL first, import the clauses CSV via the UI second (embeddings), upload documents third. Per-student vs shared-account trade-offs are covered in `seed/README.md`.
 - If Jade access is not admin-approved (default), verification runs in human self-validation mode — this is the pedagogically preferable mode.
-- The seeded scenario dates are September–October 2025 (fixed by the case study). Deadline notifications will not fire for past dates; treat the list as a snapshot of Week 2 state, or update `due_at` values to the current teaching week if you want the 72-hour deadline sweep and notifications to demonstrate live.
+- The **source documents** keep their original in-narrative dates (September–October 2025, fixed by the case study), but the **matter tracker has been rolled forward**: crisis Monday = **Mon 21 Sep 2026** (Week 2), MediTrax deadline = **Mon 28 Sep 2026, 5:00pm** (Week 3). The 72-hour deadline sweep and notifications therefore fire live during term. Re-anchor for a future term with `seed/reanchor_calendar.sql`.
 - Cost visibility: consider setting a small monthly budget per student account so the budget banner and 80% notification behaviour appear during the course.

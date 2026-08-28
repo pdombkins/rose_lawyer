@@ -1,6 +1,8 @@
 # LAWS3850 Week 9 — run sheet
 
 Transformation and change management · NexaCare/Whitegum · Kendry & Slate
+**Runs Monday 9 November 2026 (Week 9, T3 2026).**
+
 
 ## What this week is
 
@@ -22,16 +24,29 @@ firm's own data rather than with adjectives.
 
 ## The evidence this week runs on
 
-Verified against the live database on 30 July 2026:
+Re-verified against the live database on 28 August 2026, after the whole K&S
+dataset was rolled forward 54 weeks (see *Anchoring* below). The matter now runs
+**14 Sep – 6 Nov 2026** — Week 1 to Week 8 of term — so students watch it fail in
+real time instead of reading a post-mortem, and by Week 9 every task is overdue:
 
-- NexaCare: **49 tasks, 0 completed, all 49 past their due date**
+- NexaCare: **49 tasks, 2 completed, all 49 past their due date** by Week 9
 - **650 estimated hours** in the task plan against **27 hours ever recorded**
 - **45 of 49 tasks carry zero recorded time**
 - Firm-wide time ledger by source: **0 contemporaneous, 275 adjustment,
-  32 auto-sync**
-- Matter team: Bentley (partner, 17 assignments, 55 est / 1.5 act) · Chen
-  (SA, 25 / 187 / 6.5) · Rahman (JA, 24 / 242 / 5) · Rossi (paralegal,
-  27 / 166 / 9)
+  32 auto-sync** (adjustments net to **−519.5 hours**)
+- Matter team assignments: Rossi (paralegal, 27) · Chen (SA, 25) ·
+  Rahman (JA, 24) · Bentley (partner, 17)
+
+> **Two figures changed on 28 Aug 2026 and the old ones are in circulation.**
+> (1) "0 completed" was always an artefact: two tasks were stored as `Completed`
+> with a capital C, which every case-sensitive check in the app missed. Status
+> casing is now normalised, so the honest number is **2 of 49**.
+> (2) `tasks.actual_hours` had drifted to 22 against a time ledger of 27; rolling
+> the dates fired `trg_time_entries_after_refresh`, which recomputed it. Task
+> hours and the ledger now agree at **27**, which is what this run sheet always
+> claimed. The per-person est/act hour splits previously listed here were
+> computed on a different basis and no longer reconcile — **re-derive them from
+> the live data before quoting them**.
 
 The matter is planned but not tracked, and time is reconstructed rather than
 recorded. That is the burning platform, and it is genuine — nothing was
@@ -40,6 +55,32 @@ staged for this week.
 **Do not give students these numbers.** Workflow 1 makes them find them. A
 case for change someone handed you is not a case for change you can defend
 when a partner pushes back, and being pushed back on is the entire skill.
+
+### Anchoring — read before re-dating anything
+
+The K&S dataset is anchored to the same in-narrative crisis day as the Rose
+matter tracker: **Mon 8 Sep 2025 (original) → Mon 21 Sep 2026 (T3 2026)**, a
+shift of exactly 54 weeks, so every weekday survives. That single shift is what
+makes the firm's book of work read as *current* during term:
+
+| Matter | Runs | During term |
+|---|---|---|
+| Group B — Barangaroo West Tower | 14 Jun – 19 Jul 2026 | recently closed out |
+| Group C — Meridian Property | 14 Jul – 21 Aug 2026 | recently closed out |
+| Group A — CloudTech | 14 May – 22 Sep 2026 | wrapping up in W2 |
+| Group D — Australian Mining | 14 Aug – 28 Sep 2026 | live, closing W3 |
+| Group E — Global Logistics | 14 Sep – 29 Oct 2026 | live across W1–W7 |
+| **NexaCare — Whitegum** | **14 Sep – 6 Nov 2026** | **live, failing, W1–W8** |
+| Group F — TechFlow | 14 Oct 2026 – 7 Jan 2027 | live, runs past term |
+
+Five matters are live while the course runs, which is the point: NexaCare's
+failure only reads as failure against colleagues who are delivering. To re-anchor
+for a future term, shift **every** date column by a whole number of weeks —
+`matters.start_date/end_date`, `tasks.due_date/completed_at/commencement_date`,
+`time_entries.date`, `calendar_events.start_time/end_time`. `matter_time_ledger`
+is a **view** over `time_entries`, so do not try to update it; and note that
+triggers on `tasks` and `time_entries` recompute matter dates and `actual_hours`
+after the shift.
 
 ## Setup before class
 

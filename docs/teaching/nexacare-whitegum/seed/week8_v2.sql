@@ -1,5 +1,5 @@
 -- =====================================================================
--- LAWS3850 (T2 2026) — WEEK 8 v2
+-- LAWS3850 (T3 2026) — WEEK 8 v2
 -- Professional ethics · Client experience (CX) · Employee experience (EX)
 --
 -- Replaces the eight thin Week-8 workflows (117–214 char prompts, all

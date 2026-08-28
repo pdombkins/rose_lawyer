@@ -13,6 +13,22 @@ Loads the fictional Kendry & Slate / NexaCare / Whitegum matter into Rose so stu
 5. **Upload the documents** in `../documents/` to the Library (and index the MSA extract into the knowledge base via Library → Index if you want `search_knowledge` to find it), then add them to the "NexaCare — Whitegum Acquisition" project.
 6. Optional: add each student to the project via project members with an appropriate role (editor/reviewer/viewer) to demonstrate RBAC and ethical walls.
 
+## Re-anchoring the calendar for a new term
+
+`reanchor_calendar.sql` rolls the whole matter tracker onto a new teaching
+block. Edit the single `target_monday` line to the Monday you want the
+in-narrative crisis to land on (the Monday of the week you teach the crisis —
+Week 2 in the standard running order), then run it in the Supabase SQL editor
+against the Rose project `vmdswdlkaxlklgvsvuqi`. The shift is always a whole
+number of weeks, so weekdays, times of day and the MediTrax five-business-day
+gap survive. Current anchor: **Mon 21 Sep 2026** (T3 2026, Week 2), deadline
+**Mon 28 Sep 2026 5:00pm** (Week 3).
+
+The Kendry & Slate database (`kjjjlawgemmqaxgawaoe`) is a **separate roll** —
+this script does not reach it. It was shifted +54 weeks on 2026-08-28 onto the
+same anchor; the column list and the trigger caveats are in the script header
+and in `WEEK9_RUNSHEET.md`.
+
 ## Class-account strategies
 
 - **Shared demo account**: seed once; students share. Simplest, but agent runs and lists collide.

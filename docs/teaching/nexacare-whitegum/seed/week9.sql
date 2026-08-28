@@ -1,5 +1,5 @@
 -- =====================================================================
--- LAWS3850 (T2 2026) — WEEK 9
+-- LAWS3850 (T3 2026) — WEEK 9
 -- Transformation and change management
 --
 -- Ten workflows, a change-management playbook and five templates, built on

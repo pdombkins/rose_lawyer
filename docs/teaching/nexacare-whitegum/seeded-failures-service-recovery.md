@@ -57,4 +57,4 @@ Optional, if you want richer runs:
 4. **Clause retrieval:** *"Find our service recovery note template in the clause library and restructure the response to match it."* (exercises `search_clauses`.)
 5. **EX bridge (into step 4 of the Week-8 flow):** *"Whose mistake was this, and what does a just-culture response to that team member look like alongside the client apology?"* — connects Recovery (CX) to the psychological-safety pulse, and to the facilitation prompt about the audit log protecting the junior who flagged the risk.
 
-**Timing note:** the live calendar has crisis Monday = 20 Jul 2026 and the MediTrax deadline Mon 27 Jul 2026; the scenarios above are date-light so they survive the next date re-anchor.
+**Timing note:** the live calendar has crisis Monday = **Mon 21 Sep 2026** and the MediTrax deadline **Mon 28 Sep 2026**; the scenarios above are date-light so they survive any future re-anchor (`seed/reanchor_calendar.sql`).

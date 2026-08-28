@@ -29,7 +29,7 @@ The tool is deliberately used two ways at once:
 | Clause library | 20 | 12 precedent clauses + 8 LPM/CX-EX templates |
 | Regwatch watches | 5 | Health privacy, workforce, competition, financial, AI/privacy/profession |
 
-**A note on the calendar.** The matter tracker has been rolled onto a **live teaching calendar**: the in-narrative "crisis Monday" is set to **Monday 20 July 2026**, so the MediTrax five-business-day deadline falls on **Monday 27 July 2026** and the app's deadline sweep will raise notifications as it approaches. Weekday relationships are preserved. The **source documents keep their original in-narrative dates** (the letters and emails are the record "as sent"); read 8 September in the documents as the same in-narrative crisis day the tracker now dates to 20 July. To re-anchor for a later teaching block, re-run the date-shift in `seed/` with a new target Monday.
+**A note on the calendar.** The matter tracker is rolled onto a **live teaching calendar** anchored to **T3 2026 (teaching period 14 Sep – 20 Nov 2026)**. The in-narrative "crisis Monday" is **Monday 21 September 2026 — the Monday of Week 2**, which is the week the crisis is taught: three tasks fall due that day, and the MediTrax five-business-day deadline closes **Monday 28 September 2026 at 5:00pm** (the Monday of Week 3), so the app's deadline sweep raises notifications across the gap between the two classes. Weekday relationships are preserved. The **source documents keep their original in-narrative dates** (the letters and emails are the record "as sent"); read 8 September in the documents as the same in-narrative crisis day the tracker now dates to 21 September 2026. To re-anchor for a later teaching block, run `seed/reanchor_calendar.sql` with a new target Monday — see §7.
 
 ## 3. How to run an activity (the standard loop)
 
@@ -45,7 +45,35 @@ Emphasise throughout: the point is the student's **judgment over the output**, n
 
 ## 4. Week-by-week
 
+### Term calendar — T3 2026
+
+Teaching period **14 Sep – 20 Nov 2026**; Flexibility Week **19–25 Oct**. Every
+week below is dated by its **Monday**.
+
+| Week | Monday | Topic | Where the matter stands |
+|---|---|---|---|
+| **W1** | 14 Sep | Scoping & estimating | Matter open, tracker calm — nothing yet overdue |
+| **W2** | 21 Sep | Teams, leadership & communication | **Crisis Monday.** MediTrax notice lands; Aisha's EHR one-pager (12:15), Lily's accelerated critical path (14:00) and Mia's tracker/deck (15:00) all fall due today |
+| **W3** | 28 Sep | Process optimisation & design thinking | **MediTrax response window closes 5:00pm today**; exclusivity ticking fee escalates. Students arrive to a matter that has just gone past its deadline |
+| **W4** | 5 Oct | Data, AI & legal technology | ⚠️ **NSW Labour Day public holiday** — confirm whether this class runs |
+| **W5** | 12 Oct | Recap & consolidation | |
+| — | 19 Oct | *Flexibility Week — no class* | |
+| **W7** | 26 Oct | Demand management, right-sourcing & risk | |
+| **W8** | 2 Nov | Professional ethics; CX & EX | |
+| **W9** | 9 Nov | Transformation & change management | Runs on the K&S evidence base — now rolled onto the same calendar, so NexaCare has been visibly failing since W1 |
+| **W10** | 16 Nov | Group assessment | |
+
+
 ### Week 1 — Scoping & estimating
+
+**Student guide: `week1-library/docx/00-student-guide-week1.docx`** — hand this
+out at the start. It introduces the case study (deal, cast, documents, the
+share-sale point), gives a 60-second tour of Rose, and carries five graded
+activities: a scavenger hunt, the with/without-project context comparison, a
+cold read of the MediTrax notice, the scoping workflow run against the
+students' own hand-written WBS, and a private-estimate reveal that demonstrates
+anchoring on the group itself. Activities 1–3 need no workflow runs.
+
 - **LPM focus:** scoping, WBS/gantt, estimating and cognitive biases, value pricing.
 - **Run in Rose:** *Scope a matter from a client brief (W1)* → compare Rose's WBS against the provided `NexaCare_MSA_WBS.xlsx`; then *Estimate & cognitive-bias register (W1)*.
 - **Objective:** students can turn a brief into a defensible scope, assumptions and fixed-fee milestones, and can name the biases distorting their estimates.
@@ -138,8 +166,9 @@ admin-only.
 
 ## 7. Setup, logistics & the two optional extras
 
-- **Live now:** the MediTrax deadline (Mon 27 Jul 2026) will trigger the app's deadline notification within a day, so notifications are demonstrable during class.
+- **Live now:** the MediTrax deadline is **Mon 28 Sep 2026, 5:00pm** (Week 3). The app's deadline sweep raises notifications in the days before it, i.e. across the gap between the Week-2 and Week-3 classes, so notifications are demonstrable live.
 - **Optional — weekly scheduled status report:** now that dates are live, a recurring "matter status report" can be scheduled (RAG health, CP tracker, deadlines, spend vs milestones). Ask and it can be set up in minutes.
 - **Optional — live dashboard artefact:** a re-openable matter dashboard (deadlines, list items, spend) for the Week-4 metrics discussion. Available on request.
 - **Regwatch caveat:** the AI-guidance watch uses the closest official government feeds (OAIC, Federal Register of Legislation); SC Gen 23 and Law Society protocol updates are a manual-tracking item because those bodies are not government-RSS sources (consistent with the no-scrape rule).
-- **Per-cohort reset:** the hybrid model shares one instructor-owned project with students as editors; students create their own runs and tabular reviews inside it. To re-anchor dates for a later block, re-run the date-shift with a new target Monday.
+- **Per-cohort reset:** the hybrid model shares one instructor-owned project with students as editors; students create their own runs and tabular reviews inside it. To re-anchor dates for a later block, run **`seed/reanchor_calendar.sql`** — set `target_monday` to the Monday you want the crisis to land on and run it in the Supabase SQL editor. It shifts every dated matter item by whole weeks, so weekdays and the five-business-day gap are preserved.
+- **The K&S database is anchored to the same crisis day.** `Kendry & Slate OS` was rolled forward 54 weeks on 28 Aug 2026 so its NexaCare matter now runs **14 Sep – 6 Nov 2026** — Week 1 to Week 8. The Week-9 evidence survives the move (49 tasks, 2 completed, all overdue by Week 9, 650 estimated hours against 27 recorded), and it now accumulates *while the class watches*. Five of the seven matters are live during term, so the failing one stands out against colleagues who are delivering. Re-anchor with the same whole-week rule — see `WEEK9_RUNSHEET.md` for the column list and the trigger caveats.

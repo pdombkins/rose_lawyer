@@ -1,6 +1,8 @@
 # LAWS3850 Week 8 (v2) — run sheet
 
 Professional ethics · Client experience · Employee experience
+**Runs Monday 2 November 2026 (Week 8, T3 2026).**
+
 
 ## What this week is
 
