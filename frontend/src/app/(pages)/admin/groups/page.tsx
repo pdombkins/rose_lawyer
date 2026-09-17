@@ -210,7 +210,8 @@ export default function AdminGroupsPage() {
     const pendingCount = members.filter((m) => !m.registered).length;
 
     return (
-        <div className="mx-auto max-w-4xl p-6">
+        <div className="h-full overflow-y-auto bg-gray-50/80">
+            <div className="mx-auto max-w-4xl p-6">
             <div className="mb-6 flex items-center gap-3">
                 <a href="/admin" className="text-gray-400 hover:text-gray-700">
                     <ArrowLeft className="h-5 w-5" />
@@ -581,6 +582,7 @@ export default function AdminGroupsPage() {
                     )}
                 </div>
             )}
+            </div>
         </div>
     );
 }
