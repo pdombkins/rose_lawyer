@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
     ArrowLeft,
+    Briefcase,
     CheckCircle2,
     Clock,
     Loader2,
@@ -18,13 +19,18 @@ import {
     Users,
 } from "lucide-react";
 import {
+    addGroupMatter,
     addGroupMembers,
     createGroup,
     deleteGroup,
     getGroup,
     inviteGroup,
     listGroups,
+    listMattersCatalog,
+    removeGroupMatter,
     removeGroupMember,
+    type GroupMatter,
+    type KsMatterSummary,
     type UserGroup,
     type UserGroupGrant,
     type UserGroupMember,
@@ -46,6 +52,13 @@ export default function AdminGroupsPage() {
     const [importResult, setImportResult] = useState<string | null>(null);
     const [inviteResult, setInviteResult] = useState<string | null>(null);
 
+    // Kendry & Slate matter assignment
+    const [matters, setMatters] = useState<GroupMatter[]>([]);
+    const [mattersCatalog, setMattersCatalog] = useState<KsMatterSummary[]>([]);
+    const [selectedMatterId, setSelectedMatterId] = useState("");
+    const [matterBusy, setMatterBusy] = useState(false);
+    const [matterResult, setMatterResult] = useState<string | null>(null);
+
     const refresh = useCallback(async () => {
         try {
             const data = await listGroups();
@@ -61,15 +74,25 @@ export default function AdminGroupsPage() {
         void refresh();
     }, [refresh]);
 
+    useEffect(() => {
+        listMattersCatalog()
+            .then((data) => setMattersCatalog(data.matters))
+            .catch(() => {
+                // Non-fatal: the assign-matter picker just stays empty.
+            });
+    }, []);
+
     const openGroup = useCallback(async (id: string) => {
         setOpenId(id);
         setDetailLoading(true);
         setImportResult(null);
         setInviteResult(null);
+        setMatterResult(null);
         try {
             const data = await getGroup(id);
             setMembers(data.members);
             setGrants(data.grants);
+            setMatters(data.matters);
         } finally {
             setDetailLoading(false);
         }
@@ -145,6 +168,41 @@ export default function AdminGroupsPage() {
             setInviteResult(e instanceof Error ? e.message : "Invite failed");
         } finally {
             setBusy(false);
+        }
+    };
+
+    const handleAddMatter = async () => {
+        if (!openId || !selectedMatterId || matterBusy) return;
+        setMatterBusy(true);
+        setMatterResult(null);
+        try {
+            await addGroupMatter(openId, selectedMatterId);
+            setSelectedMatterId("");
+            await openGroup(openId);
+            await refresh();
+        } catch (e) {
+            setMatterResult(
+                e instanceof Error ? e.message : "Could not assign matter",
+            );
+        } finally {
+            setMatterBusy(false);
+        }
+    };
+
+    const handleRemoveMatter = async (matterId: string) => {
+        if (!openId || matterBusy) return;
+        setMatterBusy(true);
+        setMatterResult(null);
+        try {
+            await removeGroupMatter(openId, matterId);
+            await openGroup(openId);
+            await refresh();
+        } catch (e) {
+            setMatterResult(
+                e instanceof Error ? e.message : "Could not unassign matter",
+            );
+        } finally {
+            setMatterBusy(false);
         }
     };
 
@@ -310,6 +368,95 @@ export default function AdminGroupsPage() {
                                     Members &amp; access modal.
                                 </p>
                             )}
+                            <div className="mb-4 rounded-lg border border-gray-100 p-3">
+                                <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                                    <Briefcase className="h-3.5 w-3.5" />{" "}
+                                    Kendry &amp; Slate matters
+                                </div>
+                                {matters.length > 0 ? (
+                                    <ul className="mb-2 space-y-1">
+                                        {matters.map((m) => (
+                                            <li
+                                                key={m.matter_id}
+                                                className="flex items-center gap-2 rounded-lg border border-gray-100 px-3 py-1.5"
+                                            >
+                                                <span className="min-w-0 flex-1 truncate text-sm text-gray-800">
+                                                    {m.title}
+                                                </span>
+                                                {m.status && (
+                                                    <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">
+                                                        {m.status}
+                                                    </span>
+                                                )}
+                                                <button
+                                                    onClick={() =>
+                                                        void handleRemoveMatter(
+                                                            m.matter_id,
+                                                        )
+                                                    }
+                                                    disabled={matterBusy}
+                                                    className="shrink-0 text-gray-300 hover:text-red-600 disabled:opacity-40"
+                                                    title="Unassign from this group"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="mb-2 text-xs text-gray-400">
+                                        No matters assigned — students in
+                                        this group won&apos;t see any work in
+                                        Kendry &amp; Slate yet.
+                                    </p>
+                                )}
+                                <div className="flex items-center gap-2">
+                                    <select
+                                        value={selectedMatterId}
+                                        onChange={(e) =>
+                                            setSelectedMatterId(
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="min-w-0 flex-1 rounded-md border border-gray-200 px-2 py-1.5 text-xs outline-none focus:border-gray-400"
+                                    >
+                                        <option value="">
+                                            Assign a matter…
+                                        </option>
+                                        {mattersCatalog
+                                            .filter(
+                                                (m) =>
+                                                    !matters.some(
+                                                        (gm) =>
+                                                            gm.matter_id ===
+                                                            m.id,
+                                                    ),
+                                            )
+                                            .map((m) => (
+                                                <option
+                                                    key={m.id}
+                                                    value={m.id}
+                                                >
+                                                    {m.title}
+                                                </option>
+                                            ))}
+                                    </select>
+                                    <button
+                                        onClick={() => void handleAddMatter()}
+                                        disabled={
+                                            !selectedMatterId || matterBusy
+                                        }
+                                        className="shrink-0 rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-40"
+                                    >
+                                        Assign
+                                    </button>
+                                </div>
+                                {matterResult && (
+                                    <p className="mt-1.5 text-xs text-gray-600">
+                                        {matterResult}
+                                    </p>
+                                )}
+                            </div>
                             {members.length > 0 && (
                                 <div className="mb-3 flex items-center gap-3">
                                     <button

@@ -18,7 +18,7 @@
 
 import { createServerSupabase } from "./supabase";
 
-const KS = () => createServerSupabase().schema("ks");
+export const KS = () => createServerSupabase().schema("ks");
 
 export type KsAccess = {
   isAdmin: boolean;

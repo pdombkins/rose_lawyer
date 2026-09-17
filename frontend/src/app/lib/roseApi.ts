@@ -2649,6 +2649,20 @@ export type UserGroupGrant = {
     created_at: string;
 };
 
+/** A Kendry & Slate matter assigned to a group (as returned inside getGroup). */
+export type GroupMatter = {
+    matter_id: string;
+    title: string;
+    status: string | null;
+};
+
+/** One entry from the K&S matters catalog, for the assign-matter picker. */
+export type KsMatterSummary = {
+    id: string;
+    title: string;
+    status: string | null;
+};
+
 export type ProjectGroupGrant = {
     id: string;
     group_id: string;
@@ -2680,8 +2694,36 @@ export async function getGroup(id: string): Promise<{
     group: { id: string; name: string; description: string | null };
     members: UserGroupMember[];
     grants: UserGroupGrant[];
+    matters: GroupMatter[];
 }> {
     return apiRequest(`/groups/${id}`);
+}
+
+/** All Kendry & Slate matters, for the "assign a matter" picker. */
+export async function listMattersCatalog(): Promise<{
+    matters: KsMatterSummary[];
+}> {
+    return apiRequest(`/groups/matters-catalog`);
+}
+
+export async function addGroupMatter(
+    groupId: string,
+    matterId: string,
+): Promise<void> {
+    await apiRequest(`/groups/${groupId}/matters`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ matter_id: matterId }),
+    });
+}
+
+export async function removeGroupMatter(
+    groupId: string,
+    matterId: string,
+): Promise<void> {
+    await apiRequest(`/groups/${groupId}/matters/${matterId}`, {
+        method: "DELETE",
+    });
 }
 
 export async function addGroupMembers(

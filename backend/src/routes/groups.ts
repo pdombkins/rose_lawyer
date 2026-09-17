@@ -10,6 +10,14 @@
  *   GET    /groups/:id                   Group detail: members + project grants
  *   POST   /groups/:id/members           Bulk add { emails: string | string[] }
  *   DELETE /groups/:id/members/:memberId Remove one member
+ *   GET    /groups/matters-catalog       Every Kendry & Slate matter, for the assign-matter picker
+ *   POST   /groups/:id/matters           Assign a K&S matter to this group { matter_id }
+ *   DELETE /groups/:id/matters/:matterId Unassign a matter from this group
+ *
+ * Matter assignment writes ks.matter_groups directly. A DB trigger keeps
+ * project_group_grants in sync automatically, but NOT ks.matter_members
+ * (per-student K&S access) for members added before the assignment — the
+ * matter routes below resync that explicitly for every current member.
  *
  * Membership is email-based ("match on signup"): unregistered emails are
  * valid members and activate the moment that email registers. Project role
@@ -29,6 +37,7 @@ import {
 import { recordAudit } from "../lib/audit";
 import { isEmailConfigured, sendEmail, escapeHtml } from "../lib/email";
 import { createAcceptLink } from "../lib/inviteLinks";
+import { KS } from "../lib/ks";
 
 /** Branded invitation email body containing the Supabase action link. */
 function inviteEmailHtml(groupName: string, actionLink: string): string {
@@ -108,6 +117,19 @@ groupsRouter.get("/", async (_req, res) => {
 
 // ── POST /groups ──────────────────────────────────────────────────────────────
 
+// ── GET /groups/matters-catalog — every K&S matter, for the assign picker ───
+// Declared ahead of GET /:id so "matters-catalog" is never swallowed as a
+// group id.
+
+groupsRouter.get("/matters-catalog", async (_req, res) => {
+  const { data, error } = await KS()
+    .from("matters")
+    .select("id, title, status")
+    .order("title");
+  if (error) return void res.status(500).json({ detail: error.message });
+  res.json({ matters: data ?? [] });
+});
+
 groupsRouter.post("/", async (req, res) => {
   const userId = res.locals.userId as string;
   const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
@@ -184,8 +206,13 @@ groupsRouter.get("/:id", async (req, res) => {
     .maybeSingle();
   if (!group) return void res.status(404).json({ detail: "Group not found" });
 
-  const [{ data: members }, { data: grants }, { userByEmail }, activatedEmails] =
-    await Promise.all([
+  const [
+    { data: members },
+    { data: grants },
+    { userByEmail },
+    activatedEmails,
+    { data: matterGroups },
+  ] = await Promise.all([
       db
         .from("user_group_members")
         .select("id, email, user_id, created_at")
@@ -200,6 +227,11 @@ groupsRouter.get("/:id", async (req, res) => {
       // A profile row alone is NOT enough — a trigger creates it when an
       // invite provisions the account, before the student has accepted.
       loadActivatedEmails(db),
+      // Kendry & Slate matters assigned to this group (ks schema).
+      KS()
+        .from("matter_groups")
+        .select("matter_id, matters(id, title, status)")
+        .eq("group_id", req.params.id),
     ]);
 
   const memberRows = (members ?? []) as {
@@ -262,6 +294,14 @@ groupsRouter.get("/:id", async (req, res) => {
       role: g.role,
       created_at: g.created_at,
       project_name: g.projects?.name ?? null,
+    })),
+    matters: ((matterGroups ?? []) as unknown as {
+      matter_id: string;
+      matters: { id: string; title: string; status: string } | null;
+    }[]).map((mg) => ({
+      matter_id: mg.matter_id,
+      title: mg.matters?.title ?? mg.matter_id,
+      status: mg.matters?.status ?? null,
     })),
   });
 });
@@ -441,6 +481,108 @@ groupsRouter.delete("/:id/members/:memberId", async (req, res) => {
     resourceType: "group",
     resourceId: req.params.id,
     detail: { action: "remove_member", member: req.params.memberId },
+  });
+  res.json({ ok: true });
+});
+
+// ── POST /groups/:id/matters — assign a Kendry & Slate matter to this group ─
+//
+// Writes ks.matter_groups directly. A DB trigger (matter_groups_project_sync,
+// see backend/migrations/20260731_01_ks_matter_project_sync.sql) keeps
+// project_group_grants in sync automatically. It does NOT cover
+// ks.matter_members (per-student K&S matter access) for members who were
+// already in the group — that only resyncs off user_group_members changes
+// (trg_group_member_change) or a fresh signup (trg_auth_user_created), so
+// this route resyncs it explicitly for every current member.
+
+groupsRouter.post("/:id/matters", async (req, res) => {
+  const userId = res.locals.userId as string;
+  const db = createServerSupabase();
+  const groupId = req.params.id;
+  const matterId =
+    typeof req.body?.matter_id === "string" ? req.body.matter_id : "";
+  if (!matterId)
+    return void res.status(400).json({ detail: "matter_id is required" });
+
+  const { data: group } = await db
+    .from("user_groups")
+    .select("id")
+    .eq("id", groupId)
+    .maybeSingle();
+  if (!group) return void res.status(404).json({ detail: "Group not found" });
+
+  const { data: matter } = await KS()
+    .from("matters")
+    .select("id, title")
+    .eq("id", matterId)
+    .maybeSingle();
+  if (!matter)
+    return void res.status(404).json({ detail: "Matter not found" });
+
+  const { error } = await KS()
+    .from("matter_groups")
+    .upsert(
+      { matter_id: matterId, group_id: groupId },
+      { onConflict: "matter_id,group_id", ignoreDuplicates: true },
+    );
+  if (error) return void res.status(500).json({ detail: error.message });
+
+  // Backfill: give every current member (who already has an account)
+  // access to the newly-assigned matter right away.
+  const { data: members } = await db
+    .from("user_group_members")
+    .select("email")
+    .eq("group_id", groupId);
+  for (const m of (members ?? []) as { email: string }[]) {
+    await KS().rpc("sync_user_memberships", { p_email: m.email });
+  }
+
+  recordAudit({
+    actorId: userId,
+    eventType: "member_change",
+    resourceType: "group",
+    resourceId: groupId,
+    detail: {
+      action: "assign_matter",
+      matter_id: matterId,
+      matter_title: (matter as { title: string }).title,
+    },
+  });
+  res.json({ ok: true });
+});
+
+// ── DELETE /groups/:id/matters/:matterId — unassign a matter ────────────────
+
+groupsRouter.delete("/:id/matters/:matterId", async (req, res) => {
+  const userId = res.locals.userId as string;
+  const db = createServerSupabase();
+  const groupId = req.params.id;
+  const matterId = req.params.matterId;
+
+  const { error } = await KS()
+    .from("matter_groups")
+    .delete()
+    .eq("group_id", groupId)
+    .eq("matter_id", matterId);
+  if (error) return void res.status(500).json({ detail: error.message });
+
+  // The trigger removes the project_group_grants side automatically; the
+  // K&S matter_members side needs the same explicit resync as POST above,
+  // which correctly drops access for members with no other route to it.
+  const { data: members } = await db
+    .from("user_group_members")
+    .select("email")
+    .eq("group_id", groupId);
+  for (const m of (members ?? []) as { email: string }[]) {
+    await KS().rpc("sync_user_memberships", { p_email: m.email });
+  }
+
+  recordAudit({
+    actorId: userId,
+    eventType: "member_change",
+    resourceType: "group",
+    resourceId: groupId,
+    detail: { action: "unassign_matter", matter_id: matterId },
   });
   res.json({ ok: true });
 });
