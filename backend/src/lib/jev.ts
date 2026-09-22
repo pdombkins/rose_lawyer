@@ -110,20 +110,27 @@ export type JevCellOutcome = {
 // ---------------------------------------------------------------------------
 
 /**
- * Strip a matching pair of surrounding quotes. Setting a secret via a shell
- * or a dashboard field very easily stores `"sk-..."` rather than `sk-...`,
- * and the resulting 401 looks identical to a genuinely bad key — so handle
- * it here rather than making someone debug it twice.
+ * Strip a matching pair of surrounding quotes or angle brackets.
+ *
+ * Setting a secret from a shell or a dashboard field very easily stores
+ * `"sk-..."` rather than `sk-...`, and the resulting 401 looks identical to
+ * a genuinely bad key. Angle brackets are the same error one step earlier:
+ * documentation writes the placeholder as `<your key>`, and the brackets
+ * come along with the paste. Both happened here during setup. None of these
+ * characters are valid in a bearer token, so removing them can only help.
  */
-function unquote(value: string): string {
+function unwrapSecret(value: string): string {
     const v = value.trim();
-    if (v.length >= 2 && /^(".*"|'.*')$/s.test(v)) return v.slice(1, -1).trim();
+    if (v.length >= 2 && /^(".*"|'.*'|<.*>)$/s.test(v)) {
+        return v.slice(1, -1).trim();
+    }
     return v;
 }
 
 function typesafeApiKey(override?: string | null): string {
     const key =
-        unquote(override ?? "") || unquote(process.env.TYPESAFE_API_KEY ?? "");
+        unwrapSecret(override ?? "") ||
+        unwrapSecret(process.env.TYPESAFE_API_KEY ?? "");
     if (!key) {
         throw new Error(
             "Jev is not configured. Set TYPESAFE_API_KEY on the backend, or add a personal Jev key under Account → API keys.",
