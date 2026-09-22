@@ -20,6 +20,7 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
 import { createServerSupabase } from "../lib/supabase";
+import { recordAudit } from "../lib/audit";
 import { frontendBaseUrl } from "../lib/urls";
 import {
   APP_SETTING_KEYS,
@@ -123,10 +124,29 @@ adminRouter.delete("/users/:userId", async (req, res) => {
   }
 
   const db = createServerSupabase();
+
+  // Grab identifying info BEFORE the delete so the audit row still means
+  // something afterwards — deleteUser is a hard delete (no undo), and this
+  // route previously recorded nothing at all, which is exactly how a
+  // deleted-but-registered student (e.g. one who had already accepted an
+  // invite) disappears with zero trace of who removed them or when.
+  const { data: targetAuthUser } = await db.auth.admin.getUserById(targetId);
+  const targetEmail = targetAuthUser?.user?.email ?? null;
+
   const { error } = await db.auth.admin.deleteUser(targetId);
   if (error) {
     return void res.status(500).json({ detail: error.message });
   }
+
+  recordAudit({
+    actorId: selfId,
+    eventType: "account_change",
+    detail: {
+      action: "delete_user",
+      target_user_id: targetId,
+      target_email: targetEmail,
+    },
+  });
 
   res.json({ ok: true });
 });

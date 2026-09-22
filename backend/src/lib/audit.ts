@@ -17,7 +17,8 @@ export type AuditEventType =
     | "agent_step_review"
     | "share"
     | "export"
-    | "member_change";
+    | "member_change"
+    | "account_change";
 
 export type AuditArgs = {
     actorId: string;
