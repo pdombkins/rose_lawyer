@@ -263,6 +263,37 @@ async function callJev(
 // Answer → cell
 // ---------------------------------------------------------------------------
 
+/** One decimal place, without a trailing ".0" on a whole number. */
+function round1(n: number): string {
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+/**
+ * The level the model actually considered most likely. Preferred over the
+ * expected-value score for labelling, since the score can sit between two
+ * levels and belong to neither. Falls back to rounding the score when no
+ * distribution came back.
+ */
+function topLevelIndex(
+    probabilities: Record<string, number> | undefined,
+    score: number | null,
+): number | null {
+    if (probabilities) {
+        let bestKey: number | null = null;
+        let bestP = -1;
+        for (const [k, p] of Object.entries(probabilities)) {
+            const idx = Number(k);
+            if (!Number.isInteger(idx) || typeof p !== "number") continue;
+            if (p > bestP) {
+                bestP = p;
+                bestKey = idx;
+            }
+        }
+        if (bestKey !== null) return bestKey;
+    }
+    return score === null ? null : Math.round(score);
+}
+
 function pct(n: number | undefined): string {
     if (typeof n !== "number" || Number.isNaN(n)) return "—";
     return `${Math.round(n * 100)}%`;
@@ -309,20 +340,27 @@ function buildOutcome(
         flag = chosen ? "grey" : "yellow";
     } else if (cfg.kind === "score") {
         const levels = (cfg.criteria ?? []).filter((c) => c.label?.trim());
-        const idx = typeof answer.score === "number" ? answer.score : null;
+        // `score` is a CALIBRATED EXPECTED VALUE across the distribution, not
+        // an index — a two-level split of 35/65 returns 2.64, not 2 or 3. So
+        // it must not be used to index `levels`; the readable label is the
+        // most probable level, and the fractional score is kept beside it
+        // because the distance from a whole number is itself information.
+        const score = typeof answer.score === "number" ? answer.score : null;
+        const top = topLevelIndex(answer.probabilities, score);
         const label =
-            idx !== null && levels[idx]?.label ? levels[idx].label.trim() : null;
-        value = idx;
+            top !== null && levels[top]?.label ? levels[top].label.trim() : null;
+        value = score;
+        const max = levels.length - 1;
         summary =
-            idx === null
+            score === null
                 ? "No answer"
                 : label
-                  ? `${label} (${idx} of ${levels.length - 1})`
-                  : `Level ${idx} of ${levels.length - 1}`;
-        if (idx !== null && levels.length > 1) {
+                  ? `${label} (${round1(score)} of ${max})`
+                  : `Level ${round1(score)} of ${max}`;
+        if (score !== null && levels.length > 1) {
             // Presentation heuristic only: an ordered scale reads low→high as
             // benign→serious, matching how `risk` columns already colour.
-            const ratio = idx / (levels.length - 1);
+            const ratio = score / max;
             flag = ratio >= 0.67 ? "red" : ratio >= 0.34 ? "yellow" : "green";
             severity = ratio >= 0.67 ? "high" : ratio >= 0.34 ? "medium" : "low";
         }
