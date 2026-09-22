@@ -25,8 +25,17 @@
  * `supabase.auth.verifyOtp({ token_hash, type })`, so the token is spent by the
  * human, not the robot.
  *
- * Tokens still expire (Supabase default 24h for invite/magiclink), so the
- * accept page has to handle an expired token gracefully — see the frontend.
+ * Tokens expire per the project's Auth > Email > "Email OTP Expiration"
+ * setting (Dashboard, not code-configurable here). Verified 18 Sep 2026: an
+ * earlier version of this comment assumed a 24h Supabase default without
+ * checking it — the project was actually on a much shorter expiry, so the
+ * whole 17 Sep LAWS3850 T3 2026 invite batch (35 students) went dead within
+ * about an hour while the UI still promised 24h. Explicitly set to 86400s
+ * (24h) on 18 Sep to match the UI copy in accept/page.tsx. If that copy ever
+ * changes, this setting has to change with it — nothing enforces the two
+ * staying in sync.
+ * The accept page has to handle an expired token gracefully — see the
+ * frontend.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";

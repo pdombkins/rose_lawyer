@@ -941,3 +941,35 @@ two personas the Week-9 change impact assessment is built around.
   tasks, so a Group E student acting as Aisha sees NexaCare only. That is the
   seeded resourcing, not the filter.
 - Requires the `/firm` rebuild (`Cutover K&S.command`) to reach students.
+
+## 2026-09-18 — Invite links dead again, this time from a too-short Auth OTP expiry (T3 2026 cohort)
+Different failure mode from the 28 Jul scanner incident, same symptom: a student
+(Michelle Nguyen) reported "Email link is invalid or has expired" on `/accept`.
+
+**Scale:** the entire T3 2026 LAWS3850 cohort — 35 students across Groups A-F,
+invited in a single ~2-minute batch at 2:56am AEST on 17 Sep. **0 of 35 had
+`email_confirmed_at` set** ~17h later — not the scanner-burn fingerprint (that
+sets `email_confirmed_at`/`last_sign_in_at` falsely; here both were genuinely
+null), so `token_hash` + inert `/accept` page from the July fix worked as
+designed. The token itself had simply expired before anyone clicked it.
+
+**Root cause:** `inviteLinks.ts`'s comment claimed "Supabase default 24h for
+invite/magiclink" — never actually verified against this project's Auth
+config. The real "Email OTP Expiration" setting (Dashboard → Authentication →
+Providers → Email) was well under 24h, while `/accept`'s error copy still told
+students "links expire after 24 hours." Students trying more than ~1h after
+send got a genuine GoTrue `otp_expired` rejection, worded by us as if it
+shouldn't have happened yet.
+
+**Fix (18 Sep):** Peter set Email OTP Expiration to `86400` (24h) in the
+Supabase dashboard for Rose.Lawyer (`vmdswdlkaxlklgvsvuqi`) — no MCP tool
+here can read or write that setting, it's Management-API/dashboard only.
+`inviteLinks.ts` comment corrected to stop asserting an unverified default.
+**Not yet fixed structurally:** nothing enforces the Auth config staying in
+sync with the "24 hours" hardcoded into `accept/page.tsx`'s error copy — a
+future dashboard change silently desyncs them again exactly like this did.
+
+**Outstanding:** all 35 T3 2026 students' existing tokens are dead regardless
+of the new setting — they need a fresh re-send (Admin → Student groups →
+"Re-send to all", one click per group × 6, or `force: true` via
+`POST /groups/:id/invite`) before they can activate.
