@@ -109,8 +109,21 @@ export type JevCellOutcome = {
 // Configuration helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Strip a matching pair of surrounding quotes. Setting a secret via a shell
+ * or a dashboard field very easily stores `"sk-..."` rather than `sk-...`,
+ * and the resulting 401 looks identical to a genuinely bad key — so handle
+ * it here rather than making someone debug it twice.
+ */
+function unquote(value: string): string {
+    const v = value.trim();
+    if (v.length >= 2 && /^(".*"|'.*')$/s.test(v)) return v.slice(1, -1).trim();
+    return v;
+}
+
 function typesafeApiKey(override?: string | null): string {
-    const key = override?.trim() || process.env.TYPESAFE_API_KEY?.trim() || "";
+    const key =
+        unquote(override ?? "") || unquote(process.env.TYPESAFE_API_KEY ?? "");
     if (!key) {
         throw new Error(
             "Jev is not configured. Set TYPESAFE_API_KEY on the backend, or add a personal Jev key under Account → API keys.",
