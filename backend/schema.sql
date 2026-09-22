@@ -514,7 +514,8 @@ create index if not exists idx_chats_project
 
 create or replace function public.get_chats_overview(
   p_user_id text,
-  p_limit integer default null
+  p_limit integer default null,
+  p_user_email text default null
 )
 returns table (
   id uuid,
@@ -526,6 +527,37 @@ returns table (
 language sql
 stable
 as $$
+  with member_project_ids as (
+    select pm.project_id
+    from public.project_members pm
+    where pm.user_id::text = p_user_id
+  ),
+  caller_group_ids as (
+    select ugm.group_id
+    from public.user_group_members ugm
+    where ugm.user_id::text = p_user_id
+       or (
+        coalesce(p_user_email, '') <> ''
+        and lower(ugm.email) = lower(p_user_email)
+      )
+  ),
+  group_project_ids as (
+    select distinct pgg.project_id
+    from public.project_group_grants pgg
+    where pgg.group_id in (select group_id from caller_group_ids)
+  ),
+  accessible_project_ids as (
+    select p.id
+    from public.projects p
+    where p.user_id = p_user_id
+       or (
+        coalesce(p_user_email, '') <> ''
+        and p.user_id <> p_user_id
+        and p.shared_with @> jsonb_build_array(p_user_email)
+      )
+       or p.id in (select project_id from member_project_ids)
+       or p.id in (select project_id from group_project_ids)
+  )
   select
     c.id,
     c.project_id,
@@ -534,12 +566,7 @@ as $$
     c.created_at
   from public.chats c
   where c.user_id = p_user_id
-     or exists (
-      select 1
-      from public.projects p
-      where p.id = c.project_id
-        and p.user_id = p_user_id
-    )
+     or c.project_id in (select id from accessible_project_ids)
   order by c.created_at desc
   limit case
     when p_limit is null then null
@@ -627,7 +654,26 @@ returns table (
 language sql
 stable
 as $$
-  with visible_projects as (
+  with member_project_ids as (
+    select pm.project_id
+    from public.project_members pm
+    where pm.user_id::text = p_user_id
+  ),
+  caller_group_ids as (
+    select ugm.group_id
+    from public.user_group_members ugm
+    where ugm.user_id::text = p_user_id
+       or (
+        coalesce(p_user_email, '') <> ''
+        and lower(ugm.email) = lower(p_user_email)
+      )
+  ),
+  group_project_ids as (
+    select distinct pgg.project_id
+    from public.project_group_grants pgg
+    where pgg.group_id in (select group_id from caller_group_ids)
+  ),
+  visible_projects as (
     select p.*
     from public.projects p
     where p.user_id = p_user_id
@@ -636,6 +682,8 @@ as $$
         and p.user_id <> p_user_id
         and p.shared_with @> jsonb_build_array(p_user_email)
       )
+       or p.id in (select project_id from member_project_ids)
+       or p.id in (select project_id from group_project_ids)
   ),
   document_counts as (
     select d.project_id, count(*)::integer as document_count
@@ -718,7 +766,26 @@ returns table (
 language sql
 stable
 as $$
-  with accessible_projects as (
+  with member_project_ids as (
+    select pm.project_id
+    from public.project_members pm
+    where pm.user_id::text = p_user_id
+  ),
+  caller_group_ids as (
+    select ugm.group_id
+    from public.user_group_members ugm
+    where ugm.user_id::text = p_user_id
+       or (
+        coalesce(p_user_email, '') <> ''
+        and lower(ugm.email) = lower(p_user_email)
+      )
+  ),
+  group_project_ids as (
+    select distinct pgg.project_id
+    from public.project_group_grants pgg
+    where pgg.group_id in (select group_id from caller_group_ids)
+  ),
+  accessible_projects as (
     select p.id
     from public.projects p
     where p.user_id = p_user_id
@@ -727,6 +794,8 @@ as $$
         and p.user_id <> p_user_id
         and p.shared_with @> jsonb_build_array(p_user_email)
       )
+       or p.id in (select project_id from member_project_ids)
+       or p.id in (select project_id from group_project_ids)
   ),
   visible_reviews as (
     select tr.*

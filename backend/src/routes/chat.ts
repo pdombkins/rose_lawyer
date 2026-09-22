@@ -151,13 +151,16 @@ async function getAccessibleChat(
 }
 
 // GET /chat
-// Visible chats = the user's own chats + every chat under a project the
-// user owns (so a project owner sees all collaborator chats in their
-// own projects in the global recent-chats list). Chats in projects that
-// are merely *shared with* the user are NOT included here — those are
-// listed per-project via GET /projects/:projectId/chats.
+// Visible chats = the user's own chats + every chat under any project the
+// user can access — owned, RBAC project_members, group grants
+// (project_group_grants, e.g. a student's group project) or the legacy
+// shared_with list. Mirrors backend/src/lib/access.ts's
+// listAccessibleProjectIds so a group member sees teammates' chats here too,
+// not just when browsing into the project directly via
+// GET /projects/:projectId/chats.
 chatRouter.get("/", requireAuth, async (req, res) => {
     const userId = res.locals.userId as string;
+    const userEmail = res.locals.userEmail as string | undefined;
     const db = createServerSupabase();
     const requestedLimit = Number.parseInt(String(req.query.limit ?? ""), 10);
     const limit = Number.isFinite(requestedLimit)
@@ -167,6 +170,7 @@ chatRouter.get("/", requireAuth, async (req, res) => {
     const { data, error } = await db.rpc("get_chats_overview", {
         p_user_id: userId,
         p_limit: limit,
+        p_user_email: userEmail ?? null,
     });
     if (error) return void res.status(500).json({ detail: error.message });
     res.json(data ?? []);
