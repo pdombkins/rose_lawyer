@@ -50,7 +50,7 @@ activities**. The other seven workflows were deleted.
 | Min | Activity | Workflow |
 |---|---|---|
 | 0–10 | **Baseline.** Audit the client experience on your own matter. Where is it most at risk, and why is that a communication failure rather than a legal one? | Client experience (CX) audit & scorecard |
-| 10–22 | **Ethics triage.** The eight scenarios as a tabular grid, then Tabular Ask across it: which share a root cause? Which would a client never discover? | Ethics scenario triage (tabular) |
+| 10–22 | **Ethics triage.** The eight scenarios as a tabular grid. Columns 3 and 4 rate the same scenario against the same rubric — Rose with a justification, Jev with a probability and none. Then Tabular Ask across it: which share a root cause? Which would a client never discover? | Ethics scenario triage (tabular) |
 | 22–32 | **The team side.** EX pulse read out of the K&S time ledger — load, concentration, level fit, supervision. | Team experience (EX) & psychological-safety pulse |
 | 32–42 | **Design.** The client happy path, one page. Week 9 implements this, so keep it. | Client happy-path map |
 | 42–57 | **Deliverable.** Assemble, create tracked commitments, export the Process report. | CX/EX remediation pack |
@@ -66,6 +66,13 @@ Three minutes spare, which you will need.
 - Which Rose features support employee experience rather than just client
   experience — and do they actually, or do they only appear to?
 - What is your personal rule for when you will rely on an AI statement of law?
+- Where Rose and Jev disagreed on severity, which did the group believe, and
+  why? Push on this: the honest answer is usually "the one that agreed with
+  me", which is the bias the exercise exists to surface.
+- Jev gives a confidence figure and no reasoning; Rose gives reasoning and no
+  confidence figure. Ask which they would rather defend to a client, then ask
+  which they would rather defend to the OLSC. The answers often differ, and
+  that difference is the seminar.
 
 ## Assessment artefacts
 

@@ -37,6 +37,23 @@ Eight scenarios, one row each, assessed against the Australian Solicitors'
 Conduct Rules and the Legal Profession Uniform Law. This is a **tabular
 review**, not a chat — attach the eight scenario documents as rows.
 
+Three of the ten columns are judged by **Jev**, which is not the model that
+runs the rest of Rose. You give Jev a rubric you wrote; it returns a typed
+answer — one of your options, a level on your scale, or a probability — and
+how confident it was. It never explains itself. There is no reasoning to
+read, because it does not produce any.
+
+Columns 3 and 4 rate the **same scenario against the same four-level
+rubric**. Column 3 is Rose, with a written justification. Column 4 is Jev,
+with a probability and no justification. Work those two columns first:
+
+- Where do they agree? Agreement is not proof. Both can be wrong the same way,
+  and for the same reason.
+- Where do they disagree — and which is right? Go back to the scenario and
+  decide for yourself *before* you re-read either answer.
+- Jev tells you it was 78% confident. Rose tells you why it decided. Which of
+  those would you hand a partner, and which would you put your name to?
+
 Then use **Tabular Ask** across the finished grid: which scenarios share a root
 cause? Which would a client never discover?
 
@@ -78,3 +95,10 @@ Rose will produce a confident, well-formatted answer to a legal question
 whether or not it is correct. Where a workflow states a rule, check it. The
 citation being real does not mean the effect described is right — that gap is
 the most common failure, and it is the one you are least likely to notice.
+
+Jev fails in the opposite direction, and it is worth naming before you meet
+it. It offers no citation, no explanation and no caveat — only a number. A
+number is easy to paste into a table and hard to argue with, which is exactly
+what makes one nobody has interrogated dangerous. Its calibration is only ever
+as good as the rubric someone wrote, and in this activity that someone is your
+tutor, not a regulator.
