@@ -107,16 +107,37 @@ async function folderId(name: string): Promise<string> {
   return made.id as string;
 }
 
-/** The document row for this filename in this folder, or null. */
+/**
+ * The document row for this filename in this folder, or null.
+ *
+ * ⚠️ THE EMBED MUST NAME THE FOREIGN KEY. There are TWO relationships between
+ * `documents` and `document_versions` — `document_versions.document_id` and
+ * `documents.current_version_id` — so a bare `document_versions(filename)`
+ * is ambiguous and PostgREST refuses it rather than guessing.
+ *
+ * That refusal is an ERROR, not an empty result. This function used to
+ * discard it (`const { data } = await ...`), so every run concluded "no
+ * existing document" and inserted a duplicate — which is how eight guides
+ * became sixteen on 2026-09-22, despite the header above claiming this
+ * script is idempotent. The error is now fatal: a lookup that cannot run
+ * must never be reported as "not found", because the caller's response to
+ * "not found" is to create another copy.
+ */
 async function existingDoc(
   fid: string,
   filename: string,
 ): Promise<string | null> {
-  const { data } = await db()
+  const { data, error } = await db()
     .from("documents")
-    .select("id, document_versions(filename)")
+    .select("id, document_versions!document_versions_document_id_fkey(filename)")
     .eq("user_id", OWNER)
     .eq("library_folder_id", fid);
+  if (error) {
+    throw new Error(
+      `existing-document lookup failed (${error.message}). Refusing to continue: ` +
+        `treating this as "not found" would upload a duplicate.`,
+    );
+  }
   const rows = (data ?? []) as unknown as {
     id: string;
     document_versions: { filename: string }[];
