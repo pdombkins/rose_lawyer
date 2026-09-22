@@ -9,7 +9,8 @@ export type ApiKeyProvider =
     | "openai"
     | "openrouter"
     | "courtlistener"
-    | "moonshot";
+    | "moonshot"
+    | "jev";
 export type ApiKeySource = "user" | "env" | null;
 export type ApiKeyStatus = Record<ApiKeyProvider, boolean> & {
     sources: Record<ApiKeyProvider, ApiKeySource>;
@@ -29,6 +30,7 @@ const PROVIDERS: ApiKeyProvider[] = [
     "openrouter",
     "courtlistener",
     "moonshot",
+    "jev",
 ];
 
 function envApiKey(provider: ApiKeyProvider): string | null {
@@ -54,6 +56,8 @@ function envApiKey(provider: ApiKeyProvider): string | null {
                 process.env.KIMI_BASE_URL?.trim() ||
                 null
             );
+        case "jev":
+            return process.env.TYPESAFE_API_KEY?.trim() || null;
         default:
             return null;
     }
@@ -126,6 +130,7 @@ export async function getUserApiKeyStatus(
         openrouter: false,
         courtlistener: false,
         moonshot: false,
+        jev: false,
         sources: {
             claude: null,
             gemini: null,
@@ -133,6 +138,7 @@ export async function getUserApiKeyStatus(
             openrouter: null,
             courtlistener: null,
             moonshot: null,
+            jev: null,
         },
     };
 

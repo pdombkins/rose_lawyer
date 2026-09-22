@@ -46,6 +46,13 @@ import {
 import { notify } from "../lib/notifications";
 import { recordAudit } from "../lib/audit";
 import { calculateCostAud } from "../lib/pricing";
+import {
+    JEV_MODEL_ID,
+    runJevJudgment,
+    validateJevConfig,
+    type JevCellOutcome,
+    type JevColumnConfig,
+} from "../lib/jev";
 
 // ---------------------------------------------------------------------------
 // C078 — tabular extraction spend. completeText() exposes no provider usage,
@@ -86,6 +93,80 @@ function recordTabularSpend(
             console.error("[tabular] failed to record spend:", err);
         }
     })();
+}
+
+// ---------------------------------------------------------------------------
+// Jev spend. Unlike the LLM path above, the Jev API returns real usage in its
+// response, so nothing is estimated here. Recorded under its own source so a
+// structured-judgment column is distinguishable from LLM extraction in the
+// cost breakdown — they have wildly different unit economics (Jev bills
+// input only, at US$0.042 per million).
+// ---------------------------------------------------------------------------
+function recordJevSpend(
+    db: ReturnType<typeof createServerSupabase>,
+    userId: string,
+    projectId: string | null,
+    inputTokens: number,
+    outputTokens: number,
+) {
+    void (async () => {
+        try {
+            if (!inputTokens && !outputTokens) return;
+            const cost = await calculateCostAud(
+                JEV_MODEL_ID,
+                inputTokens,
+                outputTokens,
+            );
+            await db.from("query_costs").insert({
+                user_id: userId,
+                chat_id: null,
+                project_id: projectId,
+                model: cost.model,
+                input_tokens: cost.inputTokens,
+                output_tokens: cost.outputTokens,
+                cost_usd: cost.costUsd,
+                cost_aud: cost.costAud,
+                aud_rate: cost.audRate,
+                source: "tabular_jev",
+            });
+        } catch (err) {
+            console.error("[tabular] failed to record Jev spend:", err);
+        }
+    })();
+}
+
+/**
+ * Validate every Jev column in a columns_config payload. Returns the first
+ * problem found, prefixed with the column name, or null when all are usable.
+ */
+function firstJevRubricProblem(columnsConfig: unknown): string | null {
+    if (!Array.isArray(columnsConfig)) return null;
+    for (const raw of columnsConfig) {
+        const col = raw as Column | null;
+        if (!col || col.type !== "jev") continue;
+        const problem = validateJevConfig(col.jev);
+        if (problem) return `Column "${col.name || "Untitled"}": ${problem}`;
+    }
+    return null;
+}
+
+/** A column whose judgment comes from Jev rather than the LLM pipeline. */
+function isJevColumn(col: { type?: string }): boolean {
+    return col.type === "jev";
+}
+
+/** Strip the transport-only fields so what lands in the cell is a CellResult. */
+function jevOutcomeToCell(outcome: JevCellOutcome): CellResult & {
+    jev: JevCellOutcome["jev"];
+} {
+    return {
+        summary: outcome.summary,
+        flag: outcome.flag,
+        reasoning: outcome.reasoning,
+        value: outcome.value,
+        ...(outcome.severity ? { severity: outcome.severity } : {}),
+        jev: outcome.jev,
+    };
 }
 
 function formatPromptSuffix(format?: string, tags?: string[]): string {
@@ -446,6 +527,12 @@ tabularRouter.patch("/:reviewId", requireAuth, async (req, res) => {
                 detail: "Only the review owner can change columns",
             });
         }
+        // Reject a malformed Jev rubric at save time so the author sees the
+        // problem in the modal, not as a failed cell an hour later.
+        const rubricProblem = firstJevRubricProblem(req.body.columns_config);
+        if (rubricProblem) {
+            return void res.status(400).json({ detail: rubricProblem });
+        }
         updates.columns_config = req.body.columns_config;
     }
     if (sharedWithUpdate !== undefined) {
@@ -802,6 +889,76 @@ tabularRouter.post(
             }
         }
 
+        // Jev columns bypass the LLM entirely — a structured judgment, not a
+        // prompt. Failure is reported to the caller rather than swallowed,
+        // because a rubric or key problem is fixable and the user is waiting.
+        if (isJevColumn(column)) {
+            let outcome: JevCellOutcome;
+            try {
+                outcome = await runJevJudgment({
+                    config: column.jev as JevColumnConfig,
+                    documentName:
+                        docActive?.filename?.trim() || "Untitled document",
+                    documentText: markdown,
+                    reference: reference ?? null,
+                    apiKeyOverride: api_keys?.jev ?? null,
+                });
+            } catch (err) {
+                await db
+                    .from("tabular_cells")
+                    .update({ status: "error" })
+                    .eq("review_id", reviewId)
+                    .eq("document_id", document_id)
+                    .eq("column_index", column_index);
+                return void res
+                    .status(502)
+                    .json({ detail: safeErrorMessage(err) });
+            }
+
+            const jevContent = {
+                ...jevOutcomeToCell(outcome),
+                regenerated_by: userId,
+                regenerated_at: new Date().toISOString(),
+                ...(prior.manual
+                    ? { superseded_manual_summary: prior.summary ?? null }
+                    : {}),
+            };
+
+            await db
+                .from("tabular_cells")
+                .update({
+                    content: JSON.stringify(jevContent),
+                    status: "done",
+                })
+                .eq("review_id", reviewId)
+                .eq("document_id", document_id)
+                .eq("column_index", column_index);
+
+            recordAudit({
+                actorId: userId,
+                eventType: "doc_edit",
+                projectId: (review.project_id as string | null) ?? null,
+                resourceType: "tabular_review",
+                resourceId: reviewId,
+                detail: {
+                    action: "cell_regenerate",
+                    engine: "jev",
+                    documentId: document_id,
+                    columnIndex: column_index,
+                    supersededManualEdit: !!prior.manual,
+                },
+            });
+            recordJevSpend(
+                db,
+                userId,
+                (review.project_id as string | null) ?? null,
+                outcome.usage.inputTokens,
+                outcome.usage.outputTokens,
+            );
+
+            return void res.json(jevContent);
+        }
+
         const result = await queryTabularCell(
             tabular_model,
             docActive?.filename?.trim() || "Untitled document",
@@ -886,15 +1043,9 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
     if (!access.ok)
         return void res.status(404).json({ detail: "Review not found" });
 
-    const columns: {
-        index: number;
-        name: string;
-        prompt: string;
-        format?: string;
-        tags?: string[];
-        type?: string;
-        reference_document_id?: string;
-    }[] = review.columns_config ?? [];
+    // Shared `Column` type (declared below, hoisted) rather than a fourth
+    // inline copy of this shape — the copies had already drifted.
+    const columns: Column[] = review.columns_config ?? [];
     if (columns.length === 0)
         return void res.status(400).json({ detail: "No columns configured" });
 
@@ -1079,43 +1230,105 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
                     }
                 }
 
-                // Single LLM call for all columns, streaming one JSON line per column
                 const receivedColumns = new Set<number>();
                 let outputChars = 0;
-                try {
-                    await queryTabularAllColumns(
-                        tabular_model,
-                        filename,
-                        markdown,
-                        columnsToProcess,
-                        async (columnIndex, result) => {
-                            receivedColumns.add(columnIndex);
-                            outputChars += JSON.stringify(result).length;
-                            await db
-                                .from("tabular_cells")
-                                .update({
-                                    content: JSON.stringify(result),
-                                    status: "done",
-                                })
-                                .eq("review_id", reviewId)
-                                .eq("document_id", docId)
-                                .eq("column_index", columnIndex);
-                            write(
-                                `data: ${JSON.stringify({ type: "cell_update", document_id: docId, column_index: columnIndex, content: result, status: "done" })}\n\n`,
-                            );
-                        },
-                        api_keys,
-                        referenceTexts,
+
+                // Persist + stream one finished cell. Shared by both engines so
+                // a Jev cell is indistinguishable downstream from an LLM one.
+                const writeCell = async (
+                    columnIndex: number,
+                    result: CellResult,
+                ) => {
+                    receivedColumns.add(columnIndex);
+                    await db
+                        .from("tabular_cells")
+                        .update({
+                            content: JSON.stringify(result),
+                            status: "done",
+                        })
+                        .eq("review_id", reviewId)
+                        .eq("document_id", docId)
+                        .eq("column_index", columnIndex);
+                    write(
+                        `data: ${JSON.stringify({ type: "cell_update", document_id: docId, column_index: columnIndex, content: result, status: "done" })}\n\n`,
                     );
-                } catch (err) {
-                    console.error(
-                        `[tabular/generate] queryTabularAllColumns error doc=${docId}`,
-                        safeErrorLog(err),
+                };
+
+                // Jev columns are judged one API call per (document, column)
+                // and are deliberately pulled OUT of the batched LLM call
+                // below — they are not prompts, and one malformed rubric must
+                // not be able to fail every other column in the row.
+                const jevColumns = columnsToProcess.filter(isJevColumn);
+                const llmColumns = columnsToProcess.filter(
+                    (col) => !isJevColumn(col),
+                );
+
+                if (jevColumns.length > 0) {
+                    let jevInput = 0;
+                    let jevOutput = 0;
+                    await Promise.all(
+                        jevColumns.map(async (col) => {
+                            try {
+                                const outcome = await runJevJudgment({
+                                    config: col.jev as JevColumnConfig,
+                                    documentName: filename,
+                                    documentText: markdown,
+                                    reference:
+                                        referenceTexts.get(col.index) ?? null,
+                                    apiKeyOverride: api_keys?.jev ?? null,
+                                });
+                                jevInput += outcome.usage.inputTokens;
+                                jevOutput += outcome.usage.outputTokens;
+                                await writeCell(
+                                    col.index,
+                                    jevOutcomeToCell(outcome),
+                                );
+                            } catch (err) {
+                                console.error(
+                                    `[tabular/generate] jev column failed doc=${docId} col=${col.index}`,
+                                    safeErrorLog(err),
+                                );
+                            }
+                        }),
+                    );
+                    recordJevSpend(
+                        db,
+                        userId,
+                        (review.project_id as string | null) ?? null,
+                        jevInput,
+                        jevOutput,
                     );
                 }
 
+                // Single LLM call for the remaining columns, streaming one
+                // JSON line per column.
+                if (llmColumns.length > 0) {
+                    try {
+                        await queryTabularAllColumns(
+                            tabular_model,
+                            filename,
+                            markdown,
+                            llmColumns,
+                            async (columnIndex, result) => {
+                                outputChars += JSON.stringify(result).length;
+                                await writeCell(columnIndex, result);
+                            },
+                            api_keys,
+                            referenceTexts,
+                        );
+                    } catch (err) {
+                        console.error(
+                            `[tabular/generate] queryTabularAllColumns error doc=${docId}`,
+                            safeErrorLog(err),
+                        );
+                    }
+                }
+
                 // C078 — record estimated extraction spend for this document.
-                if (receivedColumns.size > 0) {
+                // Gated on LLM output specifically: a document whose columns
+                // were all Jev has no LLM spend to record, and its real cost
+                // went through recordJevSpend above.
+                if (outputChars > 0) {
                     const refChars = [...referenceTexts.values()].reduce(
                         (n, r) => n + Math.min(r.text.length, 30_000),
                         0,
@@ -1127,7 +1340,7 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
                         tabular_model,
                         Math.min(markdown.length, 120_000) +
                             refChars +
-                            columnsToProcess.reduce(
+                            llmColumns.reduce(
                                 (n, c) => n + c.prompt.length,
                                 0,
                             ),
@@ -1900,6 +2113,8 @@ type Column = {
     type?: string;
     /** C031 — fixed reference document evaluated against every row. */
     reference_document_id?: string;
+    /** Jev structured judgment config — present iff type === "jev". */
+    jev?: JevColumnConfig;
 };
 
 const COLUMN_TYPE_HINTS: Record<string, string> = {

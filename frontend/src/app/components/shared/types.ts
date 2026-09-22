@@ -567,16 +567,33 @@ export type ColumnFormat =
   | "percentage"
   | "monetary_amount";
 
+/** Jev (TypeSafe) structured judgment — see backend/src/lib/jev.ts. */
+export type JevJudgmentKind = "choice" | "score" | "noul";
+
+export interface JevCriterion {
+  label: string;
+  description?: string;
+}
+
+export interface JevColumnConfig {
+  kind: JevJudgmentKind;
+  instructions: string;
+  /** choice: the options. score: the ordered levels, lowest first. */
+  criteria?: JevCriterion[];
+}
+
 export interface ColumnConfig {
   index: number;
   name: string;
   prompt: string;
   format?: ColumnFormat;
   tags?: string[];
-  /** C015 — typed extraction: text | date | money | duration | boolean | risk */
+  /** C015 — typed extraction: text | date | money | duration | boolean | risk | jev */
   type?: string;
   /** C031 — fixed reference document evaluated against every row */
   reference_document_id?: string;
+  /** Jev structured judgment config — present iff type === "jev" */
+  jev?: JevColumnConfig;
 }
 
 export interface TabularReview {

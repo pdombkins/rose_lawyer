@@ -23,6 +23,11 @@ const EXTRA_PRICES: Record<string, ModelPrice> = {
     // Gemini embeddings (knowledge base; input-only, tokens estimated)
     "gemini-embedding-001":  { inputPerMToken: 0.15, outputPerMToken: 0.00 },
     "gemini-3.1-flash-lite": { inputPerMToken: 0.25, outputPerMToken: 1.50 },
+    // Jev (TypeSafe) structured judgment — US$42 per BILLION input tokens.
+    // Output tokens are free: there is no generated text, only a typed
+    // answer and its probability distribution. Deliberately priced here
+    // rather than in MODEL_REGISTRY, which drives the chat model picker.
+    "jev-latest": { inputPerMToken: 0.042, outputPerMToken: 0.00 },
 };
 
 function priceFor(model: string): ModelPrice | null {

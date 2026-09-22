@@ -138,13 +138,17 @@ export function NewTRModal({
         const selectedWorkflow = workflows.find(
             (w) => w.id === selectedWorkflowId,
         );
+        const columnsConfig =
+            selectedWorkflowId === JEV_SCAFFOLD_ID
+                ? (JEV_SCAFFOLD_COLUMNS as Workflow["columns_config"])
+                : (selectedWorkflow?.columns_config ?? undefined);
         onAdd(
             title.trim(),
             underProject ? selectedProjectId : undefined,
             selectedDocuments.length > 0
                 ? selectedDocuments.map((document) => document.id)
                 : undefined,
-            selectedWorkflow?.columns_config ?? undefined,
+            columnsConfig,
         );
         handleClose();
     }
@@ -198,12 +202,68 @@ export function NewTRModal({
         }
     }
 
+    // Jev structured-judgment scaffold. Offered in the same dropdown as the
+    // workflow templates because it does the same job — arrive at a review
+    // with columns already configured — but it is built in rather than a DB
+    // workflow, so it is always available and needs no seeding or sharing.
+    // Deliberately short: it is a starting point to edit, not a finished
+    // rubric, and a rubric nobody edits is nobody's judgment.
+    const JEV_SCAFFOLD_ID = "__jev_scaffold__";
+    const JEV_SCAFFOLD_COLUMNS = [
+        {
+            index: 0,
+            name: "Severity",
+            prompt: "How serious the problem is",
+            type: "jev",
+            jev: {
+                kind: "score" as const,
+                instructions: "How serious the problem is",
+                criteria: [
+                    {
+                        label: "None",
+                        description: "No problem of this kind is present",
+                    },
+                    {
+                        label: "Minor",
+                        description:
+                            "A problem, but one that ordinary supervision would catch and fix",
+                    },
+                    {
+                        label: "Serious",
+                        description:
+                            "A problem that needs to be disclosed or escalated to be resolved properly",
+                    },
+                    {
+                        label: "Critical",
+                        description:
+                            "A problem that would likely found a formal complaint or a finding against the firm",
+                    },
+                ],
+            },
+        },
+        {
+            index: 1,
+            name: "Needs escalation",
+            prompt: "This must be escalated beyond the person who found it",
+            type: "jev",
+            jev: {
+                kind: "noul" as const,
+                instructions:
+                    "This must be escalated beyond the person who found it",
+            },
+        },
+    ];
+
     const workflowOptions = [
         {
             value: "",
             label: loadingWorkflows
                 ? "Loading templates..."
                 : "No template - start from scratch",
+        },
+        {
+            value: JEV_SCAFFOLD_ID,
+            label: "Jev structured judgment - starter rubric",
         },
         ...workflows.map((workflow) => ({
             value: workflow.id,

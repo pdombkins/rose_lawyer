@@ -43,6 +43,8 @@ export type UserApiKeys = {
     openrouter?: string | null;
     courtlistener?: string | null;
     moonshot?: string | null;
+    /** Jev (TypeSafe) structured judgment. Not an LLM provider — see lib/jev.ts. */
+    jev?: string | null;
 };
 
 export type StreamChatParams = {
