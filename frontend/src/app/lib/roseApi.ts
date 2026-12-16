@@ -784,7 +784,8 @@ export type LegalResourceCategory =
     | "validation"
     | "legislation"
     | "case_law"
-    | "regulatory_feed";
+    | "regulatory_feed"
+    | "case_study";
 
 export type LegalResourceAccess =
     | "ai_auto_fetched"

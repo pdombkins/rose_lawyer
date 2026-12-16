@@ -41,6 +41,7 @@ const CATEGORY_LABEL: Record<LegalResourceCategory, string> = {
     legislation: "Legislation — official registers",
     case_law: "Case law — official / first-party sources",
     regulatory_feed: "Regulatory monitoring feeds (auto-fetched)",
+    case_study: "Case-study authorities — AetherFlow AI (Delaware flip & Series A)",
 };
 
 const CATEGORY_ORDER: LegalResourceCategory[] = [
@@ -48,6 +49,7 @@ const CATEGORY_ORDER: LegalResourceCategory[] = [
     "case_law",
     "legislation",
     "regulatory_feed",
+    "case_study",
 ];
 
 function AccessBadge({ resource }: { resource: LegalResource }) {
