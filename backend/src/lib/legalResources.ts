@@ -525,7 +525,7 @@ export const LEGAL_RESOURCES: LegalResource[] = [
         category: "case_study",
         jurisdiction: "Cth",
         title: "AetherFlow — Foreign Acquisitions and Takeovers Act 1975 (Cth)",
-        url: "https://www.legislation.gov.au/C2004A01401/latest/text",
+        url: "https://www.legislation.gov.au/C2004A01402/latest/text",
         access: "user_only",
         note: "FIRB check on the Delaware parent acquiring the Pty Ltd.",
     },
