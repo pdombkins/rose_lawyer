@@ -10,7 +10,7 @@ import {
   Paragraph,
   TextRun,
 } from "docx";
-import { docxToPdf } from "./convert";
+import { markdownToPdf } from "./pdfExport";
 import { completeText, type UserApiKeys } from "./llm";
 import { getUserModelSettings } from "./userSettings";
 import type { createServerSupabase } from "./supabase";
@@ -102,20 +102,20 @@ export async function buildExport(args: {
       extension: "md",
     };
   }
-  const doc = markdownToDocx(args.title, args.content);
-  const docxBuffer = await Packer.toBuffer(doc);
-  if (args.format === "docx") {
+  if (args.format === "pdf") {
+    // Generated directly — no LibreOffice (see pdfExport.ts).
     return {
-      buffer: Buffer.from(docxBuffer),
-      contentType:
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      extension: "docx",
+      buffer: await markdownToPdf(args.title, args.content),
+      contentType: "application/pdf",
+      extension: "pdf",
     };
   }
-  const pdfBuffer = await docxToPdf(Buffer.from(docxBuffer));
+  const doc = markdownToDocx(args.title, args.content);
+  const docxBuffer = await Packer.toBuffer(doc);
   return {
-    buffer: pdfBuffer,
-    contentType: "application/pdf",
-    extension: "pdf",
+    buffer: Buffer.from(docxBuffer),
+    contentType:
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    extension: "docx",
   };
 }
