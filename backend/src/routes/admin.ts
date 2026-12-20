@@ -17,6 +17,7 @@
  *   PUT    /admin/folders/:id/links     Set a folder's project links
  */
 
+import { ORG_RESPONSE_DEFAULTS_KEY, sanitiseResponseDefaults } from "../lib/responseStyle";
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
 import { createServerSupabase } from "../lib/supabase";
@@ -316,7 +317,8 @@ adminRouter.get("/settings", async (_req, res) => {
   const jadeAccessApproved = await getJadeAccessApproved();
   const orgContext = await getAppSetting<string>("org_context", "");
   const studentAllowedModels = await getStudentAllowedModels();
-  res.json({ jadeAccessApproved, orgContext, studentAllowedModels });
+  const responseDefaults = await getAppSetting(ORG_RESPONSE_DEFAULTS_KEY, null);
+  res.json({ jadeAccessApproved, orgContext, studentAllowedModels, responseDefaults });
 });
 
 // ── PUT /admin/settings ───────────────────────────────────────────────────────
@@ -335,6 +337,13 @@ adminRouter.put("/settings", async (req, res) => {
       res.locals.userId as string,
     );
     updates.jadeAccessApproved = body.jadeAccessApproved;
+  }
+  // F4 — organisation default for response style and language.
+  if ("responseDefaults" in body) {
+    const defaults = sanitiseResponseDefaults(body.responseDefaults);
+    if (!defaults) return void res.status(400).json({ detail: "Unsupported language or style setting" });
+    await setAppSetting(ORG_RESPONSE_DEFAULTS_KEY, defaults, res.locals.userId as string);
+    updates.responseDefaults = defaults;
   }
   // C033 — org-wide context applied to drafting/review/redline prompts.
   if (typeof body.orgContext === "string") {

@@ -12,9 +12,11 @@ import { Copy, MessageSquareQuote, StickyNote } from "lucide-react";
 type Props = {
     containerRef: RefObject<HTMLElement | null>;
     onQuote: (text: string, note?: string) => void;
+    /** Label for the plain "Ask" action. */
+    askLabel?: string;
 };
 
-export function QuoteSelectionMenu({ containerRef, onQuote }: Props) {
+export function QuoteSelectionMenu({ containerRef, onQuote, askLabel = "Ask" }: Props) {
     const [menu, setMenu] = useState<{ x: number; y: number; text: string } | null>(null);
     const [noting, setNoting] = useState(false);
     const [note, setNote] = useState("");
@@ -105,7 +107,7 @@ export function QuoteSelectionMenu({ containerRef, onQuote }: Props) {
                             close();
                         }}
                     >
-                        <MessageSquareQuote className="h-3.5 w-3.5" /> Ask
+                        <MessageSquareQuote className="h-3.5 w-3.5" /> {askLabel}
                     </button>
                     <button type="button" className={btn} onClick={() => setNoting(true)}>
                         <StickyNote className="h-3.5 w-3.5" /> Annotate and ask

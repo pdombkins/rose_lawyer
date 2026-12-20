@@ -1,3 +1,4 @@
+import { verifyCellCitations, verifyAgainstCell } from "../lib/tabular/verifyCellCitations";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
@@ -1002,7 +1003,8 @@ tabularRouter.post(
         // C078 — provenance: the value is AI-authored again (any manual edit
         // is superseded, its summary retained), stamped with who refreshed it.
         const content = {
-            ...result,
+            // F1 — check the cell's quotes against the document.
+            ...verifyCellCitations(result, markdown),
             regenerated_by: userId,
             regenerated_at: new Date().toISOString(),
             ...(prior.manual
@@ -1318,8 +1320,10 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
                 // a Jev cell is indistinguishable downstream from an LLM one.
                 const writeCell = async (
                     columnIndex: number,
-                    result: CellResult,
+                    rawResult: CellResult,
                 ) => {
+                    // F1 — check the cell's quotes against this document.
+                    const result = verifyCellCitations(rawResult, markdown);
                     receivedColumns.add(columnIndex);
                     // M10 — a newer run owns this review: drop the stale write.
                     if (!(await runIsCurrent())) {
@@ -1639,6 +1643,13 @@ function extractTabularAnnotations(
             tabularStore.documents[c.row_index]?.filename ??
             `Row ${c.row_index}`,
         quote: c.quote,
+        // F1 — is the quote actually in the cell it cites?
+        verification: verifyAgainstCell(
+            c.quote,
+            tabularStore.cells.get(
+                `${c.col_index}:${tabularStore.documents[c.row_index]?.id}`,
+            )?.summary,
+        ),
     }));
 }
 

@@ -122,6 +122,8 @@ export function TRView({ reviewId, projectId }: Props) {
     const searchParams = useSearchParams();
     const initialChatParamRef = useRef<string | null>(searchParams.get("chat"));
     const [chatOpen, setChatOpen] = useState(!!initialChatParamRef.current);
+    // F2 — "Ask in chat" from an expanded cell.
+    const [chatQuote, setChatQuote] = useState<{ text: string; note?: string; key: number } | null>(null);
     const [selectedChatId, setSelectedChatId] = useState<string | null>(
         initialChatParamRef.current && initialChatParamRef.current !== "new"
             ? initialChatParamRef.current
@@ -1094,6 +1096,7 @@ export function TRView({ reviewId, projectId }: Props) {
                             }}
                             initialChatId={selectedChatId}
                             onChatIdChange={setSelectedChatId}
+                            externalQuote={chatQuote}
                         />
                     )}
                 </div>
@@ -1111,6 +1114,15 @@ export function TRView({ reviewId, projectId }: Props) {
                     if (!expandedDoc || !expandedCol) return null;
                     return (
                         <TRSidePanel
+                            onAskInChat={(text, note) => {
+                                const where = `${expandedCol.name} — ${expandedDoc.filename}`;
+                                setChatQuote({
+                                    text,
+                                    note: note?.trim() ? `${where}: ${note.trim()}` : where,
+                                    key: Date.now(),
+                                });
+                                setChatOpen(true);
+                            }}
                             cell={expandedCell}
                             document={expandedDoc}
                             documents={filteredDocuments}

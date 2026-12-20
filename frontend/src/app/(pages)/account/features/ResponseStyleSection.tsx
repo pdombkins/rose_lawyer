@@ -1,43 +1,45 @@
 "use client";
 
-/** M14 — response style and language (default English (Australia)). */
+/** M14/F4 — response style and language; blank = the class default. */
 
 import { useState } from "react";
 import { useUserProfile } from "@/app/contexts/UserProfileContext";
 import { updateUserProfile } from "@/app/lib/roseApi";
 import { AccountSection } from "../AccountSection";
+import { RESPONSE_LANGUAGES as LANGUAGES, RESPONSE_STYLE_FIELDS as STYLE, languageLabel, styleLabel } from "@/app/lib/responseStyleOptions";
 
-const LANGUAGES: [string, string][] = [
-    ["en-AU", "English (Australia)"], ["en-GB", "English (UK)"], ["en-US", "English (US)"], ["en-NZ", "English (New Zealand)"],
-    ["mi", "te reo Māori"], ["fr", "French"], ["de", "German"], ["es", "Spanish"], ["it", "Italian"], ["pt", "Portuguese"],
-    ["nl", "Dutch"], ["zh-Hans", "Chinese (Simplified)"], ["zh-Hant", "Chinese (Traditional)"], ["ja", "Japanese"],
-    ["ko", "Korean"], ["vi", "Vietnamese"], ["id", "Indonesian"], ["hi", "Hindi"], ["ar", "Arabic"],
-];
-
-const STYLE: { key: string; label: string; options: [string, string][] }[] = [
-    { key: "verbosity", label: "Length", options: [["concise", "Concise"], ["detailed", "Detailed"]] },
-    { key: "headers", label: "Headings", options: [["avoid", "Avoid"], ["use", "Use"]] },
-    { key: "lists", label: "Lists", options: [["avoid", "Prefer prose"], ["use", "Use lists"]] },
-    { key: "tone", label: "Tone", options: [["formal", "Formal"], ["plain", "Plain English"], ["conversational", "Conversational"]] },
-];
+type ResponseDefaultInfo = {
+    language: string;
+    style: Record<string, string>;
+    source: "class" | "organisation" | "rose";
+    groupName: string | null;
+    locked: boolean;
+};
 
 export function ResponseStyleSection() {
     const { profile } = useUserProfile();
-    const p = profile as unknown as { responseLanguage?: string; responseStyle?: Record<string, string> } | null;
+    const p = profile as unknown as {
+        responseLanguage?: string | null;
+        responseStyle?: Record<string, string>;
+        responseDefault?: ResponseDefaultInfo | null;
+    } | null;
+    const def = p?.responseDefault ?? null;
+    const locked = !!def?.locked;
     const [draftLanguage, setLanguage] = useState<string | null>(null);
     const [draftStyle, setStyle] = useState<Record<string, string> | null>(null);
     const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-    const language = draftLanguage ?? p?.responseLanguage ?? "en-AU";
+    const language = draftLanguage ?? p?.responseLanguage ?? "";
     const style = draftStyle ?? p?.responseStyle ?? {};
+    const defaultName = def?.source === "class" ? "Class default" : def?.source === "organisation" ? "Organisation default" : "Default";
 
     const save = (nextLanguage: string, nextStyle: Record<string, string>) => {
         setState("saving");
-        void updateUserProfile({ responseLanguage: nextLanguage, responseStyle: nextStyle })
+        void updateUserProfile({ responseLanguage: nextLanguage || null, responseStyle: nextStyle })
             .then(() => setState("saved"))
             .catch(() => setState("error"));
     };
 
-    const select = "h-9 rounded-md border border-gray-200 bg-white px-2 text-sm outline-none focus:border-gray-400";
+    const select = "h-9 rounded-md border border-gray-200 bg-white px-2 text-sm outline-none focus:border-gray-400 disabled:opacity-60";
 
     return (
         <section className="space-y-3">
@@ -45,44 +47,51 @@ export function ResponseStyleSection() {
             <AccountSection>
                 <div className="space-y-4 px-4 py-5">
                     <p className="text-sm text-gray-500">
-                        How Rose writes its answers to you. Anything left on &ldquo;No preference&rdquo; is up to the assistant.
+                        {locked
+                            ? `Set by your instructor for ${def?.groupName ?? "your class"}.`
+                            : `How Rose writes its answers to you. Anything left on “${defaultName}” follows ${def?.source === "class" ? `your class (${def.groupName})` : def?.source === "organisation" ? "the organisation setting" : "Rose's default"}.`}
                         {state === "saving" ? " Saving…" : state === "saved" ? " Saved." : state === "error" ? " Could not save — try again." : ""}
                     </p>
                     <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                         <span className="text-sm font-medium text-gray-900">Language</span>
                         <select
                             className={select}
-                            value={language}
+                            disabled={locked}
+                            value={locked ? "" : language}
                             onChange={(e) => { setLanguage(e.target.value); save(e.target.value, style); }}
                         >
+                            <option value="">{defaultName} ({languageLabel(def?.language)})</option>
                             {LANGUAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                         </select>
                     </label>
-                    {STYLE.map((s) => (
-                        <label key={s.key} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                            <span className="text-sm font-medium text-gray-900">{s.label}</span>
-                            <select
-                                className={select}
-                                value={style[s.key] ?? ""}
-                                onChange={(e) => {
-                                    const next = { ...style };
-                                    if (e.target.value) next[s.key] = e.target.value;
-                                    else delete next[s.key];
-                                    setStyle(next);
-                                    save(language, next);
-                                }}
-                            >
-                                <option value="">No preference</option>
-                                {s.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                            </select>
-                        </label>
-                    ))}
+                    {STYLE.map((s) => {
+                        const fallback = styleLabel(s.key, def?.style?.[s.key]);
+                        return (
+                            <label key={s.key} className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                                <span className="text-sm font-medium text-gray-900">{s.label}</span>
+                                <select
+                                    className={select}
+                                    disabled={locked}
+                                    value={locked ? "" : style[s.key] ?? ""}
+                                    onChange={(e) => {
+                                        const next = { ...style };
+                                        if (e.target.value) next[s.key] = e.target.value;
+                                        else delete next[s.key];
+                                        setStyle(next);
+                                        save(language, next);
+                                    }}
+                                >
+                                    <option value="">{fallback ? `${defaultName} (${fallback})` : "No preference"}</option>
+                                    {s.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                </select>
+                            </label>
+                        );
+                    })}
                 </div>
             </AccountSection>
         </section>
     );
 }
-
 
 /** M15 — per-user dark mode. */
 export function AppearanceSection() {

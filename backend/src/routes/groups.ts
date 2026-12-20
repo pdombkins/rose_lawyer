@@ -38,6 +38,7 @@ import { recordAudit } from "../lib/audit";
 import { isEmailConfigured, sendEmail, escapeHtml } from "../lib/email";
 import { createAcceptLink } from "../lib/inviteLinks";
 import { KS } from "../lib/ks";
+import { sanitiseResponseDefaults } from "../lib/responseStyle";
 
 /** Branded invitation email body containing the Supabase action link. */
 function inviteEmailHtml(groupName: string, actionLink: string): string {
@@ -88,7 +89,7 @@ groupsRouter.get("/", async (_req, res) => {
     await Promise.all([
       db
         .from("user_groups")
-        .select("id, name, description, created_at")
+        .select("id, name, description, created_at, created_by, response_defaults, response_locked")
         .order("created_at", { ascending: true }),
       db.from("user_group_members").select("group_id, user_id"),
       db.from("project_group_grants").select("group_id"),
@@ -172,6 +173,47 @@ groupsRouter.patch("/:id", async (req, res) => {
     .update(patch)
     .eq("id", req.params.id);
   if (error) return void res.status(500).json({ detail: error.message });
+  res.json({ ok: true });
+});
+
+// ── F4: class default for response style and language ────────────────────────
+// PUT /groups/response-defaults/all — the same default on every group the
+// caller created ("Apply to all my groups").
+groupsRouter.put("/response-defaults/all", async (req, res) => {
+  const db = createServerSupabase();
+  const defaults = sanitiseResponseDefaults(req.body?.defaults);
+  if (!defaults) return void res.status(400).json({ detail: "Unsupported language or style setting" });
+  const empty = !defaults.language && !defaults.style;
+  const { data, error } = await db
+    .from("user_groups")
+    .update({
+      response_defaults: empty ? null : defaults,
+      response_locked: req.body?.locked === true,
+      response_defaults_updated_at: new Date().toISOString(),
+    })
+    .eq("created_by", res.locals.userId as string)
+    .select("id");
+  if (error) return void res.status(500).json({ detail: error.message });
+  recordAudit({ actorId: res.locals.userId as string, eventType: "account_change", resourceType: "group", detail: { action: "response_defaults_all", groups: data?.length ?? 0 } });
+  res.json({ updated: data?.length ?? 0 });
+});
+
+// PUT /groups/:id/response-defaults — one group's default (+ lock).
+groupsRouter.put("/:id/response-defaults", async (req, res) => {
+  const db = createServerSupabase();
+  const defaults = sanitiseResponseDefaults(req.body?.defaults);
+  if (!defaults) return void res.status(400).json({ detail: "Unsupported language or style setting" });
+  const empty = !defaults.language && !defaults.style;
+  const { error } = await db
+    .from("user_groups")
+    .update({
+      response_defaults: empty ? null : defaults,
+      response_locked: !empty && req.body?.locked === true,
+      response_defaults_updated_at: new Date().toISOString(),
+    })
+    .eq("id", req.params.id);
+  if (error) return void res.status(500).json({ detail: error.message });
+  recordAudit({ actorId: res.locals.userId as string, eventType: "account_change", resourceType: "group", resourceId: req.params.id, detail: { action: "response_defaults", locked: req.body?.locked === true } });
   res.json({ ok: true });
 });
 

@@ -52,9 +52,17 @@ export async function exportTabularReviewToExcel(params: {
     const wb = new ExcelJSMod.Workbook();
     const ws = wb.addWorksheet("Review");
 
+    // F1 — a column for quotes not found in the document, only when any exist.
+    const unverifiedFor = (docId: string) =>
+        sortedCols.flatMap((col) => {
+            const checks = cellMap.get(`${docId}:${col.index}`)?.content?.citation_checks ?? [];
+            return checks.filter((c) => c.status === "unverified").map((c) => `${col.name}: "${c.quote}"`);
+        });
+    const anyUnverified = documents.some((d) => unverifiedFor(d.id).length > 0);
     ws.columns = [
         { header: "Document", width: 40 },
         ...sortedCols.map((c) => ({ header: c.name, width: 40 })),
+        ...(anyUnverified ? [{ header: "Quotes not found in source", width: 50 }] : []),
     ];
 
     const headerRow = ws.getRow(1);
@@ -71,6 +79,7 @@ export async function exportTabularReviewToExcel(params: {
         for (const col of sortedCols) {
             row.push(formatCellForExport(cellMap.get(`${doc.id}:${col.index}`)));
         }
+        if (anyUnverified) row.push(unverifiedFor(doc.id).join("\n"));
         const excelRow = ws.addRow(row);
         excelRow.alignment = { vertical: "top", wrapText: true };
     }

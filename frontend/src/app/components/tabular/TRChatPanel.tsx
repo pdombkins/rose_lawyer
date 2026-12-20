@@ -1,5 +1,7 @@
 "use client";
 
+import { buildQuotedMessage, parseQuotedMessage, type QuotedExcerpt } from "@/app/lib/quoteMessage";
+import { QuotePill, QuoteSelectionMenu } from "../assistant/QuoteSelectionMenu";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
@@ -127,6 +129,8 @@ interface Props {
     onClose: () => void;
     initialChatId?: string | null;
     onChatIdChange?: (chatId: string | null) => void;
+    /** F2 — a quote sent from elsewhere (an expanded cell); `key` changes per send. */
+    externalQuote?: { text: string; note?: string; key: number } | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -296,7 +300,7 @@ function TRAssistantMessage({
     };
 
     const renderContent = (text: string, key: number) => (
-        <div
+        <div data-quote-source=""
             key={key}
             className="prose prose-sm max-w-none text-sm leading-relaxed"
         >
@@ -339,8 +343,8 @@ function TRAssistantMessage({
                                                 cit.row_index,
                                             )
                                         }
-                                        title={`${cit.col_name} · ${cit.doc_name.replace(/\.[^.]+$/, "")}`}
-                                        className="mx-0.5 inline-flex items-center justify-center rounded-full w-4 h-4 text-[10px] font-medium bg-gray-100 text-gray-900 hover:bg-gray-200 transition-colors align-super font-serif"
+                                        title={`${cit.verification === "unverified" ? "Not found in the cell it cites — check it yourself. " : ""}${cit.col_name} · ${cit.doc_name.replace(/\.[^.]+$/, "")}`}
+                                        className={`mx-0.5 inline-flex items-center justify-center rounded-full w-4 h-4 text-[10px] font-medium transition-colors align-super font-serif ${cit.verification === "unverified" ? "ring-1 ring-amber-500 bg-amber-50 text-amber-800" : "bg-gray-100 text-gray-900 hover:bg-gray-200"}`}
                                     >
                                         {cit.ref}
                                     </button>
@@ -422,7 +426,19 @@ function MessageBubble({
         return (
             <div className="flex justify-end">
                 <div className="max-w-[90%] rounded-md bg-gray-100 px-3 py-2 text-xs text-gray-800 whitespace-pre-wrap">
-                    {msg.content}
+                    {(() => {
+                        const { quotes, body } = parseQuotedMessage(msg.content ?? "");
+                        return (
+                            <>
+                                {quotes.length > 0 && (
+                                    <div className="mb-1.5 flex flex-col gap-1">
+                                        {quotes.map((q, i) => <QuotePill key={i} text={q.text} note={q.note} />)}
+                                    </div>
+                                )}
+                                {body}
+                            </>
+                        );
+                    })()}
                 </div>
             </div>
         );
@@ -442,6 +458,8 @@ function TRChatInput({
     onModelChange,
     apiKeys,
     onHeightChange,
+    quotes,
+    setQuotes,
 }: {
     isLoading: boolean;
     onSubmit: (value: string) => void;
@@ -450,6 +468,9 @@ function TRChatInput({
     onModelChange: (id: string) => void;
     apiKeys?: ApiKeyState;
     onHeightChange: (height: number) => void;
+    /** F2 — quoted excerpts attached to the next message. */
+    quotes: QuotedExcerpt[];
+    setQuotes: (next: QuotedExcerpt[]) => void;
 }) {
     const { profile } = useUserProfile();
     const [value, setValue] = useState("");
@@ -491,9 +512,11 @@ function TRChatInput({
             onCancel();
             return;
         }
-        const trimmed = value.trim();
-        if (!trimmed) return;
+        const typed = value.trim();
+        if (!typed && !quotes.length) return;
+        const trimmed = buildQuotedMessage(quotes, typed);
         setValue("");
+        setQuotes([]);
         resetTextarea();
         onSubmit(trimmed);
     }
@@ -512,6 +535,18 @@ function TRChatInput({
                     "rounded-xl border border-white/65 bg-white/60 shadow-[0_4px_10px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-6px_14px_rgba(255,255,255,0.18)] backdrop-blur-2xl",
                 )}
             >
+                {quotes.length > 0 && (
+                    <div className="flex flex-col gap-1.5 px-3">
+                        {quotes.map((q, i) => (
+                            <QuotePill
+                                key={i}
+                                text={q.text}
+                                note={q.note}
+                                onRemove={() => setQuotes(quotes.filter((_, j) => j !== i))}
+                            />
+                        ))}
+                    </div>
+                )}
                 <textarea
                     ref={textareaRef}
                     rows={1}
@@ -539,7 +574,7 @@ function TRChatInput({
                     <button
                         type="button"
                         onClick={handleAction}
-                        disabled={!isLoading && !value.trim()}
+                        disabled={!isLoading && !value.trim() && !quotes.length}
                         className={cn(
                             "relative bg-gradient-to-b from-neutral-700 to-black text-white rounded-[10px] h-7 w-7 shrink-0 flex items-center justify-center disabled:cursor-default disabled:from-neutral-600 disabled:to-black border border-white/30 active:enabled:scale-95 transition-all duration-150",
                             "shadow-[0_5px_14px_rgba(15,23,42,0.18),inset_0_1px_0_rgba(255,255,255,0.24)]",
@@ -763,7 +798,18 @@ export function TRChatPanel({
     onClose,
     initialChatId,
     onChatIdChange,
+    externalQuote,
 }: Props) {
+    // F2 — quotes waiting to go with the next message: selected in this
+    // chat, or sent from an expanded cell ("Ask in chat").
+    const [quotes, setQuotes] = useState<QuotedExcerpt[]>([]);
+    const [lastExternalKey, setLastExternalKey] = useState<number | null>(null);
+    if (externalQuote && externalQuote.key !== lastExternalKey) {
+        // Adjusting state from a prop during render (React's recommended
+        // pattern), not in an effect.
+        setLastExternalKey(externalQuote.key);
+        setQuotes([...quotes, { text: externalQuote.text, note: externalQuote.note }]);
+    }
     const { profile, updateModelPreference } = useUserProfile();
     const apiKeys = profile?.apiKeys;
     const currentModel = profile?.tabularModel ?? "gemini-3-flash-preview";
@@ -1857,6 +1903,10 @@ export function TRChatPanel({
                 className="flex-1 overflow-y-auto px-4 pt-12 flex flex-col"
                 style={{ paddingBottom: Math.ceil(inputHeight + 16) }}
             >
+                <QuoteSelectionMenu
+                    containerRef={messagesContainerRef}
+                    onQuote={(text, note) => setQuotes((prev) => [...prev, { text, note: note?.trim() || undefined }])}
+                />
                 {isLoadingMessages && (
                     <div className="flex flex-col gap-4">
                         <div className="flex justify-end">
@@ -1920,6 +1970,8 @@ export function TRChatPanel({
                 }
                 apiKeys={apiKeys}
                 onHeightChange={setInputHeight}
+                quotes={quotes}
+                setQuotes={setQuotes}
             />
 
             <ApiKeyMissingPopup

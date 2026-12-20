@@ -6,6 +6,7 @@
  * and see where each group has project access.
  */
 
+import { GroupResponseDefaults } from "@/app/components/admin/ResponseDefaultsEditor";
 import { useCallback, useEffect, useState } from "react";
 import {
     ArrowLeft,
@@ -237,6 +238,7 @@ export default function AdminGroupsPage() {
 
             {openId === null ? (
                 <>
+                    <GroupResponseDefaults groups={groups} onSaved={() => void refresh()} />
                     <div className="mb-4 flex items-center gap-2">
                         <input
                             value={newName}

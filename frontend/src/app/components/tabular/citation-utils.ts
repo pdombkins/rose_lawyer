@@ -7,13 +7,22 @@ export interface ParsedCitation {
     sheet?: string;
     cell?: string;
     quote: string;
+    /** F1 — the quote was not found in the source document. */
+    unverified?: boolean;
+}
+
+/** F1 — quotes in a cell that were not found in its document. */
+export function unverifiedQuotes(
+    checks: { quote: string; status: string }[] | undefined,
+): Set<string> {
+    return new Set((checks ?? []).filter((c) => c.status === "unverified").map((c) => c.quote.trim()));
 }
 
 /**
  * Replaces [[page:n||quote:...]] markers with `§idx§` placeholders.
  * Returns the processed string and an ordered array of extracted citation data.
  */
-export function preprocessCitations(text: string): {
+export function preprocessCitations(text: string, unverified?: Set<string>): {
     processed: string;
     citations: ParsedCitation[];
 } {
@@ -28,6 +37,7 @@ export function preprocessCitations(text: string): {
             if (!citation) return fullMarker;
 
             const idx = citations.length;
+            if (unverified?.has(citation.quote.trim())) citation.unverified = true;
             citations.push(citation);
             return `§${idx}§`;
         },

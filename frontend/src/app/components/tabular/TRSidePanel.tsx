@@ -1,5 +1,6 @@
 "use client";
 
+import { QuoteSelectionMenu } from "../assistant/QuoteSelectionMenu";
 import {
     type PointerEvent as ReactPointerEvent,
     type ReactNode,
@@ -22,7 +23,7 @@ import {
 } from "lucide-react";
 import type { ColumnConfig, Document, TabularCell } from "../shared/types";
 import { isLegacyOfficeFilename, isPptxFilename, isSpreadsheetFilename } from "../shared/types";
-import { preprocessCitations, type ParsedCitation } from "./citation-utils";
+import { preprocessCitations, unverifiedQuotes, type ParsedCitation } from "./citation-utils";
 import { getPillClass } from "./pillUtils";
 import { PdfView, SpreadsheetView, DocxView, PptxView, LegacyOfficeNotice } from "../shared/views/LazyViews";
 import { FileTypeIcon } from "../shared/FileTypeIcon";
@@ -67,6 +68,8 @@ interface Props {
     citationCell?: string;
     /** One-based citation number shown in the cell content */
     citationRef?: number;
+    /** F2 — send selected text from this cell to the review chat. */
+    onAskInChat?: (text: string, note?: string) => void;
 }
 
 type TRPanelCitation = {
@@ -109,6 +112,7 @@ export function TRSidePanel({
     citationSheet,
     citationCell,
     citationRef,
+    onAskInChat,
 }: Props) {
     const sortedColumns = [...columns].sort((a, b) => a.index - b.index);
     const currentPos = sortedColumns.findIndex((c) => c.index === column.index);
@@ -252,20 +256,29 @@ export function TRSidePanel({
         setDocumentPaneOpen(true);
     }
 
+    const unverifiedSet = unverifiedQuotes(cell.content?.citation_checks);
     const { processed: summaryText, citations: summaryCitations } =
-        preprocessCitations(cell.content?.summary ?? "");
+        preprocessCitations(cell.content?.summary ?? "", unverifiedSet);
     const { processed: reasoningText, citations: reasoningCitations } =
-        preprocessCitations(cell.content?.reasoning ?? "");
+        preprocessCitations(cell.content?.reasoning ?? "", unverifiedSet);
 
     return (
         <div
             ref={panelRef}
+            data-quote-source=""
             className={cn(
                 "fixed z-100 flex flex-row",
                 LIQUID_PANEL_SURFACE_CLASS,
                 "right-3 top-3 bottom-3 overflow-hidden",
             )}
         >
+            {onAskInChat && (
+                <QuoteSelectionMenu
+                    containerRef={panelRef}
+                    onQuote={onAskInChat}
+                    askLabel="Ask in chat"
+                />
+            )}
             {/* Resizable document panel — left */}
             {documentPaneOpen && (
                 <div
@@ -678,7 +691,7 @@ function CitationBadge({
             data-sheet={citation.sheet}
             data-cell={citation.cell}
             data-quote={citation.quote}
-            title={`${formatCitationLocation(citation)}: "${citation.quote}"`}
+            title={`${citation.unverified ? "Not found in source — check this quote yourself. " : ""}${formatCitationLocation(citation)}: "${citation.quote}"`}
             onClick={() =>
                 onClick({
                     quote: citation.quote,
@@ -688,7 +701,7 @@ function CitationBadge({
                     citationRef: index + 1,
                 })
             }
-            className="inline-flex items-center justify-center rounded-full bg-gray-200 w-3.5 h-3.5 text-[9px] font-medium text-gray-700 align-super cursor-pointer hover:bg-gray-300 transition-colors"
+            className={`inline-flex items-center justify-center rounded-full w-3.5 h-3.5 text-[9px] font-medium align-super cursor-pointer transition-colors ${citation.unverified ? "ring-1 ring-amber-500 bg-amber-50 text-amber-800" : "bg-gray-200 text-gray-700 hover:bg-gray-300"}`}
         >
             {index + 1}
         </button>

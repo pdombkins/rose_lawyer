@@ -10,7 +10,9 @@ import {
     useRef,
     useState,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { SharedPanelProvider, type PanelOpen } from "@/app/components/assistant/sharedPanel";
+import { SideChat, SideChatPicker } from "@/app/components/assistant/SideBySideChats";
 import {
     ChevronLeft,
     ChevronRight,
@@ -209,6 +211,16 @@ function Divider({ onDrag }: { onDrag: (dx: number) => void }) {
 export default function ProjectAssistantChatPage({ params }: Props) {
     const { id: projectId, chatId } = use(params);
     const router = useRouter();
+    // F3 — ?side=<chatId>: a second chat from this project beside this one.
+    const searchParams = useSearchParams();
+    const sideId = searchParams.get("side");
+    const [sideWidth, setSideWidth] = useState(CHAT_DEFAULT);
+    const setSide = (id: string | null) =>
+        router.replace(
+            id
+                ? `/projects/${projectId}/assistant/chat/${chatId}?side=${id}`
+                : `/projects/${projectId}/assistant/chat/${chatId}`,
+        );
 
     const { setSidebarOpen } = useSidebar();
     const { user } = useAuth();
@@ -789,7 +801,21 @@ export default function ProjectAssistantChatPage({ params }: Props) {
         setChatWidth((w) => Math.max(CHAT_MIN, w - dx));
     }, []);
 
+    // F3 — the side chat's citation, document and edit opens land in this
+    // page's document panel.
+    const openFromSideChat: PanelOpen = (tab) => {
+        if (tab.kind === "case") return;
+        if (tab.kind === "citation") {
+            openTab(tab.documentId, tab.filename, expandCitationToEntries(tab.citation), tab.versionId ?? null);
+        } else if (tab.kind === "edit") {
+            handleEditViewClick(tab.edit, tab.filename);
+        } else {
+            openTab(tab.documentId, tab.filename, undefined, tab.versionId ?? null);
+        }
+    };
+
     return (
+        <SharedPanelProvider hostOpen={openFromSideChat}>
         <div className="flex flex-col h-full">
             {/* Page header */}
             <PageHeader
@@ -1170,10 +1196,17 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={handleChatDrop}
                 >
-                    <div className="h-10 flex items-center px-4 border-b border-gray-200 shrink-0">
+                    <div className="h-10 flex items-center justify-between px-4 border-b border-gray-200 shrink-0">
                         <span className="text-xs text-gray-700">
                             Project Assistant
                         </span>
+                        <SideChatPicker
+                            sideId={sideId}
+                            onPick={(id) => setSide(id)}
+                            chats={(chats ?? []).filter(
+                                (c) => c.project_id === projectId && c.id !== chatId && c.id !== sideId,
+                            )}
+                        />
                     </div>
 
                     {/* Messages / greeting / shimmer */}
@@ -1301,6 +1334,30 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                         </div>
                     </div>
                 </div>
+
+                {/* F3 — second chat from this project; opens into the shared document panel */}
+                {sideId && (
+                    <>
+                        <Divider onDrag={(dx) => setSideWidth((w) => Math.max(CHAT_MIN, w - dx))} />
+                        <div style={{ width: sideWidth }} className="relative shrink-0 flex flex-col">
+                            <div className="h-10 flex items-center justify-between px-4 border-b border-gray-200 shrink-0">
+                                <span className="truncate text-xs text-gray-700">
+                                    {(chats ?? []).find((c) => c.id === sideId)?.title || "Second chat"}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setSide(null)}
+                                    className="text-xs text-gray-500 hover:text-gray-900"
+                                >
+                                    Close
+                                </button>
+                            </div>
+                            <div className="relative min-h-0 flex-1">
+                                <SideChat key={sideId} chatId={sideId} projectId={projectId} />
+                            </div>
+                        </div>
+                    </>
+                )}
             </div>
             <OwnerOnlyPopup
                 open={!!ownerOnlyAction}
@@ -1308,5 +1365,6 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                 onClose={() => setOwnerOnlyAction(null)}
             />
         </div>
+        </SharedPanelProvider>
     );
 }

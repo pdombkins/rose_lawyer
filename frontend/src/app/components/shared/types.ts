@@ -644,6 +644,9 @@ export interface TabularCell {
     summary: string;
     flag?: "green" | "grey" | "yellow" | "red";
     reasoning?: string;
+    /** F1 — quote checks against the source document. */
+    citation_checks?: { field: "summary" | "reasoning"; quote: string; status: "verified" | "repaired" | "unverified"; original_quote?: string }[];
+    citations_unverified?: boolean;
   } | null;
   status: "pending" | "generating" | "done" | "error";
   created_at: string;

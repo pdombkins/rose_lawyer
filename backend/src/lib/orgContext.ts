@@ -9,7 +9,7 @@
 
 import { createServerSupabase } from "./supabase";
 import { getAppSetting } from "./appSettings";
-import { responseStyleLines } from "./responseStyle";
+import { responseStyleLines, resolveResponseSettings } from "./responseStyle";
 
 type Db = ReturnType<typeof createServerSupabase>;
 
@@ -26,7 +26,7 @@ export async function getOrgContextForUser(
         getAppSetting<string>(ORG_CONTEXT_KEY, "", client),
         client
             .from("user_profiles")
-            .select("personal_context, response_style, response_language")
+            .select("personal_context, response_style, response_language, email")
             .eq("user_id", userId)
             .maybeSingle(),
         projectId
@@ -53,8 +53,14 @@ export async function getOrgContextForUser(
         parts.push(`Project context:\n${projectContext.trim()}`);
     }
     // M14 — response style and language, before the user's own context.
-    const p = profile as { response_style?: unknown; response_language?: string | null } | null;
-    parts.push(`Response style:\n${responseStyleLines(p?.response_style, p?.response_language)}`);
+    // F4 — the user's own choice, else their class (group) default, else the
+    // organisation default; a locked class default overrides the user.
+    const resolved = await resolveResponseSettings(
+        client,
+        userId,
+        profile as { response_style?: unknown; response_language?: string | null; email?: string | null } | null,
+    );
+    parts.push(`Response style:\n${responseStyleLines(resolved.style, resolved.language)}`);
     if (personal.trim()) {
         parts.push(`User context:\n${personal.trim()}`);
     }

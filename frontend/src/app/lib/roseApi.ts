@@ -329,6 +329,8 @@ export interface AdminSettings {
     /** Site-wide model allow-list applied to every student-group member.
      * Null (or omitted) = unrestricted. */
     studentAllowedModels?: string[] | null;
+    /** F4 — organisation default for response style and language. */
+    responseDefaults?: { language?: string | null; style?: Record<string, string> | null } | null;
 }
 
 export async function adminGetSettings(): Promise<AdminSettings> {
@@ -1455,6 +1457,8 @@ export interface TRCitationAnnotation {
     col_name: string;
     doc_name: string;
     quote: string;
+    /** F1 — was the quote found in the cell it cites? */
+    verification?: "verified" | "repaired" | "unverified";
 }
 
 interface RawTRMessage {
@@ -2650,6 +2654,10 @@ export type UserGroup = {
     member_count: number;
     registered_count: number;
     project_count: number;
+    /** F4 */
+    created_by?: string | null;
+    response_defaults?: { language?: string | null; style?: Record<string, string> | null } | null;
+    response_locked?: boolean;
 };
 
 export type UserGroupMember = {
@@ -2886,4 +2894,27 @@ export async function deleteFeatureData(
 }
 export async function deleteAllUserData(): Promise<{ deleted: Record<string, number> }> {
     return apiRequest<{ deleted: Record<string, number> }>("/user/data", { method: "DELETE" });
+}
+
+// F4 — class (group) and organisation defaults for response style.
+export async function setGroupResponseDefaults(
+    groupId: string,
+    defaults: { language?: string | null; style?: Record<string, string> | null },
+    locked: boolean,
+): Promise<{ ok: boolean }> {
+    return apiRequest(`/groups/${groupId}/response-defaults`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ defaults, locked }),
+    });
+}
+export async function setAllGroupsResponseDefaults(
+    defaults: { language?: string | null; style?: Record<string, string> | null },
+    locked: boolean,
+): Promise<{ updated: number }> {
+    return apiRequest(`/groups/response-defaults/all`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ defaults, locked }),
+    });
 }

@@ -1,4 +1,4 @@
-import { DEFAULT_RESPONSE_LANGUAGE, RESPONSE_LANGUAGES, sanitiseResponseStyle } from "../lib/responseStyle";
+import { DEFAULT_RESPONSE_LANGUAGE, RESPONSE_LANGUAGES, sanitiseResponseStyle, resolveResponseSettings } from "../lib/responseStyle";
 import {
     buildFeatureExport,
     buildFullExportZip,
@@ -175,7 +175,7 @@ function mcpOAuthPopupCsp(nonce: string) {
 }
 
 const PROFILE_SELECT =
-    "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login, legal_research_us, is_admin, personal_context, email_notifications, response_style, response_language, dark_mode";
+    "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login, legal_research_us, is_admin, personal_context, email_notifications, response_style, response_language, dark_mode, email";
 const PROFILE_SELECT_NO_LEGAL =
     "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login";
 const LEGACY_PROFILE_SELECT =
@@ -317,9 +317,10 @@ function serializeProfile(row: UserProfileRow, apiKeyStatus?: ApiKeyStatus) {
             true,
         responseStyle:
             (row as { response_style?: Record<string, string> | null }).response_style ?? {},
+        // F4 — null means "use the class default".
         responseLanguage:
             (row as { response_language?: string | null }).response_language ??
-            DEFAULT_RESPONSE_LANGUAGE,
+            null,
         darkMode: (row as { dark_mode?: boolean }).dark_mode === true,
         ...(apiKeyStatus ? { apiKeyStatus } : {}),
     };
@@ -573,8 +574,22 @@ async function loadProfile(
     }
 
     const allowedModelIds = await allowedModelIdsForUser(db, userId);
+    // F4 — what applies when the user leaves a setting on "Class default".
+    const resolved = await resolveResponseSettings(db, userId, row as never).catch(() => null);
     return {
-        data: { ...serializeProfile(row, options.apiKeyStatus), allowedModelIds },
+        data: {
+            ...serializeProfile(row, options.apiKeyStatus),
+            allowedModelIds,
+            responseDefault: resolved
+                ? {
+                      language: resolved.classDefault?.language ?? resolved.orgDefault?.language ?? DEFAULT_RESPONSE_LANGUAGE,
+                      style: { ...(resolved.orgDefault?.style ?? {}), ...(resolved.classDefault?.style ?? {}) },
+                      source: resolved.classDefault ? "class" : resolved.orgDefault && (resolved.orgDefault.language || resolved.orgDefault.style) ? "organisation" : "rose",
+                      groupName: resolved.classDefault?.groupName ?? null,
+                      locked: resolved.locked,
+                  }
+                : null,
+        },
         error: null,
     };
 }

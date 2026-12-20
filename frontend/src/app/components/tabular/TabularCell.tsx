@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { AlertCircle, Expand } from "lucide-react";
 import type { ColumnConfig, TabularCell as TCell } from "../shared/types";
-import { preprocessCitations, type ParsedCitation } from "./citation-utils";
+import { preprocessCitations, unverifiedQuotes, type ParsedCitation } from "./citation-utils";
 import { getPillClass } from "./pillUtils";
 import { SkeletonLine } from "../shared/TablePrimitive";
 
@@ -40,12 +40,12 @@ function TabularCellSkeleton() {
 
 // Replace citations and pills with inline-code tokens so ReactMarkdown passes
 // them through its `code` component, where we render the final UI.
-function preprocessCellMarkdown(text: string): {
+function preprocessCellMarkdown(text: string, unverified?: Set<string>): {
     processed: string;
     citations: ParsedCitation[];
     pills: string[];
 } {
-    const { processed: withCits, citations } = preprocessCitations(text);
+    const { processed: withCits, citations } = preprocessCitations(text, unverified);
     const pills: string[] = [];
     let out = withCits.replace(/\[\[([^\]]+)\]\]/g, (_, content) => {
         const idx = pills.length;
@@ -120,7 +120,7 @@ function CellMarkdown({
                         if (citation) {
                             return (
                                 <span
-                                    title={`${formatCitationLocation(citation)}: "${citation.quote}"`}
+                                    title={`${citation.unverified ? "Not found in source — check this quote yourself. " : ""}${formatCitationLocation(citation)}: "${citation.quote}"`}
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         if (onCitationClick) {
@@ -135,7 +135,7 @@ function CellMarkdown({
                                             onExpand();
                                         }
                                     }}
-                                    className="mx-0.5 inline-flex items-center justify-center rounded-full bg-gray-200 w-3.5 h-3.5 text-[9px] font-medium text-gray-700 align-super cursor-pointer hover:bg-gray-300 transition-colors"
+                                    className={`mx-0.5 inline-flex items-center justify-center rounded-full w-3.5 h-3.5 text-[9px] font-medium align-super cursor-pointer transition-colors ${citation.unverified ? "ring-1 ring-amber-500 bg-amber-50 text-amber-800" : "bg-gray-200 text-gray-700 hover:bg-gray-300"}`}
                                 >
                                     {idx + 1}
                                 </span>
@@ -227,6 +227,7 @@ export function TabularCell({
 
     const { processed, citations, pills } = preprocessCellMarkdown(
         cell.content.summary,
+        unverifiedQuotes(cell.content.citation_checks),
     );
 
     const firstLine = processed.split("\n").find((l) => l.trim()) ?? processed;
@@ -259,6 +260,12 @@ export function TabularCell({
                     <span
                         className={`absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full ${FLAG_STYLES[cell.content.flag]}`}
                         title={cell.content.flag}
+                    />
+                )}
+                {cell.content.citations_unverified && (
+                    <span
+                        className="absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500"
+                        title="A quote in this cell was not found in the document"
                     />
                 )}
                 <div className="line-clamp-1 w-full min-w-0">

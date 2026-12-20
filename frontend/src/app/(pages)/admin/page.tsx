@@ -1,5 +1,6 @@
 "use client";
 
+import { OrgResponseDefaults } from "@/app/components/admin/ResponseDefaultsEditor";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -443,6 +444,8 @@ export default function AdminPage() {
                               : "Save context"}
                     </button>
                 </div>
+
+                <OrgResponseDefaults />
 
                 {/* Per-project context */}
                 <div className="mb-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSharedPanel } from "./sharedPanel";
 import { QuoteSelectionMenu } from "@/app/components/assistant/QuoteSelectionMenu";
 import { useCallback, useState, useRef, useEffect } from "react";
 import { flushSync } from "react-dom";
@@ -38,6 +39,14 @@ interface Props {
         },
     ) => Promise<string | null>;
     cancel: () => void;
+    /**
+     * F3 — side-by-side chats share one document panel. "host" owns it (the
+     * default inside a SharedPanelProvider); "guest" sends its opens to the
+     * host and shows no panel of its own.
+     */
+    panelRole?: "host" | "guest";
+    /** F3 — project chats: attachments and uploads use this project. */
+    projectId?: string;
 }
 
 const ASSISTANT_PANEL_TRANSITION_MS = 500;
@@ -59,7 +68,11 @@ export function ChatView({
     isResponseLoading,
     handleChat,
     cancel,
+    panelRole,
+    projectId,
 }: Props) {
+    const sharedPanel = useSharedPanel();
+    const isGuest = panelRole === "guest" && !!sharedPanel;
     const [tabs, setTabs] = useState<AssistantSidePanelTab[]>([]);
     const [activeTabId, setActiveTabId] = useState<string | null>(null);
     const [panelMounted, setPanelMounted] = useState(false);
@@ -187,6 +200,10 @@ export function ChatView({
      */
     const upsertTab = useCallback(
         (tab: AssistantSidePanelTab) => {
+            if (isGuest) {
+                sharedPanel?.open(tab);
+                return;
+            }
             setTabs((prev) => {
                 const idx = prev.findIndex((t) =>
                     tab.kind === "case"
@@ -212,7 +229,7 @@ export function ChatView({
             setActiveTabId(tab.id);
             showPanel();
         },
-        [showPanel],
+        [showPanel, isGuest, sharedPanel],
     );
 
     /**
@@ -328,6 +345,13 @@ export function ChatView({
         },
         [upsertTab],
     );
+
+    // F3 — as host, take the guest chat's opens into this panel.
+    useEffect(() => {
+        if (!sharedPanel || isGuest) return;
+        sharedPanel.register(upsertTab);
+        return () => sharedPanel.register(null);
+    }, [sharedPanel, isGuest, upsertTab]);
 
     const [resolvedEditStatuses, setResolvedEditStatuses] = useState<
         Record<string, "accepted" | "rejected">
@@ -837,6 +861,7 @@ export function ChatView({
                                     onSubmit={handleChat}
                                     onCancel={cancel}
                                     isLoading={isResponseLoading}
+                                    projectId={projectId}
                                 />
                             )}
                         </div>
