@@ -31,8 +31,10 @@ function keepLight<P extends object>(Inner: ComponentType<P>) {
     return KeepLight;
 }
 
+// F5 — the Word engine viewer is the default; it falls back to the
+// docx-preview viewer (./DocxView) on its own when a file won't open.
 const DocxViewLazy = dynamic(
-    () => import("./DocxView").then((m) => m.DocxView),
+    () => import("./DocxEngineView").then((m) => m.DocxEngineView),
     { ssr: false },
 );
 

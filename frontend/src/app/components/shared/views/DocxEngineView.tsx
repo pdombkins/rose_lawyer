@@ -1,0 +1,215 @@
+"use client";
+
+/**
+ * F5 (M06 Phase 2, stage 1) — Word documents rendered by the same engine
+ * the backend edits with (@docx-editor.dev, pinned 2.37.0 to match
+ * backend/src/lib/docxEditEngine.ts). Read-only: tracked changes show as Word
+ * shows them; citations are painted and scrolled to; an edit opened from a
+ * chat card is activated. Accept/Reject for that edit is offered in the
+ * document when the caller supplies `onResolveEdit`.
+ *
+ * Default viewer (Peter, 21 Dec 2026). If the engine cannot open a file, or
+ * fails while rendering it, the docx-preview viewer takes over with the same
+ * props — so nothing a user could open before becomes unopenable.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { DocxEditor, useOpenFailure } from "@docx-editor.dev/react";
+import type { Editor } from "@docx-editor.dev/core/contracts/editor";
+import { packagedFonts } from "@docx-editor.dev/fonts";
+import "@docx-editor.dev/core/styles/editor.css";
+import { useFetchDocxBytes } from "@/app/hooks/useFetchDocxBytes";
+import { DocxView as DocxPreviewView } from "./DocxView";
+import { findDocxQuote } from "./docxQuoteSelection";
+import type { ComponentProps } from "react";
+
+type Props = ComponentProps<typeof DocxPreviewView> & {
+    /** Accept or reject the edit opened from a chat card (highlightEdit). */
+    onResolveEdit?: (verb: "accept" | "reject") => void | Promise<void>;
+};
+
+const fonts = packagedFonts();
+const BODY_PART = "/word/document.xml";
+const CITATION_HIGHLIGHT = "citation";
+
+function OpenFailureReporter({ onRefused }: { onRefused: () => void }) {
+    const { failure } = useOpenFailure();
+    useEffect(() => {
+        if (failure) onRefused();
+    }, [failure, onRefused]);
+    return null;
+}
+
+export function DocxEngineView(props: Props) {
+    const {
+        documentId,
+        versionId,
+        refetchKey,
+        onReady,
+        highlightEdit,
+        quotes,
+        quoteFocusKey,
+        warning,
+        onWarningDismiss,
+        initialScrollTop,
+        onScrollChange,
+        rounded = true,
+        onResolveEdit,
+    } = props;
+    const { bytes, loading, error } = useFetchDocxBytes(documentId, versionId, refetchKey);
+    const [fallback, setFallback] = useState(false);
+    const [editor, setEditor] = useState<Editor | null>(null);
+    const [resolving, setResolving] = useState(false);
+    const hostRef = useRef<HTMLDivElement>(null);
+    const document = useMemo(() => (bytes ? new Uint8Array(bytes) : null), [bytes]);
+    const fallBack = useCallback(() => setFallback(true), []);
+
+    // A new file (new version, accept/reject) gets a fresh editor.
+    const docKey = `${documentId}:${versionId ?? ""}:${refetchKey ?? 0}`;
+    const [editorFor, setEditorFor] = useState(docKey);
+    if (editorFor !== docKey) {
+        setEditorFor(docKey);
+        setEditor(null);
+        setFallback(false);
+    }
+
+    // Citation quotes: paint the first that can be found and scroll to it.
+    const quoteKey = (quotes ?? []).map((q) => q.quote).join("||");
+    useEffect(() => {
+        if (!editor) return;
+        editor.clearHighlights(CITATION_HIGHLIGHT);
+        for (const q of quotes ?? []) {
+            const match = findDocxQuote(editor, q.quote);
+            if (!match) continue;
+            const painted = editor.setHighlights(CITATION_HIGHLIGHT, match.ranges, {
+                color: "rgba(250, 204, 21, 0.45)",
+            }).applied > 0;
+            if (painted) {
+                editor.scrollToBlock(match.start.blockId, { block: "center" });
+                break;
+            }
+        }
+    }, [editor, quoteKey, quoteFocusKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // A tracked change opened from a chat card: activate and reveal it.
+    const editKey = highlightEdit?.key ?? null;
+    useEffect(() => {
+        if (!editor || !highlightEdit) return;
+        const ids = [highlightEdit.ins_w_id, highlightEdit.del_w_id].filter((v): v is string => !!v);
+        const items = editor.getReviewItems({ placement: false });
+        const match = items.find(
+            (item) =>
+                item.kind === "revision" &&
+                item.item.ranges.some((r) => r.partName === BODY_PART) &&
+                item.item.addresses.some((a) => ids.includes(a.id)),
+        );
+        if (match) {
+            editor.setActiveReviewItem(match.key, { reveal: "center" });
+            return;
+        }
+        // No ids (older edits): fall back to the inserted or deleted text.
+        const text = highlightEdit.inserted_text || highlightEdit.deleted_text;
+        const found = text ? findDocxQuote(editor, text) : null;
+        if (found) editor.scrollToBlock(found.start.blockId, { block: "center" });
+    }, [editor, editKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Scroll position: restore once, report changes.
+    const onScrollRef = useRef(onScrollChange);
+    useEffect(() => {
+        onScrollRef.current = onScrollChange;
+    }, [onScrollChange]);
+    useEffect(() => {
+        if (!editor) return;
+        const el = hostRef.current?.querySelector<HTMLElement>(".docx-editor__scroll-container");
+        if (!el) return;
+        if (typeof initialScrollTop === "number") el.scrollTop = initialScrollTop;
+        let scheduled = false;
+        const onScroll = () => {
+            if (scheduled) return;
+            scheduled = true;
+            requestAnimationFrame(() => {
+                scheduled = false;
+                onScrollRef.current?.(el.scrollTop);
+            });
+        };
+        el.addEventListener("scroll", onScroll, { passive: true });
+        return () => el.removeEventListener("scroll", onScroll);
+    }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    if (fallback) return <DocxPreviewView {...props} />;
+
+    return (
+        <div
+            ref={hostRef}
+            data-docx-renderer="engine"
+            className={`relative flex flex-1 flex-col overflow-hidden bg-gray-100 ${rounded ? "rounded-lg" : ""}`}
+        >
+            {warning && (
+                <div className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800 shadow-sm">
+                    <span>{warning}</span>
+                    <button type="button" onClick={() => onWarningDismiss?.()} className="text-amber-600 hover:text-amber-900" aria-label="Dismiss warning">
+                        ×
+                    </button>
+                </div>
+            )}
+            {highlightEdit && onResolveEdit && editor && (
+                <div className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-lg border border-gray-200 bg-white/95 p-1 shadow-md">
+                    <span className="px-1.5 text-xs text-gray-600">This change:</span>
+                    {(["accept", "reject"] as const).map((verb) => (
+                        <button
+                            key={verb}
+                            type="button"
+                            disabled={resolving}
+                            onClick={() => {
+                                setResolving(true);
+                                void Promise.resolve(onResolveEdit(verb)).finally(() => setResolving(false));
+                            }}
+                            className={`rounded-md px-2 py-1 text-xs font-medium disabled:opacity-40 ${verb === "accept" ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100"}`}
+                        >
+                            {verb === "accept" ? "Accept" : "Reject"}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {loading && !document && (
+                <div className="flex h-full items-center justify-center">
+                    <Loader2 className="h-7 w-7 animate-spin text-gray-400" />
+                </div>
+            )}
+            {error && (
+                <div className="flex h-full items-center justify-center">
+                    <p className="text-sm text-red-500">{error}</p>
+                </div>
+            )}
+            {document && (
+                <DocxEditor
+                    key={docKey}
+                    document={document}
+                    fonts={fonts}
+                    mode="view"
+                    chrome={false}
+                    menu={false}
+                    rulers={false}
+                    navigation={false}
+                    contextMenu={false}
+                    openFailure={false}
+                    className="min-h-0 flex-1 overflow-auto"
+                    zoomMode={{ type: "fit", fit: "pageWidth", minZoom: 0.1, maxZoom: 1 }}
+                    onReady={(ed) => {
+                        if (ed.snapshot().parseError) {
+                            fallBack();
+                            return;
+                        }
+                        if (ed.snapshot().reviewPaneOpen) ed.exec({ type: "toggleReviewPane" });
+                        ed.on("error", fallBack);
+                        setEditor(ed);
+                        onReady?.();
+                    }}
+                >
+                    <OpenFailureReporter onRefused={fallBack} />
+                </DocxEditor>
+            )}
+        </div>
+    );
+}
