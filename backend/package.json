@@ -30,7 +30,7 @@
     "pdfkit": "^0.21.0",
     "resend": "^4.5.1",
     "tsx": "^4.19.3",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "xlsx": "file:vendor/xlsx-0.20.3.tgz",
     "zod": "^3.25.76"
   },
   "devDependencies": {
