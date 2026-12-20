@@ -245,6 +245,9 @@ export interface AdminUser {
     createdAt: string;
     lastSignIn: string | null;
     confirmedAt: string | null;
+    /** M01: stored provider API keys and their latest use. */
+    storedKeyCount?: number;
+    keysLastUsed?: string | null;
 }
 
 export interface AdminInvitation {
@@ -498,11 +501,16 @@ export type ApiKeyState = Record<
     {
         configured: boolean;
         source: ApiKeySource;
+        /** M01: last use of a user-stored key; removal date for students (null for instructors). */
+        lastUsedAt?: string | null;
+        removesOn?: string | null;
     }
 >;
 
 export type ApiKeyStatus = Record<ApiKeyProvider, boolean> & {
     sources?: Partial<Record<ApiKeyProvider, ApiKeySource>>;
+    usage?: Partial<Record<ApiKeyProvider, { last_used_at: string | null; removes_on: string | null }>>;
+    credentials_protected?: boolean;
 };
 
 export async function getApiKeyStatus(): Promise<ApiKeyStatus> {

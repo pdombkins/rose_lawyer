@@ -4,6 +4,9 @@
  */
 
 import { normalizeDocxZipPaths } from "./convert";
+import { ExtractionRefused } from "./extraction/guards";
+import { extractIsolated } from "./extraction/isolated";
+import { readPdfPages } from "./extraction/pdf";
 import {
     isPresentationDocumentType,
     isSpreadsheetDocumentType,
@@ -12,7 +15,30 @@ import {
 import { extractPresentationText } from "./officeText";
 import { spreadsheetToLLMText } from "./spreadsheet";
 
+/**
+ * Extract a document as markdown in an isolated worker (M03). Never throws:
+ * a refused or failed parse returns a bracketed notice the model and the
+ * user can read, as the in-process extractor returned "" before.
+ */
 export async function extractDocumentMarkdown(
+    buf: ArrayBuffer,
+    fileType: string | null | undefined,
+): Promise<string> {
+    try {
+        return await extractIsolated({
+            op: "markdown",
+            bytes: new Uint8Array(buf),
+            fileType: fileType ?? "",
+        });
+    } catch (e) {
+        console.warn("[extractDocumentMarkdown] isolated parse failed", e);
+        return e instanceof ExtractionRefused
+            ? `[${e.userMessage}]`
+            : "[This file couldn't be read.]";
+    }
+}
+
+export async function extractDocumentMarkdownInProcess(
     buf: ArrayBuffer,
     fileType: string | null | undefined,
 ): Promise<string> {
@@ -40,36 +66,13 @@ export async function extractDocumentMarkdown(
 
 async function extractPdfMarkdown(buf: ArrayBuffer): Promise<string> {
     try {
-        const pdfjsLib = await import(
-            "pdfjs-dist/legacy/build/pdf.mjs" as string
-        );
-        const pdf = await (
-            pdfjsLib as unknown as {
-                getDocument: (opts: unknown) => {
-                    promise: Promise<{
-                        numPages: number;
-                        getPage: (n: number) => Promise<{
-                            getTextContent: () => Promise<{
-                                items: { str?: string; hasEOL?: boolean }[];
-                            }>;
-                        }>;
-                    }>;
-                };
-            }
-        ).getDocument({ data: new Uint8Array(buf) }).promise;
-        const pages: string[] = [];
-        for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const tc = await page.getTextContent();
-            const text = tc.items
-                .filter((it): it is { str: string } => "str" in it)
-                .map((it) => it.str)
-                .join(" ")
-                .trim();
-            if (text) pages.push(`## Page ${i}\n\n${text}`);
-        }
-        return pages.join("\n\n");
-    } catch {
+        const r = await readPdfPages(new Uint8Array(buf));
+        return r.pages
+            .filter((p) => p.text)
+            .map((p) => `## Page ${p.page}\n\n${p.text}`)
+            .join("\n\n");
+    } catch (e) {
+        if (e instanceof ExtractionRefused) throw e;
         return "";
     }
 }

@@ -90,6 +90,8 @@ function toProfile(data: ApiUserProfile): UserProfile {
             source:
                 apiKeyStatus.sources?.[provider] ??
                 (apiKeyStatus[provider] ? "user" : null),
+            lastUsedAt: apiKeyStatus.usage?.[provider]?.last_used_at ?? null,
+            removesOn: apiKeyStatus.usage?.[provider]?.removes_on ?? null,
         };
     }
 

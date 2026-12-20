@@ -40,7 +40,7 @@ async function userFromPat(req: { headers: Record<string, unknown> }, db: Db) {
   if (!data || data.revoked_at) return null;
   void db
     .from("user_pats")
-    .update({ last_used_at: new Date().toISOString() })
+    .update({ last_used_at: new Date().toISOString(), expiry_warned_at: null })
     .eq("id", data.id)
     .then(() => {});
   return data.user_id as string;

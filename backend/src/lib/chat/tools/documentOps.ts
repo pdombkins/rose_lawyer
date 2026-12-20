@@ -1,3 +1,6 @@
+import { extractIsolated } from "../../extraction/isolated";
+import { ExtractionRefused, truncateChars } from "../../extraction/guards";
+import { pageRanges } from "../../extraction/pdf";
 import {
   downloadFile,
   generatedDocKey,
@@ -46,36 +49,38 @@ export function citationReminder(docLabel: string, filename: string): string {
   ].join("\n");
 }
 
+/**
+ * PDF text for the model, parsed in the isolated worker (M03). A scanned PDF
+ * with no text layer gets a notice instead of empty "[Page N]" markers; a
+ * partly scanned one names the pages without text first (M09).
+ */
 export async function extractPdfText(buf: ArrayBuffer): Promise<string> {
   try {
-    const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs" as string);
-    const pdf = await (
-      pdfjsLib as unknown as {
-        getDocument: (opts: unknown) => {
-          promise: Promise<{
-            numPages: number;
-            getPage: (n: number) => Promise<{
-              getTextContent: () => Promise<{
-                items: { str?: string }[];
-              }>;
-            }>;
-          }>;
-        };
-      }
-    ).getDocument({
-      data: new Uint8Array(buf),
-      standardFontDataUrl: STANDARD_FONT_DATA_URL,
-    }).promise;
-    const parts: string[] = [];
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const textContent = await page.getTextContent();
-      parts.push(
-        `[Page ${i}]\n${textContent.items.map((it) => it.str ?? "").join(" ")}`,
-      );
+    const r = await extractIsolated({ op: "pdfPages", bytes: new Uint8Array(buf) });
+    if (r.numPages > 0 && r.textlessPages.length === r.numPages) {
+      return `[This PDF has no text layer on any of its ${r.numPages} page${r.numPages === 1 ? "" : "s"} — it is probably a scan without OCR, so its content cannot be read. Ask the user for a text-searchable copy.]`;
     }
-    return parts.join("\n\n");
-  } catch {
+    const notice = r.textlessPages.length
+      ? `[Page${r.textlessPages.length === 1 ? "" : "s"} ${pageRanges(r.textlessPages)} of this PDF have no text layer (probably scanned) and could not be read.]\n\n`
+      : "";
+    const body = r.pages.map((p) => `[Page ${p.page}]\n${p.text}`).join("\n\n");
+    return truncateChars(notice + body) + (r.truncated ? "\n\n[Later pages omitted: text limit reached.]" : "");
+  } catch (e) {
+    if (e instanceof ExtractionRefused) return `[${e.userMessage}]`;
+    return "";
+  }
+}
+
+/** Office text for read_document, parsed in the isolated worker (M03). */
+async function isolatedText(
+  op: "docxBody" | "docxRaw" | "xlsx" | "pptx",
+  raw: ArrayBuffer,
+): Promise<string> {
+  try {
+    return await extractIsolated({ op, bytes: new Uint8Array(raw) });
+  } catch (e) {
+    if (e instanceof ExtractionRefused) return `[${e.userMessage}]`;
+    console.warn(`[read_document] isolated ${op} failed`, e);
     return "";
   }
 }
@@ -1501,7 +1506,7 @@ export async function readDocumentContent(
     } else if (fileType === "docx") {
       // Use the same flattening as the edit_document matcher so the
       // LLM sees exactly the characters it can anchor against.
-      text = await extractDocxBodyText(Buffer.from(raw));
+      text = await isolatedText("docxBody", raw);
       devLog(
         `[read_document] docx extractDocxBodyText length=${text.length} for filename="${docInfo.filename}"`,
       );
@@ -1509,11 +1514,7 @@ export async function readDocumentContent(
         devLog(
           `[read_document] docx accepted-view extractor returned empty, falling back to mammoth for filename="${docInfo.filename}"`,
         );
-        const mammoth = await import("mammoth");
-        const result = await mammoth.extractRawText({
-          buffer: Buffer.from(raw),
-        });
-        text = result.value;
+        text = await isolatedText("docxRaw", raw);
         devLog(
           `[read_document] docx mammoth fallback length=${text.length} for filename="${docInfo.filename}"`,
         );
@@ -1521,12 +1522,12 @@ export async function readDocumentContent(
     } else if (isSpreadsheetDocumentType(fileType)) {
       // SheetJS reads .xlsx/.xlsm/.xls directly (no PDF detour), emitting a
       // cell-addressed markdown view with Excel-formatted values.
-      text = spreadsheetToLLMText(Buffer.from(raw));
+      text = await isolatedText("xlsx", raw);
       devLog(
         `[read_document] spreadsheet extracted length=${text.length} for filename="${docInfo.filename}"`,
       );
     } else if (fileType === "pptx") {
-      text = await extractPresentationText(Buffer.from(raw));
+      text = await isolatedText("pptx", raw);
       devLog(
         `[read_document] presentation extracted length=${text.length} for filename="${docInfo.filename}"`,
       );
@@ -1544,11 +1545,7 @@ export async function readDocumentContent(
       devLog(
         `[read_document] unknown file_type="${docInfo.file_type}" for filename="${docInfo.filename}", trying mammoth`,
       );
-      const mammoth = await import("mammoth");
-      const result = await mammoth.extractRawText({
-        buffer: Buffer.from(raw),
-      });
-      text = result.value;
+      text = await isolatedText("docxRaw", raw);
       devLog(
         `[read_document] mammoth length=${text.length} for filename="${docInfo.filename}"`,
       );

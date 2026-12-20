@@ -1,3 +1,6 @@
+import { getAppSetting } from "./appSettings";
+import { IDLE_DELETE_DAYS, idleSince } from "./credentialSweep";
+import { markApiKeyUsed } from "./credentialUse";
 import crypto from "crypto";
 import { createServerSupabase } from "./supabase";
 import type { UserApiKeys } from "./llm";
@@ -14,6 +17,10 @@ export type ApiKeyProvider =
 export type ApiKeySource = "user" | "env" | null;
 export type ApiKeyStatus = Record<ApiKeyProvider, boolean> & {
     sources: Record<ApiKeyProvider, ApiKeySource>;
+    /** M01: when each user-stored key was last used, and (students only) when it will be removed. */
+    usage?: Partial<Record<ApiKeyProvider, { last_used_at: string | null; removes_on: string | null }>>;
+    /** M01: true for instructors (is_admin) — their keys are never removed for being unused. */
+    credentials_protected?: boolean;
 };
 
 type EncryptedKeyRow = {
@@ -151,15 +158,32 @@ export async function getUserApiKeyStatus(
 
     const { data, error } = await db
         .from("user_api_keys")
-        .select("provider")
+        .select("provider, last_used_at, created_at, updated_at")
         .eq("user_id", userId);
     if (error) throw error;
+
+    const [{ data: profile }, trackingStart] = await Promise.all([
+        db.from("user_profiles").select("is_admin").eq("user_id", userId).maybeSingle(),
+        getAppSetting<string | null>("credential_tracking_started_at", null, db),
+    ]);
+    const isProtected = (profile as { is_admin?: boolean } | null)?.is_admin === true;
+    status.credentials_protected = isProtected;
+    status.usage = {};
 
     for (const row of data ?? []) {
         const provider = normalizeApiKeyProvider(String(row.provider));
         if (provider && !status[provider]) {
             status[provider] = true;
             status.sources[provider] = "user";
+        }
+        if (provider) {
+            const r = row as { last_used_at: string | null; created_at: string | null; updated_at: string | null };
+            const start = trackingStart ? Date.parse(trackingStart) : NaN;
+            const removesOn =
+                isProtected || !Number.isFinite(start)
+                    ? null
+                    : new Date(idleSince(r, start) + IDLE_DELETE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+            status.usage[provider] = { last_used_at: r.last_used_at, removes_on: removesOn };
         }
     }
 
@@ -192,10 +216,36 @@ export async function getUserApiKeys(
         const provider = normalizeApiKeyProvider(row.provider);
         if (!provider) continue;
         if (apiKeys[provider]?.trim()) continue;
-        apiKeys[provider] = decrypt(row);
+        const value = decrypt(row);
+        // M01: reading a user-stored key to call its provider is "use".
+        // A getter records it (hourly, fire-and-forget) at the point the key
+        // is actually handed to a client; presence checks use hasApiKey().
+        rawKeys.set(apiKeys, { ...(rawKeys.get(apiKeys) ?? {}), [provider]: value });
+        Object.defineProperty(apiKeys, provider, {
+            enumerable: true,
+            configurable: true,
+            get() {
+                markApiKeyUsed(userId, provider);
+                return value;
+            },
+            set(v) {
+                Object.defineProperty(apiKeys, provider, { value: v, writable: true, enumerable: true, configurable: true });
+            },
+        });
     }
 
     return apiKeys;
+}
+
+/** Keys read without counting as use (M01), for presence checks only. */
+const rawKeys = new WeakMap<object, Partial<Record<string, string | null>>>();
+
+export function hasApiKey(apiKeys: UserApiKeys, provider: keyof UserApiKeys): boolean {
+    const raw = rawKeys.get(apiKeys);
+    if (raw && provider in raw) return !!raw[provider]?.trim();
+    const d = Object.getOwnPropertyDescriptor(apiKeys, provider);
+    const v = d && "value" in d ? (d.value as string | null | undefined) : undefined;
+    return !!v?.trim();
 }
 
 export async function saveUserApiKey(

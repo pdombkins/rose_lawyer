@@ -32,6 +32,7 @@ import { allowedOrigins } from "./lib/urls";
 import { checkDeadlinesAndNotify } from "./lib/lists";
 import { recoverOrphanedRuns } from "./lib/agents/executor";
 import { conversionIsolation } from "./lib/convert";
+import { sweepUnusedStudentCredentials } from "./lib/credentialSweep";
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -281,6 +282,16 @@ if (process.env.BUDGET_ALERTS_DISABLED !== "1") {
   setTimeout(() => void checkBudgetsAndNotify().catch(() => {}), 120_000);
   setInterval(
     () => void checkBudgetsAndNotify().catch(() => {}),
+    24 * 60 * 60 * 1000,
+  );
+}
+
+// M01 — students' stored keys/tokens unused for 30 days are removed (warning
+// at day 23); instructors' (is_admin) never are. Daily, shortly after boot.
+if (process.env.CREDENTIAL_SWEEP_DISABLED !== "1") {
+  setTimeout(() => void sweepUnusedStudentCredentials().catch(() => {}), 240_000);
+  setInterval(
+    () => void sweepUnusedStudentCredentials().catch(() => {}),
     24 * 60 * 60 * 1000,
   );
 }

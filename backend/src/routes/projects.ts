@@ -1,3 +1,4 @@
+import { extractIsolated } from "../lib/extraction/isolated";
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
 import { createServerSupabase } from "../lib/supabase";
@@ -1038,15 +1039,7 @@ export async function handleDocumentUpload(
 
 async function countPdfPages(buf: ArrayBuffer): Promise<number | null> {
   try {
-    const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs" as string);
-    const pdf = await (
-      pdfjsLib as unknown as {
-        getDocument: (opts: unknown) => {
-          promise: Promise<{ numPages: number }>;
-        };
-      }
-    ).getDocument({ data: new Uint8Array(buf) }).promise;
-    return pdf.numPages;
+    return (await extractIsolated({ op: "pdfPages", bytes: new Uint8Array(buf) })).numPages;
   } catch {
     return null;
   }

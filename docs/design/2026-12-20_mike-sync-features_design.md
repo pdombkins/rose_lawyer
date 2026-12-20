@@ -1,6 +1,6 @@
 # Mike OSS sync — security, legal-quality and usability features
 
-**Date:** 20 December 2026 · **Status:** design, not built · **Upstream:** `open-legal-products/mike` (formerly `willchen96/mike`)
+**Date:** 20 December 2026 · **Status:** being built (batch 1 — M01, M02, M03 — built 20 Dec 2026) · **Upstream:** `open-legal-products/mike` (formerly `willchen96/mike`)
 
 Rose forked Mike OSS in July 2026. Upstream has had 1,884 commits since, including a full restructure (modules layout, workflows → "skills", organisation workspaces, job queues) and a relicence from AGPL-3.0 to MIT (3 Dec 2026). Re-basing is not viable; this document designs a **selective port** of the upstream features that strengthen Rose without disturbing its customisations (Jade/AustLII verification chain, Kendry & Slate, student groups and RBAC, the agent runtime and teaching content).
 
@@ -43,7 +43,7 @@ Each feature is given an ID (**M01–M15**) so it can be built on request in the
 - **Daily sweep** (`lib/credentialSweep.ts`, on the existing daily timer; `CREDENTIAL_SWEEP_DISABLED=1` turns it off):
   - Candidates: rows in `user_api_keys`, `user_mcp_connectors` (with their OAuth tokens) and `user_pats` whose owner is **not** an admin, and whose idle clock — `last_used_at`, or, if never used, the later of `created_at`/`updated_at` — is more than **30 days** old.
   - **Grace start:** nothing is deleted until 30 days after `credential_tracking_started_at`, so keys added before tracking began are not judged on missing data.
-  - **Re-checks the owner's admin flag at delete time**, so promoting an account to admin protects its keys immediately; an admin demoted to student starts its 30-day clock from the demotion, not from its last use.
+  - **Re-checks the owner's admin flag at sweep time**, so promoting an account to admin protects its keys immediately. (Rose does not record when an admin is demoted, so a demoted account's clock runs from its keys' last use.)
   - **Warning first:** at 23 days idle the student gets an in-app notification ("Your Claude API key hasn't been used for 23 days and will be removed on 27 Jan. Use it or re-add it later."). No email (Rose sends no notification email).
   - Each deletion writes an `audit_events` row (`credential_expired`, provider, owner, idle days — never the secret) and a notification to the student.
   - A student who returns simply re-adds the key; nothing else is lost.

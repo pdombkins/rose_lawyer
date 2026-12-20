@@ -1,3 +1,4 @@
+import { markMcpConnectorUsed } from "../credentialUse";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { OpenAIToolSchema } from "../llm";
@@ -45,6 +46,7 @@ async function withMcpClient<T>(
     db: Db = createServerSupabase(),
 ): Promise<T> {
     await validateRemoteMcpUrl(connector.server_url);
+    markMcpConnectorUsed(connector.id);
     const authConfig = decryptAuthConfig(connector);
     const authProvider =
         connector.auth_type === "oauth"

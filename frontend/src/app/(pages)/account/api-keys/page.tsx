@@ -92,6 +92,8 @@ export default function ApiKeysPage() {
                                 profile?.apiKeys[field.provider].source ===
                                 "env"
                             }
+                            lastUsedAt={profile?.apiKeys[field.provider].lastUsedAt}
+                            removesOn={profile?.apiKeys[field.provider].removesOn}
                             onSave={(value) =>
                                 updateApiKey(
                                     field.provider,
@@ -120,6 +122,8 @@ export default function ApiKeysPage() {
                         isServerConfigured={
                             profile?.apiKeys[field.provider].source === "env"
                         }
+                        lastUsedAt={profile?.apiKeys[field.provider].lastUsedAt}
+                        removesOn={profile?.apiKeys[field.provider].removesOn}
                         onSave={(value) =>
                             updateApiKey(field.provider, value.trim() || null)
                         }
@@ -273,12 +277,23 @@ function PatsSection() {
     );
 }
 
+const auDate = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+
+/** M01: "Last used 3 Dec 2026 · removed automatically on 2 Jan 2027 if unused". */
+function usageNote(lastUsedAt?: string | null, removesOn?: string | null): string {
+    const used = lastUsedAt ? `Last used ${auDate(lastUsedAt)}` : "Not used yet";
+    return removesOn ? `${used} · removed automatically on ${auDate(removesOn)} if unused` : used;
+}
+
 function ApiKeyField({
     label,
     description,
     placeholder,
     hasSavedKey,
     isServerConfigured,
+    lastUsedAt,
+    removesOn,
     onSave,
     onRemove,
 }: {
@@ -287,6 +302,8 @@ function ApiKeyField({
     placeholder: string;
     hasSavedKey: boolean;
     isServerConfigured: boolean;
+    lastUsedAt?: string | null;
+    removesOn?: string | null;
     onSave: (value: string) => Promise<boolean>;
     onRemove: () => Promise<boolean>;
 }) {
@@ -423,6 +440,11 @@ function ApiKeyField({
                                 "Save"
                             )}
                         </button>
+                        {hasSavedKey && !isServerConfigured && (
+                            <span className="mr-auto self-center text-xs text-gray-500">
+                                {usageNote(lastUsedAt, removesOn)}
+                            </span>
+                        )}
                         {hasSavedKey && !isServerConfigured && (
                             <button
                                 type="button"

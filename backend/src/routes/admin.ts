@@ -90,9 +90,22 @@ adminRouter.get("/users", async (req, res) => {
     ]),
   );
 
+  // M01: latest use of each user's stored API keys (provider keys only).
+  const { data: keyRows } = await db.from("user_api_keys").select("user_id, last_used_at");
+  const keyUse = new Map<string, { count: number; last: string | null }>();
+  for (const k of (keyRows ?? []) as { user_id: string; last_used_at: string | null }[]) {
+    const cur = keyUse.get(k.user_id) ?? { count: 0, last: null };
+    cur.count++;
+    if (k.last_used_at && (!cur.last || k.last_used_at > cur.last)) cur.last = k.last_used_at;
+    keyUse.set(k.user_id, cur);
+  }
+
   const users = authData.users.map((u) => {
     const prof = profileMap.get(u.id);
+    const ku = keyUse.get(u.id);
     return {
+      storedKeyCount: ku?.count ?? 0,
+      keysLastUsed: ku?.last ?? null,
       id: u.id,
       email: u.email ?? "",
       displayName: prof?.display_name ?? null,

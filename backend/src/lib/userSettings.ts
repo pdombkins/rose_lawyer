@@ -6,7 +6,7 @@ import {
     type UserApiKeys,
 } from "./llm";
 import { resolveModelForUser } from "./modelAccess";
-import { getUserApiKeys as getStoredUserApiKeys } from "./userApiKeys";
+import { getUserApiKeys as getStoredUserApiKeys, hasApiKey } from "./userApiKeys";
 
 export type UserModelSettings = {
     title_model: string;
@@ -20,9 +20,9 @@ export type UserModelSettings = {
 // available, otherwise OpenAI lite, otherwise Claude Haiku. With no user keys
 // set, defaults to Gemini (the dev-mode env fallback).
 function resolveTitleModel(apiKeys: UserApiKeys): string {
-    if (apiKeys.gemini?.trim()) return DEFAULT_TITLE_MODEL;
-    if (apiKeys.openai?.trim()) return OPENAI_LOW_MODELS[0];
-    if (apiKeys.claude?.trim()) return "claude-haiku-4-5";
+    if (hasApiKey(apiKeys, "gemini")) return DEFAULT_TITLE_MODEL;
+    if (hasApiKey(apiKeys, "openai")) return OPENAI_LOW_MODELS[0];
+    if (hasApiKey(apiKeys, "claude")) return "claude-haiku-4-5";
     return DEFAULT_TITLE_MODEL;
 }
 

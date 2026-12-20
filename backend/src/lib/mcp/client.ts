@@ -352,18 +352,65 @@ export function authConfigPatch(config: McpConnectorAuthConfig): Record<string, 
     });
 }
 
+const MAX_REDIRECT_HOPS = 5;
+
+/**
+ * fetch() for remote MCP servers. Every URL — the first and each redirect
+ * target — goes through validateRemoteMcpUrl (HTTPS, no private/link-local/
+ * metadata addresses, DNS re-resolved). Redirects are followed here, not by
+ * the runtime, so a public URL cannot bounce to an address the guard never
+ * saw (Mike OSS #386). Bounded: GET/HEAD only (a request body is never
+ * replayed), at most 5 hops, and Authorization/Cookie are dropped when the
+ * origin changes.
+ */
 export async function guardedFetch(
     input: Parameters<typeof fetch>[0],
     init?: Parameters<typeof fetch>[1],
 ) {
-    const url =
+    const first =
         typeof input === "string"
             ? input
             : input instanceof URL
               ? input.toString()
               : input.url;
-    await validateRemoteMcpUrl(url);
-    return fetch(input, { ...init, redirect: "manual" });
+    const method = (
+        init?.method ??
+        (typeof input === "object" && !(input instanceof URL) ? input.method : "GET") ??
+        "GET"
+    ).toUpperCase();
+
+    let current = await validateRemoteMcpUrl(first);
+    let response = await fetch(
+        typeof input === "object" && !(input instanceof URL) && current === input.url ? input : current,
+        { ...init, redirect: "manual" },
+    );
+    if (method !== "GET" && method !== "HEAD") return response;
+
+    let headers = new Headers(init?.headers ?? (typeof input === "object" && !(input instanceof URL) ? input.headers : undefined));
+    for (let hop = 0; hop < MAX_REDIRECT_HOPS; hop++) {
+        if (response.status < 300 || response.status > 399) return response;
+        const location = response.headers.get("location");
+        if (!location) return response;
+        const next = await validateRemoteMcpUrl(new URL(location, current).toString());
+        if (new URL(next).origin !== new URL(current).origin) {
+            headers = new Headers(headers);
+            headers.delete("authorization");
+            headers.delete("cookie");
+        }
+        await response.body?.cancel().catch(() => {});
+        current = next;
+        response = await fetch(current, {
+            ...init,
+            method,
+            body: undefined,
+            headers,
+            redirect: "manual",
+        });
+    }
+    if (response.status >= 300 && response.status <= 399) {
+        throw new Error(`MCP server redirected more than ${MAX_REDIRECT_HOPS} times.`);
+    }
+    return response;
 }
 
 export function base64Url(buffer: Buffer) {

@@ -815,6 +815,8 @@ export default function AdminPage() {
                                             Joined {formatDate(user.createdAt)}
                                             {user.lastSignIn &&
                                                 ` · Last active ${formatDate(user.lastSignIn)}`}
+                                            {(user.storedKeyCount ?? 0) > 0 &&
+                                                ` · ${user.storedKeyCount} API key${user.storedKeyCount === 1 ? "" : "s"}, ${user.keysLastUsed ? `last used ${formatDate(user.keysLastUsed)}` : "not used yet"}`}
                                         </p>
                                     </div>
 
