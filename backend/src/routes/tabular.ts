@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
 import { createServerSupabase } from "../lib/supabase";
@@ -406,6 +407,23 @@ tabularRouter.get("/:reviewId", requireAuth, async (req, res) => {
         current_version_id?: string | null;
     }[];
     await attachActiveVersionPaths(db, docs);
+
+    // M10 — folder name per row (project subfolder, else Library folder) so
+    // the table can group rows.
+    {
+        const rowsWithFolders = docs as { folder_id?: string | null; library_folder_id?: string | null; folder_name?: string | null }[];
+        const subIds = [...new Set(rowsWithFolders.map((d) => d.folder_id).filter((v): v is string => !!v))];
+        const libIds = [...new Set(rowsWithFolders.map((d) => d.library_folder_id).filter((v): v is string => !!v))];
+        const [subs, libs] = await Promise.all([
+            subIds.length ? db.from("project_subfolders").select("id, name").in("id", subIds) : Promise.resolve({ data: [] }),
+            libIds.length ? db.from("library_folders").select("id, name").in("id", libIds) : Promise.resolve({ data: [] }),
+        ]);
+        const nameById = new Map<string, string>();
+        for (const f of [...((subs.data ?? []) as { id: string; name: string }[]), ...((libs.data ?? []) as { id: string; name: string }[])]) nameById.set(f.id, f.name);
+        for (const d of rowsWithFolders) {
+            d.folder_name = (d.folder_id && nameById.get(d.folder_id)) || (d.library_folder_id && nameById.get(d.library_folder_id)) || null;
+        }
+    }
 
     res.json({
         review: { ...review, is_owner: access.isOwner },
@@ -1026,6 +1044,40 @@ tabularRouter.post(
 );
 
 // POST /tabular-review/:reviewId/generate
+/** M10 — documents processed at once in one run. */
+const TABULAR_DOC_CONCURRENCY = Math.max(1, Number(process.env.TABULAR_DOC_CONCURRENCY) || 6);
+
+async function runPool<T>(items: T[], size: number, fn: (item: T) => Promise<void>) {
+    let next = 0;
+    const workers = Array.from({ length: Math.min(size, items.length) }, async () => {
+        while (next < items.length) {
+            const item = items[next++];
+            await fn(item);
+        }
+    });
+    await Promise.all(workers);
+}
+
+// POST /tabular-review/:reviewId/pause — M10. Documents in hand finish;
+// no new ones start. Resume = run again (only unfinished cells are done).
+tabularRouter.post("/:reviewId/pause", requireAuth, async (req, res) => {
+    const userId = res.locals.userId as string;
+    const userEmail = res.locals.userEmail as string | undefined;
+    const { reviewId } = req.params;
+    const db = createServerSupabase();
+    const { data: review } = await db.from("tabular_reviews").select("*").eq("id", reviewId).maybeSingle();
+    if (!review) return void res.status(404).json({ detail: "Review not found" });
+    const access = await ensureReviewAccess(review, userId, userEmail, db);
+    if (!access.ok) return void res.status(404).json({ detail: "Review not found" });
+    const { data } = await db
+        .from("tabular_reviews")
+        .update({ run_status: "paused" })
+        .eq("id", reviewId)
+        .eq("run_status", "running")
+        .select("run_status");
+    res.json({ run_status: data?.length ? "paused" : (review.run_status ?? "idle") });
+});
+
 tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
@@ -1163,6 +1215,33 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
         }
     }
 
+    // M10 — one run at a time. Claim the review; a run marked "running" for
+    // over 30 minutes is treated as abandoned (process restart) and taken over.
+    const runId = randomUUID();
+    const staleBefore = new Date(Date.now() - 30 * 60_000).toISOString();
+    const { data: claimed } = await db
+        .from("tabular_reviews")
+        .update({ run_id: runId, run_status: "running", run_started_at: new Date().toISOString() })
+        .eq("id", reviewId)
+        .or(`run_status.neq.running,run_started_at.is.null,run_started_at.lt.${staleBefore}`)
+        .select("id");
+    if (!claimed?.length) {
+        return void res.status(409).json({
+            code: "run_in_progress",
+            detail: "Another run of this review is in progress. Wait for it to finish, or pause it first.",
+        });
+    }
+    // Is this still the current run, and not paused? Cached for a second so
+    // a large review doesn't hammer the database.
+    let runCheck: { at: number; ok: boolean } = { at: 0, ok: true };
+    const runIsCurrent = async (): Promise<boolean> => {
+        if (Date.now() - runCheck.at < 1000) return runCheck.ok;
+        const { data } = await db.from("tabular_reviews").select("run_id, run_status").eq("id", reviewId).maybeSingle();
+        const ok = !!data && data.run_id === runId && data.run_status === "running";
+        runCheck = { at: Date.now(), ok };
+        return ok;
+    };
+
     res.setHeader("Content-Type", "text/event-stream");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
@@ -1170,10 +1249,12 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
     res.flushHeaders();
 
     const write = (line: string) => res.write(line);
+    write(`data: ${JSON.stringify({ type: "run_started", run_id: runId })}\n\n`);
 
     try {
-        await Promise.all(
-            docs.map(async (doc) => {
+        await runPool(docs, TABULAR_DOC_CONCURRENCY, async (doc) => {
+                // M10 — a paused or superseded run starts no new documents.
+                if (!(await runIsCurrent())) return;
                 const docId = doc.id as string;
                 let markdown = "";
 
@@ -1240,6 +1321,11 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
                     result: CellResult,
                 ) => {
                     receivedColumns.add(columnIndex);
+                    // M10 — a newer run owns this review: drop the stale write.
+                    if (!(await runIsCurrent())) {
+                        const { data: cur } = await db.from("tabular_reviews").select("run_id").eq("id", reviewId).maybeSingle();
+                        if (cur?.run_id !== runId) return;
+                    }
                     await db
                         .from("tabular_cells")
                         .update({
@@ -1362,8 +1448,21 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
                         );
                     }
                 }
-            }),
-        );
+            });
+
+        // M10 — finish the run. A pause leaves run_status 'paused'.
+        const { data: finished } = await db
+            .from("tabular_reviews")
+            .update({ run_status: "idle" })
+            .eq("id", reviewId)
+            .eq("run_id", runId)
+            .eq("run_status", "running")
+            .select("id");
+        if (!finished?.length) {
+            write(`data: ${JSON.stringify({ type: "run_paused", run_id: runId })}\n\n`);
+            write("data: [DONE]\n\n");
+            return;
+        }
 
         // C032 — completion notification for long-running reviews.
         await notify({
@@ -1376,6 +1475,7 @@ tabularRouter.post("/:reviewId/generate", requireAuth, async (req, res) => {
 
         write("data: [DONE]\n\n");
     } catch (err) {
+        await db.from("tabular_reviews").update({ run_status: "idle" }).eq("id", reviewId).eq("run_id", runId);
         console.error("[tabular/generate] stream error", safeErrorLog(err));
         try {
             write(

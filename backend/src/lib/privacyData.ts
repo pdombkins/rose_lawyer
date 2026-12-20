@@ -58,7 +58,7 @@ async function exportProjects(db: Db, userId: string) {
   const [members, folders, docs, lists] = await Promise.all([
     rows(db.from("project_members").select("*").in("project_id", pids), "project_members"),
     rows(db.from("project_subfolders").select("*").in("project_id", pids), "project_subfolders"),
-    rows(db.from("documents").select("id, project_id, filename, file_type, created_at, current_version_id").in("project_id", pids), "documents"),
+    rows(db.from("documents").select("id, project_id, folder_id, status, created_at, current_version_id").in("project_id", pids), "documents"),
     rows(db.from("list_items").select("*").in("project_id", pids), "list_items"),
   ]);
   return { projects, members, folders, documents: await withVersions(db, docs), list_items: lists };
@@ -91,7 +91,8 @@ async function withVersions(db: Db, docs: Row[]) {
         download_url_valid_24h: key ? await getSignedUrl(key, 86400, String(v.filename ?? "")) : null,
       });
     }
-    out.push({ ...d, versions: vs });
+    const current = vs.find((v) => v.version_id === d.current_version_id) ?? vs[vs.length - 1];
+    out.push({ ...d, filename: current?.filename ?? null, versions: vs });
   }
   return out;
 }
@@ -99,7 +100,7 @@ async function withVersions(db: Db, docs: Row[]) {
 async function exportLibrary(db: Db, userId: string) {
   const [folders, docs] = await Promise.all([
     rows(db.from("library_folders").select("*").eq("user_id", userId), "library_folders"),
-    rows(db.from("documents").select("id, filename, file_type, folder_id, library_kind, created_at, current_version_id").eq("user_id", userId).is("project_id", null), "documents"),
+    rows(db.from("documents").select("id, library_folder_id, library_kind, status, created_at, current_version_id").eq("user_id", userId).is("project_id", null), "documents"),
   ]);
   return { folders, documents: await withVersions(db, docs) };
 }

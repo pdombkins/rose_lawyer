@@ -1,3 +1,4 @@
+import { DEFAULT_RESPONSE_LANGUAGE, RESPONSE_LANGUAGES, sanitiseResponseStyle } from "../lib/responseStyle";
 import {
     buildFeatureExport,
     buildFullExportZip,
@@ -174,7 +175,7 @@ function mcpOAuthPopupCsp(nonce: string) {
 }
 
 const PROFILE_SELECT =
-    "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login, legal_research_us, is_admin, personal_context, email_notifications";
+    "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login, legal_research_us, is_admin, personal_context, email_notifications, response_style, response_language";
 const PROFILE_SELECT_NO_LEGAL =
     "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login";
 const LEGACY_PROFILE_SELECT =
@@ -314,6 +315,11 @@ function serializeProfile(row: UserProfileRow, apiKeyStatus?: ApiKeyStatus) {
         emailNotifications:
             (row as { email_notifications?: boolean }).email_notifications ===
             true,
+        responseStyle:
+            (row as { response_style?: Record<string, string> | null }).response_style ?? {},
+        responseLanguage:
+            (row as { response_language?: string | null }).response_language ??
+            DEFAULT_RESPONSE_LANGUAGE,
         ...(apiKeyStatus ? { apiKeyStatus } : {}),
     };
 }
@@ -363,8 +369,22 @@ function validateProfilePayload(body: unknown):
         legal_research_us?: boolean;
         personal_context?: string | null;
         email_notifications?: boolean;
+        response_style?: Record<string, string>;
+        response_language?: string | null;
         updated_at: string;
     } = { updated_at: new Date().toISOString() };
+
+    // M14 — response style and language.
+    if ("responseStyle" in raw) {
+        const style = sanitiseResponseStyle(raw.responseStyle);
+        if (!style) return { ok: false, detail: "responseStyle has an unknown setting" };
+        update.response_style = style as Record<string, string>;
+    }
+    if ("responseLanguage" in raw) {
+        if (raw.responseLanguage !== null && (typeof raw.responseLanguage !== "string" || !(raw.responseLanguage in RESPONSE_LANGUAGES)))
+            return { ok: false, detail: "responseLanguage is not a supported language" };
+        update.response_language = raw.responseLanguage;
+    }
 
     // C033 — per-user context appended to drafting/review prompts.
     if ("personalContext" in raw) {
@@ -1131,6 +1151,8 @@ userRouter.delete(
         const userId = res.locals.userId as string;
         const db = createServerSupabase();
         try {
+            if (await isInstructorAccount(db, userId))
+                return void res.status(403).json({ detail: "This account owns class teaching content, so bulk delete is turned off for it. Delete projects one at a time instead." });
             await deleteUserProjects(db, userId);
             res.status(204).send();
         } catch (err) {

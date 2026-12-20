@@ -1,5 +1,6 @@
 "use client";
 
+import { QuoteSelectionMenu } from "@/app/components/assistant/QuoteSelectionMenu";
 import {
     use,
     useCallback,
@@ -1205,6 +1206,10 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                                 scrollbarGutter: "stable",
                             }}
                         >
+                            <QuoteSelectionMenu
+                                containerRef={messagesContainerRef}
+                                onQuote={(text, note) => chatInputRef.current?.addQuote(text, note)}
+                            />
                             {(() => {
                                 const lastUserIdx = messages
                                     .map((m) => m.role)

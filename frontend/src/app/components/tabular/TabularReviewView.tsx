@@ -16,6 +16,7 @@ import {
     Pencil,
     Trash2,
     WandSparkles,
+    Pause,
 } from "lucide-react";
 
 import {
@@ -27,6 +28,7 @@ import {
     listProjects,
     regenerateTabularCell,
     streamTabularGeneration,
+    pauseTabularRun,
     updateTabularReview,
     updateTabularCell,
     uploadReviewDocument,
@@ -80,6 +82,10 @@ export function TRView({ reviewId, projectId }: Props) {
     const [columns, setColumns] = useState<ColumnConfig[]>([]);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
+    // M10 — run control.
+    const [runNotice, setRunNotice] = useState<string | null>(null);
+    const [pausing, setPausing] = useState(false);
+    const [runPaused, setRunPaused] = useState(false);
     const [savingColumn, setSavingColumn] = useState(false);
     const [savingColumnsConfig, setSavingColumnsConfig] = useState(false);
     const [addColOpen, setAddColOpen] = useState(false);
@@ -165,7 +171,7 @@ export function TRView({ reviewId, projectId }: Props) {
             getTabularReview(reviewId).then(({ review, cells, documents }) => {
                 setReview(review);
                 setCells(cells);
-                setDocuments(documents);
+                setDocuments(groupDocumentsByFolder(documents));
                 setColumns(review.columns_config || []);
             }),
         ];
@@ -342,11 +348,18 @@ export function TRView({ reviewId, projectId }: Props) {
         }
 
         setGenerating(true);
+        setRunNotice(null);
+        setRunPaused(false);
+        let paused = false;
 
         try {
             const response = await streamTabularGeneration(reviewId);
             if (!response.ok) {
                 const payload = await response.json().catch(() => null);
+                if (response.status === 409 && payload?.code === "run_in_progress") {
+                    setRunNotice(payload.detail ?? "Another run of this review is in progress.");
+                    return;
+                }
                 const provider =
                     payload &&
                     ["claude", "gemini", "openai"].includes(payload.provider)
@@ -409,6 +422,9 @@ export function TRView({ reviewId, projectId }: Props) {
                     if (dataStr === "[DONE]") break;
                     try {
                         const data = JSON.parse(dataStr);
+                        if (data.type === "run_paused") {
+                            paused = true;
+                        }
                         if (data.type === "cell_update") {
                             setCells((prev) =>
                                 prev.map((c) =>
@@ -430,6 +446,24 @@ export function TRView({ reviewId, projectId }: Props) {
             console.error("Generation failed", err);
         } finally {
             setGenerating(false);
+            setPausing(false);
+            setRunPaused(paused);
+            // Re-read the cells so ones that were never started (paused
+            // run) don't stay shown as generating.
+            void getTabularReview(reviewId)
+                .then(({ cells }) => setCells(cells))
+                .catch(() => {});
+        }
+    }
+
+    async function handlePause() {
+        if (!generating || pausing) return;
+        setPausing(true);
+        try {
+            await pauseTabularRun(reviewId);
+        } catch (err) {
+            console.error("Pause failed", err);
+            setPausing(false);
         }
     }
 
@@ -822,6 +856,21 @@ export function TRView({ reviewId, projectId }: Props) {
                         },
                         {
                             actions: [
+                                ...(generating
+                                    ? [
+                                          {
+                                              onClick: handlePause,
+                                              disabled: pausing,
+                                              title: "Pause: documents in progress finish, the rest wait",
+                                              icon: <Pause className="h-4 w-4" />,
+                                              label: (
+                                                  <span className="hidden sm:inline">
+                                                      {pausing ? "Pausing…" : "Pause"}
+                                                  </span>
+                                              ),
+                                          },
+                                      ]
+                                    : []),
                                 {
                                     onClick: handleGenerate,
                                     disabled:
@@ -836,7 +885,7 @@ export function TRView({ reviewId, projectId }: Props) {
                                     ),
                                     label: (
                                         <span className="hidden sm:inline">
-                                            {generating ? "Running…" : "Run"}
+                                            {generating ? "Running…" : runPaused ? "Resume" : "Run"}
                                         </span>
                                     ),
                                 },
@@ -985,6 +1034,11 @@ export function TRView({ reviewId, projectId }: Props) {
                                 );
                             }}
                         >
+                            {(runNotice || runPaused) && (
+                                <div className="mx-4 mb-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                                    {runNotice ?? "Run paused. Finished cells are kept; press Resume to fill in the rest."}
+                                </div>
+                            )}
                             <TRTable
                                 ref={tableRef}
                                 loading={loading}
@@ -1268,4 +1322,26 @@ export function TRView({ reviewId, projectId }: Props) {
             />
         </div>
     );
+}
+
+
+/** M10 — stable-sort rows so documents in the same folder sit together. */
+function groupDocumentsByFolder<T extends object>(docs: T[]): T[] {
+    const name = (d: T) => (d as { folder_name?: string | null }).folder_name ?? "";
+    const order = new Map<string, number>();
+    for (const d of docs) {
+        const k = name(d);
+        if (!order.has(k)) order.set(k, order.size);
+    }
+    if (order.size <= 1) return docs;
+    return docs
+        .map((d, i) => ({ d, i }))
+        .sort((a, b) => {
+            const ka = name(a.d), kb = name(b.d);
+            if (ka === kb) return a.i - b.i;
+            if (!ka) return -1;
+            if (!kb) return 1;
+            return ka.localeCompare(kb);
+        })
+        .map((x) => x.d);
 }

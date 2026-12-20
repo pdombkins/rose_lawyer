@@ -124,9 +124,27 @@ libraryRouter.get("/:kind", requireAuth, async (req, res) => {
     kind === "file"
       ? documentsQuery.or("library_kind.eq.file,library_kind.is.null")
       : documentsQuery.eq("library_kind", kind);
-  const [{ data: docs, error: docsError }, { data: folders, error: foldersError }] =
+  // M11 — optional keyset pagination (limit + cursor on created_at, id).
+  // Without `limit` the whole Library is returned, as before, for pickers.
+  const limitRaw = Number.parseInt(String(req.query.limit ?? ""), 10);
+  const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(limitRaw, 1), 500) : null;
+  let cursor: { at: string; id: string } | null = null;
+  if (limit && typeof req.query.cursor === "string" && req.query.cursor) {
+    try {
+      const [at, id] = Buffer.from(req.query.cursor, "base64url").toString("utf8").split("|");
+      if (at && /^[0-9a-f-]{36}$/i.test(id) && !Number.isNaN(Date.parse(at))) cursor = { at, id };
+    } catch { /* bad cursor → first page */ }
+  }
+  if (cursor) {
+    documentsQuery = documentsQuery.or(
+      `created_at.gt."${cursor.at}",and(created_at.eq."${cursor.at}",id.gt.${cursor.id})`,
+    );
+  }
+  let ordered = documentsQuery.order("created_at", { ascending: true }).order("id", { ascending: true });
+  if (limit) ordered = ordered.limit(limit + 1);
+  const [{ data: docsPage, error: docsError }, { data: folders, error: foldersError }] =
     await Promise.all([
-      documentsQuery.order("created_at", { ascending: true }),
+      ordered,
       db
         .from("library_folders")
         .select("*")
@@ -138,13 +156,20 @@ libraryRouter.get("/:kind", requireAuth, async (req, res) => {
   if (foldersError)
     return void res.status(500).json({ detail: foldersError.message });
 
-  const docsTyped = (docs ?? []).map(mapLibraryDocument) as {
+  const hasMore = !!limit && (docsPage?.length ?? 0) > limit;
+  const docs = hasMore ? (docsPage ?? []).slice(0, limit!) : (docsPage ?? []);
+  const last = docs[docs.length - 1] as { created_at?: string; id?: string } | undefined;
+  const next_cursor =
+    hasMore && last?.created_at && last.id
+      ? Buffer.from(`${last.created_at}|${last.id}`, "utf8").toString("base64url")
+      : null;
+  const docsTyped = docs.map(mapLibraryDocument) as {
     id: string;
     current_version_id?: string | null;
   }[];
   await attachLatestVersionNumbers(db, docsTyped);
   await attachActiveVersionPaths(db, docsTyped);
-  res.json({ documents: docsTyped, folders: folders ?? [] });
+  res.json({ documents: docsTyped, folders: folders ?? [], next_cursor });
 });
 
 // POST /library/:kind/documents

@@ -1,5 +1,7 @@
 "use client";
 
+import { buildQuotedMessage, type QuotedExcerpt } from "@/app/lib/quoteMessage";
+import { QuotePill } from "./QuoteSelectionMenu";
 import {
     useState,
     useCallback,
@@ -45,6 +47,8 @@ import {
 
 export interface ChatInputHandle {
     addDoc: (doc: Document) => void;
+    /** M13 — attach a quoted excerpt (and optional note) to the next message. */
+    addQuote: (text: string, note?: string) => void;
     startWorkflowDocumentSelection: (
         workflow: { id: string; title: string },
         prompt?: string,
@@ -79,6 +83,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
     ref,
 ) {
     const [value, setValue] = useState("");
+    const [quotes, setQuotes] = useState<QuotedExcerpt[]>([]);
     const [attachedDocs, setAttachedDocs] = useState<Document[]>([]);
     const [selectedWorkflow, setSelectedWorkflow] = useState<{
         id: string;
@@ -103,6 +108,10 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
     const dragDepthRef = useRef(0);
 
     useImperativeHandle(ref, () => ({
+        addQuote: (text: string, note?: string) => {
+            setQuotes((prev) => [...prev, { text, note: note?.trim() || undefined }]);
+            requestAnimationFrame(() => textareaRef.current?.focus());
+        },
         addDoc: (doc: Document) => {
             setAttachedDocs((prev) => {
                 if (prev.some((d) => d.id === doc.id)) return prev;
@@ -251,13 +260,15 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
     };
 
     const handleSubmit = () => {
-        const query = value.trim();
-        if (!query || isLoading) return;
+        const typed = value.trim();
+        if ((!typed && !quotes.length) || isLoading) return;
+        const query = buildQuotedMessage(quotes, typed);
         if (apiKeys && !isModelAvailable(model, apiKeys)) {
             setApiKeyModalProvider(getModelProvider(model));
             return;
         }
         setValue("");
+        setQuotes([]);
         if (textareaRef.current) {
             textareaRef.current.style.height = "auto";
         }
@@ -362,6 +373,19 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
                                         {filename}
                                     </span>
                                 </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {quotes.length > 0 && (
+                        <div className="flex flex-col gap-1.5 px-4 pt-3">
+                            {quotes.map((q, i) => (
+                                <QuotePill
+                                    key={i}
+                                    text={q.text}
+                                    note={q.note}
+                                    onRemove={() => setQuotes((prev) => prev.filter((_, j) => j !== i))}
+                                />
                             ))}
                         </div>
                     )}

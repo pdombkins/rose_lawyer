@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    useRef,
     createContext,
     type Dispatch,
     type ReactNode,
@@ -34,7 +35,10 @@ import type { Document } from "@/app/components/shared/types";
 type LibraryViewCollection = {
     documents: Document[];
     folders: DocTableFolder[];
+    nextCursor?: string | null;
 };
+
+const LIBRARY_PAGE_SIZE = 100;
 
 type LibraryWorkspaceContextValue = {
     collections: Record<LibraryKind, LibraryViewCollection | null>;
@@ -44,6 +48,8 @@ type LibraryWorkspaceContextValue = {
         kind: LibraryKind,
         options?: { showLoading?: boolean },
     ) => Promise<void>;
+    /** M11 — fetch the next page of documents, if any. */
+    loadMoreLibrary: (kind: LibraryKind) => Promise<void>;
     setSearchForKind: (kind: LibraryKind, value: string) => void;
     setDocumentsForKind: (
         kind: LibraryKind,
@@ -113,12 +119,13 @@ export function LibraryWorkspaceProvider({
                 setLoadingByKind((prev) => ({ ...prev, [kind]: true }));
             }
             try {
-                const loaded = await getLibrary(kind);
+                const loaded = await getLibrary(kind, { limit: LIBRARY_PAGE_SIZE });
                 setCollections((prev) => ({
                     ...prev,
                     [kind]: {
                         documents: loaded.documents,
                         folders: loaded.folders,
+                        nextCursor: loaded.next_cursor ?? null,
                     },
                 }));
             } catch (error) {
@@ -135,6 +142,34 @@ export function LibraryWorkspaceProvider({
         },
         [],
     );
+
+    const loadingMoreRef = useRef<Record<string, boolean>>({});
+    const collectionsRef = useRef(collections);
+    collectionsRef.current = collections;
+    const loadMoreLibrary = useCallback(async (kind: LibraryKind) => {
+        const cursor = collectionsRef.current[kind]?.nextCursor;
+        if (!cursor || loadingMoreRef.current[kind]) return;
+        loadingMoreRef.current[kind] = true;
+        try {
+            const page = await getLibrary(kind, { limit: LIBRARY_PAGE_SIZE, cursor });
+            setCollections((prev) => {
+                const current = prev[kind] ?? EMPTY_COLLECTION;
+                const seen = new Set(current.documents.map((d) => d.id));
+                return {
+                    ...prev,
+                    [kind]: {
+                        ...current,
+                        documents: [...current.documents, ...page.documents.filter((d) => !seen.has(d.id))],
+                        nextCursor: page.next_cursor ?? null,
+                    },
+                };
+            });
+        } catch (error) {
+            console.error("[library] failed to load more", error);
+        } finally {
+            loadingMoreRef.current[kind] = false;
+        }
+    }, []);
 
     const setSearchForKind = useCallback((kind: LibraryKind, value: string) => {
         setSearchByKind((prev) => ({ ...prev, [kind]: value }));
@@ -186,6 +221,7 @@ export function LibraryWorkspaceProvider({
             loadingByKind,
             searchByKind,
             loadLibrary,
+            loadMoreLibrary,
             setSearchForKind,
             setDocumentsForKind,
             setFoldersForKind,
@@ -194,6 +230,7 @@ export function LibraryWorkspaceProvider({
             collections,
             loadingByKind,
             loadLibrary,
+            loadMoreLibrary,
             searchByKind,
             setDocumentsForKind,
             setFoldersForKind,
@@ -219,6 +256,7 @@ export function LibraryCollectionPage({ kind }: { kind: LibraryKind }) {
         loadingByKind,
         searchByKind,
         loadLibrary,
+        loadMoreLibrary,
         setSearchForKind,
         setDocumentsForKind,
         setFoldersForKind,
@@ -231,6 +269,23 @@ export function LibraryCollectionPage({ kind }: { kind: LibraryKind }) {
         if (collection) return;
         void loadLibrary(kind, { showLoading: true });
     }, [collection, kind, loadLibrary]);
+
+    // M11 — a search must see every document, so fetch the remaining pages.
+    useEffect(() => {
+        if (search.trim() && collection?.nextCursor) void loadMoreLibrary(kind);
+    }, [search, collection?.nextCursor, kind, loadMoreLibrary]);
+
+    // M11 — load the next page when the end of the list scrolls into view.
+    const sentinelRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        const el = sentinelRef.current;
+        if (!el || !collection?.nextCursor) return;
+        const io = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting)) void loadMoreLibrary(kind);
+        }, { rootMargin: "400px" });
+        io.observe(el);
+        return () => io.disconnect();
+    }, [collection?.nextCursor, kind, loadMoreLibrary]);
 
     const setDocuments: Dispatch<SetStateAction<Document[]>> = useCallback(
         (update) => setDocumentsForKind(kind, update),
@@ -362,6 +417,17 @@ export function LibraryCollectionPage({ kind }: { kind: LibraryKind }) {
                             : "Drop PDF, Word, Excel, or PowerPoint files here"
                     }
                 />
+                {collection?.nextCursor && (
+                    <div ref={sentinelRef} className="flex justify-center py-4">
+                        <button
+                            type="button"
+                            onClick={() => void loadMoreLibrary(kind)}
+                            className="text-sm text-gray-500 hover:text-gray-900"
+                        >
+                            Load more documents
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
     );

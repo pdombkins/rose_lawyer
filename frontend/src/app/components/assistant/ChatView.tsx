@@ -1,5 +1,6 @@
 "use client";
 
+import { QuoteSelectionMenu } from "@/app/components/assistant/QuoteSelectionMenu";
 import { useCallback, useState, useRef, useEffect } from "react";
 import { flushSync } from "react-dom";
 import { ArrowDown } from "lucide-react";
@@ -633,6 +634,10 @@ export function ChatView({
             {/* Chat column */}
             <div className="flex min-w-0 flex-col h-full flex-1 relative">
                 {/* Scrollable messages */}
+                <QuoteSelectionMenu
+                    containerRef={messagesContainerRef}
+                    onQuote={(text, note) => chatInputRef.current?.addQuote(text, note)}
+                />
                 <div
                     ref={messagesContainerRef}
                     className="flex-1 w-full overflow-y-auto"

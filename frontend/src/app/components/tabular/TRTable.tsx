@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    Fragment,
     forwardRef,
     useImperativeHandle,
     useRef,
@@ -97,6 +98,10 @@ export const TRTable = forwardRef<TRTableHandle, Props>(function TRTable(
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const lastScrollLeftRef = useRef(0);
     const [scrollCloseSignal, setScrollCloseSignal] = useState(0);
+    // M10 — rows grouped by folder; groups collapse.
+    const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+    const hasFolderGroups =
+        new Set(documents.map((d) => (d as { folder_name?: string | null }).folder_name ?? "")).size > 1;
 
     function handleRowsScroll() {
         const container = scrollContainerRef.current;
@@ -363,6 +368,31 @@ export const TRTable = forwardRef<TRTableHandle, Props>(function TRTable(
                     </div>
                     ))}
                     {documents.map((doc, docIdx) => {
+                    // M10 — folder group header when the folder changes.
+                    const folder = (doc as { folder_name?: string | null }).folder_name ?? "";
+                    const prevFolder = docIdx > 0 ? ((documents[docIdx - 1] as { folder_name?: string | null }).folder_name ?? "") : null;
+                    const showHeader = hasFolderGroups && folder !== prevFolder;
+                    const groupCount = showHeader ? documents.filter((d) => ((d as { folder_name?: string | null }).folder_name ?? "") === folder).length : 0;
+                    const header = showHeader ? (
+                        <button
+                            key={`group-${folder}`}
+                            type="button"
+                            onClick={() => setCollapsedGroups((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(folder)) next.delete(folder); else next.add(folder);
+                                return next;
+                            })}
+                            className="flex h-7 w-full items-center gap-2 border-b border-gray-200 bg-gray-50 pl-4 text-left text-xs font-medium text-gray-700"
+                            style={{ minWidth: totalContentWidth }}
+                        >
+                            <span className="sticky left-4 flex items-center gap-2">
+                                <span className="text-gray-400">{collapsedGroups.has(folder) ? "▸" : "▾"}</span>
+                                {folder || "Not in a folder"}
+                                <span className="text-gray-400">{groupCount}</span>
+                            </span>
+                        </button>
+                    ) : null;
+                    if (hasFolderGroups && collapsedGroups.has(folder)) return header;
                     const isSelected = selectedDocIds.includes(doc.id);
                     const rowBg = isSelected
                         ? APP_SURFACE_ACTIVE_CLASS
@@ -371,8 +401,9 @@ export const TRTable = forwardRef<TRTableHandle, Props>(function TRTable(
                         ? APP_SURFACE_ACTIVE_CLASS
                         : TR_STICKY_CELL_BG;
                     return (
+                        <Fragment key={doc.id}>
+                        {header}
                         <div
-                            key={doc.id}
                             className={`group flex transition-colors ${rowBg}`}
                             style={{ minWidth: totalContentWidth }}
                         >
@@ -434,6 +465,7 @@ export const TRTable = forwardRef<TRTableHandle, Props>(function TRTable(
                             })}
                             <div className="flex-1 border-b border-gray-200 min-h-8 min-w-8" />
                         </div>
+                        </Fragment>
                     );
                     })}
                 </div>

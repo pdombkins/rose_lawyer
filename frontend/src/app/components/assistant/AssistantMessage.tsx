@@ -855,7 +855,7 @@ export function AssistantMessage({
     };
 
     return (
-        <div style={{ minHeight }}>
+        <div style={{ minHeight }} data-quote-source="">
             <ResponseStatus status={status} />
             <div className="w-full font-inter relative mt-2">
                 {events && events.length > 0 ? (

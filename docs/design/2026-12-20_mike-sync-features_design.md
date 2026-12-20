@@ -1,6 +1,6 @@
 # Mike OSS sync — security, legal-quality and usability features
 
-**Date:** 20 December 2026 · **Status:** being built (batch 1 — M01, M02, M03 — batch 2 — M05, M07, M08, M09 — and batch 3 — M04 — built 20 Dec 2026) · **Upstream:** `open-legal-products/mike` (formerly `willchen96/mike`)
+**Date:** 20 December 2026 · **Status:** being built (batch 1 — M01, M02, M03 — batch 2 — M05, M07, M08, M09 — batch 3 — M04 — and batch 4 — M10, M11, M13, M14 — built 20 Dec 2026) · **Upstream:** `open-legal-products/mike` (formerly `willchen96/mike`)
 
 Rose forked Mike OSS in July 2026. Upstream has had 1,884 commits since, including a full restructure (modules layout, workflows → "skills", organisation workspaces, job queues) and a relicence from AGPL-3.0 to MIT (3 Dec 2026). Re-basing is not viable; this document designs a **selective port** of the upstream features that strengthen Rose without disturbing its customisations (Jade/AustLII verification chain, Kendry & Slate, student groups and RBAC, the agent runtime and teaching content).
 

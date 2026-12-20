@@ -470,6 +470,8 @@ export async function updateUserProfile(payload: {
     legalResearchUs?: boolean;
     personalContext?: string | null;
     emailNotifications?: boolean;
+    responseStyle?: Record<string, string>;
+    responseLanguage?: string | null;
 }): Promise<UserProfile> {
     return apiRequest<UserProfile>("/user/profile", {
         method: "PATCH",
@@ -778,12 +780,18 @@ export type LibraryKind = "files" | "templates";
 export interface LibraryCollection {
     documents: Document[];
     folders: LibraryFolder[];
+    /** M11 — set when more documents remain (paged requests only). */
+    next_cursor?: string | null;
 }
 
 export async function getLibrary(
     kind: LibraryKind,
+    page?: { limit: number; cursor?: string | null },
 ): Promise<LibraryCollection> {
-    return apiRequest<LibraryCollection>(`/library/${kind}`);
+    const qs = page
+        ? `?limit=${page.limit}${page.cursor ? `&cursor=${encodeURIComponent(page.cursor)}` : ""}`
+        : "";
+    return apiRequest<LibraryCollection>(`/library/${kind}${qs}`);
 }
 
 // ── Legal resources (Library → Legal resources tab) ───────────────────────────
@@ -1410,6 +1418,11 @@ export async function streamTabularGeneration(
         method: "POST",
         headers: { ...authHeaders },
     });
+}
+
+/** M10 — pause the current run: documents in hand finish, no new ones start. */
+export async function pauseTabularRun(reviewId: string): Promise<{ run_status: string }> {
+    return apiRequest<{ run_status: string }>(`/tabular-review/${reviewId}/pause`, { method: "POST" });
 }
 
 export async function streamTabularChat(

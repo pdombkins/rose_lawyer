@@ -987,3 +987,10 @@ of the new setting — they need a fresh re-send (Admin → Student groups →
 - **Instructor accounts (created any `user_groups` row) get 403 on every bulk delete** — their rows are the class's teaching content.
 - K&S: only `ks.time_entries` with `performed_by = caller` are deleted (seeded rows are NULL so never match). **Tasks are not deleted** — a task delete cascades to everyone's time on it.
 - Dangling FKs cleared first: `list_items.document_id`/`agent_run_id`, `tabular_reviews.workflow_id` → null.
+**Batch 4:**
+- **M14** `user_profiles.response_style` jsonb + `response_language` (default `en-AU`). `lib/responseStyle.ts`; lines injected by `getOrgContextForUser` after org/project context, before personal context (so the context block is now always present). Account → Features → Response style. Admin cohort default NOT built.
+- **M11** `GET /library/:kind?limit=&cursor=` keyset on (created_at, id), `next_cursor`. Without `limit` returns everything (pickers rely on it). LibraryWorkspace pages at 100, loads more on scroll, and loads all remaining pages when a search is typed. Linked-folder docs in projects not paginated.
+- **M13** `lib/quoteMessage.ts` (`> excerpt` / `> Note: …` leading blockquote — no storage change), `QuoteSelectionMenu.tsx` (Copy / Ask / Annotate and ask on selections inside `[data-quote-source]`), pills in composer + UserMessage. Assistant + project chat; tabular chat not wired.
+- **M10** `tabular_reviews.run_id/run_status/run_started_at`. Generate claims the review atomically (409 `run_in_progress`; a 30-min-old "running" claim is taken over), processes docs in a pool (`TABULAR_DOC_CONCURRENCY`, default 6), checks the run before each new doc and drops stale cell writes. `POST /tabular-review/:id/pause`; Resume = Run again (only unfinished cells). Rows grouped by project subfolder / Library folder name (`folder_name` on GET), collapsible.
+- Migrations **applied**: `20261220_03_response_style.sql`, `20261220_04_tabular_run_control.sql`.
+- Also: `DELETE /user/projects` now 403s for instructor accounts (was able to delete the six group projects).
