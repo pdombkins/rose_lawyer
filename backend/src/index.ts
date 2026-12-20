@@ -104,8 +104,25 @@ const dataDeleteLimiter = makeLimiter({
   message: "Too many data deletion requests. Please try again later.",
 });
 
-function jsonLimitForPath(path: string): string {
-  return "50mb";
+// GHSA-g683-x4qq-r6x6 (Mike OSS): a global express.json() with the default
+// `inflate: true` decompresses gzip/deflate/br bodies up to the limit and
+// parses them BEFORE any route runs requireAuth — a 47 KB request becomes a
+// 48 MB parse that blocks the event loop. Two changes close it:
+//   1. inflate: false — browsers never compress request bodies, so a
+//      compressed body is refused (415) instead of expanded;
+//   2. a request with no bearer token gets a 100 KB ceiling, not 50 MB.
+//      Authenticated callers (browser sessions and MCP PATs both send
+//      `Authorization: Bearer …`) keep the large limit for chat, exports
+//      and tabular payloads. A forged header still only buys the attacker
+//      an uncompressed parse they must upload byte for byte.
+const JSON_LIMIT_AUTHENTICATED = "50mb";
+const JSON_LIMIT_ANONYMOUS = "100kb";
+
+function jsonLimitFor(req: express.Request): string {
+  const auth = req.headers.authorization ?? "";
+  return /^Bearer\s+\S{20,}/.test(auth)
+    ? JSON_LIMIT_AUTHENTICATED
+    : JSON_LIMIT_ANONYMOUS;
 }
 
 app.disable("x-powered-by");
@@ -171,9 +188,11 @@ app.delete("/user/chats", dataDeleteLimiter);
 app.delete("/user/projects", dataDeleteLimiter);
 app.delete("/user/tabular-reviews", dataDeleteLimiter);
 
-app.use((req, res, next) =>
-  express.json({ limit: jsonLimitForPath(req.path) })(req, res, next),
-);
+const jsonParsers: Record<string, express.RequestHandler> = {
+  [JSON_LIMIT_AUTHENTICATED]: express.json({ limit: JSON_LIMIT_AUTHENTICATED, inflate: false }),
+  [JSON_LIMIT_ANONYMOUS]: express.json({ limit: JSON_LIMIT_ANONYMOUS, inflate: false }),
+};
+app.use((req, res, next) => jsonParsers[jsonLimitFor(req)](req, res, next));
 
 app.use("/chat", chatRouter);
 app.use("/projects", projectsRouter);
