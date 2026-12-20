@@ -31,6 +31,7 @@ import { checkBudgetsAndNotify } from "./lib/usage";
 import { allowedOrigins } from "./lib/urls";
 import { checkDeadlinesAndNotify } from "./lib/lists";
 import { recoverOrphanedRuns } from "./lib/agents/executor";
+import { conversionIsolation } from "./lib/convert";
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -230,6 +231,7 @@ app.get("/version", (_req, res) =>
     branch: process.env.RAILWAY_GIT_BRANCH ?? null,
     deployed_at: process.env.RAILWAY_DEPLOYMENT_CREATED_AT ?? null,
     started_at: STARTED_AT,
+    conversion: conversionIsolation(),
   }),
 );
 
