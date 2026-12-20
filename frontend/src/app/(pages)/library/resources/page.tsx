@@ -41,7 +41,7 @@ const CATEGORY_LABEL: Record<LegalResourceCategory, string> = {
     legislation: "Legislation — official registers",
     case_law: "Case law — official / first-party sources",
     regulatory_feed: "Regulatory monitoring feeds (auto-fetched)",
-    case_study: "Case-study authorities — AetherFlow AI (Delaware flip & Series A)",
+    case_study: "Case-study authorities — Ostrel AI (Delaware flip & Series A)",
 };
 
 const CATEGORY_ORDER: LegalResourceCategory[] = [
