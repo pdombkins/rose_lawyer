@@ -1534,19 +1534,12 @@ export async function readDocumentContent(
       isPresentationDocumentType(fileType) ||
       isWordDocumentType(fileType)
     ) {
-      devLog(
-        `[read_document] legacy Office file_type="${fileType}" for filename="${docInfo.filename}", converting to pdf for text extraction`,
-      );
-      const pdfBuf = await docxToPdf(Buffer.from(raw));
-      text = await extractPdfText(
-        pdfBuf.buffer.slice(
-          pdfBuf.byteOffset,
-          pdfBuf.byteOffset + pdfBuf.byteLength,
-        ) as ArrayBuffer,
-      );
-      devLog(
-        `[read_document] legacy Office PDF extraction length=${text.length} for filename="${docInfo.filename}"`,
-      );
+      // Legacy .doc/.ppt are no longer converted through LibreOffice: it
+      // must never open an uploaded file (CVE-2026-63278 / Mike OSS
+      // GHSA-vf5g-3jpp-hpfj). Tell the model plainly instead.
+      text =
+        `[${docInfo.filename} is an older ${fileType === "ppt" ? "PowerPoint (.ppt)" : "Word (.doc)"} file, which Rose cannot read. ` +
+        `Ask the user to re-save it as ${fileType === "ppt" ? ".pptx" : ".docx"} and upload that version.]`;
     } else {
       devLog(
         `[read_document] unknown file_type="${docInfo.file_type}" for filename="${docInfo.filename}", trying mammoth`,
