@@ -41,6 +41,13 @@ import {
 } from "./types";
 import { TOOLS, WORKFLOW_TOOLS } from "./tools/toolSchemas";
 import {
+  CITE_SOURCES_TOOL,
+  runCiteSources,
+  markerRefs,
+  type CiteSourcesState,
+} from "./tools/citeSourcesTool";
+import { verifyDocumentCitations, type DocTextCache } from "./verifyCitations";
+import {
   parseCitationsWithDiagnostics,
   parsePartialCitationObjects,
   createCitation,
@@ -240,6 +247,8 @@ export async function runLLMStream(params: {
     // calendar, matter and document writes are available in the assistant as
     // well as to agents.
     ...KS_TOOLS,
+    // M07 — record citations as the answer is written.
+    CITE_SOURCES_TOOL,
   ];
   let activeTools = extraTools?.length
     ? [...baseTools, ...mcpTools, ...extraTools]
@@ -248,7 +257,7 @@ export async function runLLMStream(params: {
     const allowed = new Set(params.toolAllowlist);
     activeTools = [...baseTools, ...(extraTools ?? [])].filter((t) => {
       const name = (t as { function?: { name?: string } })?.function?.name;
-      return !!name && allowed.has(name);
+      return !!name && (allowed.has(name) || name === "cite_sources");
     });
   }
 
@@ -290,6 +299,21 @@ export async function runLLMStream(params: {
   const courtlistenerTurnState: CourtlistenerTurnState = {
       casesByClusterId: new Map(),
     };
+  // M07/M08 — citations recorded through cite_sources, and a per-turn
+  // cache of document text used to check their quotes.
+  const citeState: CiteSourcesState = new Map();
+  const docTextCache: DocTextCache = new Map();
+  const citeCtx = { docStore, docIndex, db, cache: docTextCache };
+  const emitRecordedCitations = () => {
+    if (buildCitations) return;
+    const list = [...citeState.values()]
+      .sort((a, b) => a.ref - b.ref)
+      .map((c) => ({
+        ...createCitation(c, docIndex, courtlistenerTurnState.casesByClusterId),
+        verification: (c as { verification?: string }).verification,
+      }));
+    write(`data: ${JSON.stringify({ type: "citations", status: "partial", citations: list })}\n\n`);
+  };
   let fullText = "";
   let iterText = "";
   let iterVisibleText = "";
@@ -460,7 +484,19 @@ export async function runLLMStream(params: {
         // UI sees it before the tool results stream in.
         flushText();
 
-        const toolCalls: ToolCall[] = calls.map((c) => ({
+        // M07 — cite_sources is handled here, not in the dispatcher.
+        const citeResults = new Map<string, string>();
+        for (const c of calls) {
+          if (c.name !== "cite_sources") continue;
+          citeResults.set(c.id, await runCiteSources(c.input, citeState, citeCtx));
+        }
+        if (citeResults.size) emitRecordedCitations();
+        const otherCalls = calls.filter((c) => c.name !== "cite_sources");
+        if (!otherCalls.length) {
+          return calls.map((c) => ({ tool_use_id: c.id, content: citeResults.get(c.id) ?? "{}" }));
+        }
+
+        const toolCalls: ToolCall[] = otherCalls.map((c) => ({
           id: c.id,
           function: {
             name: c.name,
@@ -579,12 +615,13 @@ export async function runLLMStream(params: {
           const row = r as { tool_call_id: string; content?: unknown };
           resultByCallId.set(row.tool_call_id, String(row.content ?? ""));
         }
-        return toolCalls.map((c) => ({
+        for (const [id, content] of citeResults) resultByCallId.set(id, content);
+        return calls.map((c) => ({
           tool_use_id: c.id,
           content:
             resultByCallId.get(c.id) ??
             JSON.stringify({
-              error: `Tool '${c.function.name}' is not available.`,
+              error: `Tool '${c.name}' is not available.`,
             }),
         }));
       },
@@ -606,6 +643,58 @@ export async function runLLMStream(params: {
   }
 
   flushText();
+
+  /**
+   * M07 — one extra, invisible model step when the answer has [N] markers
+   * with no recorded source. Offers only cite_sources; nothing it writes is
+   * shown; never repeated; a failure leaves the answer as it is.
+   */
+  async function citationFollowUp(missing: number[]) {
+    const res = await streamChatWithTools({
+      model: selectedModel,
+      systemPrompt,
+      messages: [
+        ...chatMessages,
+        { role: "assistant", content: fullText },
+        {
+          role: "user",
+          content: `System check, not from the user: your answer uses citation markers ${missing.map((r) => `[${r}]`).join(", ")} with no recorded source. Call cite_sources once to record each of them (exact verbatim quote, chat-local doc_id). Do not write anything else.`,
+        },
+      ],
+      tools: [CITE_SOURCES_TOOL],
+      maxIterations: 2,
+      apiKeys,
+      abortSignal: signal,
+      runTools: async (calls) => {
+        const out = [];
+        for (const c of calls) {
+          out.push({
+            tool_use_id: c.id,
+            content:
+              c.name === "cite_sources"
+                ? await runCiteSources(c.input, citeState, citeCtx)
+                : JSON.stringify({ error: "Only cite_sources is available." }),
+          });
+        }
+        return out;
+      },
+    });
+    if (res.inputTokens || res.outputTokens) {
+      const cost = await calculateCostAud(res.model ?? selectedModel, res.inputTokens ?? 0, res.outputTokens ?? 0);
+      void db.from("query_costs").insert({
+        user_id: userId,
+        chat_id: chatId ?? null,
+        project_id: projectId ?? null,
+        model: cost.model,
+        input_tokens: cost.inputTokens,
+        output_tokens: cost.outputTokens,
+        cost_usd: cost.costUsd,
+        cost_aud: cost.costAud,
+        aud_rate: cost.audRate,
+        source: "citation_followup",
+      }).then(({ error }) => { if (error) console.error("[cost] citation_followup:", error.message); });
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // Cost tracking: calculate, store, and emit cost event (Rose Australia)
@@ -652,18 +741,39 @@ export async function runLLMStream(params: {
     }
   }
 
-  // Parse and emit citations from <CITATIONS> block
+  // Citations: those recorded with cite_sources (M07) first; the legacy
+  // <CITATIONS> block fills any ref not recorded.
   const { citations: parsedCitations, diagnostics: citationDiagnostics } =
     parseCitationsWithDiagnostics(fullText);
+  if (!buildCitations && docStore.size > 0 && !signal?.aborted) {
+    const known = new Set([...citeState.keys(), ...parsedCitations.map((c) => c.ref)]);
+    const missing = markerRefs(fullText).filter((r) => !known.has(r));
+    if (missing.length) {
+      await citationFollowUp(missing).catch((err) =>
+        console.warn("[chat/stream] citation follow-up failed:", err instanceof Error ? err.message : err),
+      );
+    }
+  }
+  const fallback = parsedCitations.filter(
+    (c) => c.kind === "case" || !citeState.has(c.ref),
+  );
+  if (!buildCitations) {
+    // M08 — check the fallback quotes; recorded ones were checked on entry.
+    await verifyDocumentCitations(
+      fallback.filter((c) => c.kind === "document") as unknown as { doc_id: string; quote: string; quotes: { quote: string }[] }[],
+      citeCtx,
+    ).catch(() => undefined);
+  }
   const citations = buildCitations
     ? buildCitations(fullText)
-    : parsedCitations.map((c) =>
-        createCitation(
-          c,
-          docIndex,
-          courtlistenerTurnState.casesByClusterId,
-        ),
-      );
+    : [...citeState.values(), ...fallback]
+        .sort((a, b) => a.ref - b.ref)
+        .map((c) => ({
+          ...createCitation(c, docIndex, courtlistenerTurnState.casesByClusterId),
+          ...((c as { verification?: string }).verification
+            ? { verification: (c as { verification?: string }).verification }
+            : {}),
+        }));
   devLog("[chat/stream] final citations", {
     hasCitationsBlock: citationDiagnostics.hasBlock,
     citationsBlockLength: citationDiagnostics.rawLength,

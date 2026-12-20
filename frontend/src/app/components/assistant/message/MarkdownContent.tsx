@@ -7,7 +7,7 @@ import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import type { AssistantEvent, Citation } from "../../shared/types";
 import { RESPONSE_GLASS_ANNOTATION, withoutMarkdownNode } from "./messageStyles";
-import { citationTooltip } from "./CitationSources";
+import { citationTooltip, isUnverifiedCitation, UNVERIFIED_PILL } from "./CitationSources";
 import { internalCaseHref } from "./citationUtils";
 
 export function MarkdownContent({
@@ -170,7 +170,7 @@ export function MarkdownContent({
                                             onCitationClick?.(annotation)
                                         }
                                         data-citation-ref={annotation.ref}
-                                        className={`${RESPONSE_GLASS_ANNOTATION} mx-0.5 align-super`}
+                                        className={`${RESPONSE_GLASS_ANNOTATION} mx-0.5 align-super ${isUnverifiedCitation(annotation) ? UNVERIFIED_PILL : ""}`}
                                         title={tooltipText}
                                     >
                                         {annotation.ref}

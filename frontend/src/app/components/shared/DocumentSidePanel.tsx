@@ -701,6 +701,13 @@ export function DocumentSidePanel({
                                         : "—"
                                 }
                             />
+                            {(doc.textless_page_count ?? 0) > 0 && (!selectedVersionId || selectedVersionId === doc.current_version_id) && (
+                                <p className="mt-1 rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
+                                    {(doc.textless_page_count ?? 0) >= (selectedPageCount ?? Infinity)
+                                        ? "No page has a text layer (probably a scan without OCR), so the assistant can't read this PDF. Upload a text-searchable copy."
+                                        : `${doc.textless_page_count} of ${selectedPageCount ?? "?"} pages have no text layer, so the assistant can't read those pages.`}
+                                </p>
+                            )}
                         </div>
                     </div>
 

@@ -54,6 +54,9 @@ export interface Document {
   pdf_storage_path: string | null;
   size_bytes: number | null;
   page_count: number | null;
+  /** M09: pages with no text layer (null = not measured). */
+  textless_page_count?: number | null;
+  current_version_id?: string | null;
   structure_tree: StructureNode[] | null;
   status: "pending" | "processing" | "ready" | "error";
   created_at: string | null;
@@ -362,7 +365,13 @@ export type DocumentCitationQuote = {
    */
   sheet?: string;
   cell?: string;
+  /** M08 — server check against the document's extracted text. */
+  verification?: QuoteVerification;
+  /** Set when the server replaced a near-miss quote with the exact excerpt. */
+  original_quote?: string;
 };
+
+export type QuoteVerification = "verified" | "repaired" | "unverified";
 
 export type DocumentCitation = {
   type: "citation_data";
@@ -379,6 +388,8 @@ export type DocumentCitation = {
   sheet?: string;
   cell?: string;
   quotes?: DocumentCitationQuote[];
+  /** M08 — worst verdict across this citation's quotes. */
+  verification?: QuoteVerification;
 };
 
 export type CaseCitation = {

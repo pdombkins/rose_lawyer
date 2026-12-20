@@ -22,6 +22,8 @@ interface VersionPathRow extends DocRow {
     file_type?: string | null;
     size_bytes?: number | null;
     page_count?: number | null;
+    /** M09: pages with no text layer (null = not measured). */
+    textless_page_count?: number | null;
 }
 
 export interface ActiveVersion {
@@ -63,7 +65,7 @@ export async function loadActiveVersion(
     const { data: v } = await db
         .from("document_versions")
         .select(
-            "id, document_id, storage_path, pdf_storage_path, version_number, filename, source, file_type, size_bytes, page_count",
+            "id, document_id, storage_path, pdf_storage_path, version_number, filename, source, file_type, size_bytes, page_count, textless_page_count",
         )
         .eq("id", targetVersionId)
         .is("deleted_at", null)
@@ -110,7 +112,7 @@ export async function attachActiveVersionPaths<T extends VersionPathRow>(
     const { data: rows } = await db
         .from("document_versions")
         .select(
-            "id, storage_path, pdf_storage_path, version_number, filename, file_type, size_bytes, page_count",
+            "id, storage_path, pdf_storage_path, version_number, filename, file_type, size_bytes, page_count, textless_page_count",
         )
         .in("id", versionIds)
         .is("deleted_at", null);
@@ -124,6 +126,7 @@ export async function attachActiveVersionPaths<T extends VersionPathRow>(
             file_type: string | null;
             size_bytes: number | null;
             page_count: number | null;
+            textless_page_count: number | null;
         }
     >();
     for (const r of (rows ?? []) as {
@@ -135,6 +138,7 @@ export async function attachActiveVersionPaths<T extends VersionPathRow>(
         file_type: string | null;
         size_bytes: number | null;
         page_count: number | null;
+        textless_page_count?: number | null;
     }[]) {
         byId.set(r.id, {
             storage_path: r.storage_path ?? null,
@@ -144,6 +148,7 @@ export async function attachActiveVersionPaths<T extends VersionPathRow>(
             file_type: r.file_type ?? null,
             size_bytes: r.size_bytes ?? null,
             page_count: r.page_count ?? null,
+            textless_page_count: r.textless_page_count ?? null,
         });
     }
     for (const d of docs) {
@@ -155,6 +160,7 @@ export async function attachActiveVersionPaths<T extends VersionPathRow>(
         d.file_type = v?.file_type ?? null;
         d.size_bytes = v?.size_bytes ?? null;
         d.page_count = v?.page_count ?? null;
+        d.textless_page_count = v?.textless_page_count ?? null;
     }
     return docs;
 }

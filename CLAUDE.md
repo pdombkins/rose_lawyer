@@ -973,3 +973,12 @@ future dashboard change silently desyncs them again exactly like this did.
 of the new setting — they need a fresh re-send (Admin → Student groups →
 "Re-send to all", one click per group × 6, or `force: true` via
 `POST /groups/:id/invite`) before they can activate.
+
+## 2026-12-20 — Mike sync, batches 1 and 2 (design: docs/design/2026-12-20_mike-sync-features_design.md)
+**Batch 1 (943f9ed):** M02 MCP redirects re-validated hop by hop (`lib/mcp/client.ts` `guardedFetch`); M03 bounded parsing in a worker thread (`lib/extraction/`, `extractIsolated`, env `EXTRACTION_CONCURRENCY`/`_TIMEOUT_MS`/`_HEAP_MB`); M01 credential last-use + **students'** unused keys/connectors deleted after 30 days, warned at 23 (`lib/credentialSweep.ts`, `CREDENTIAL_SWEEP_DISABLED`). **Admins' keys are never deleted.**
+**Batch 2:**
+- **M09** `document_versions.textless_page_count`, measured at upload; amber "!" in DocTable + side panel.
+- **M05** `storage_object_hashes` (SHA-256 recorded in `uploadFile`, so in-place rewrites are covered). `GET /projects/:id/export-manifest` (`lib/integrityManifest.ts`) — every version's hash + tracked-change trail + canonical `manifest_sha256`. **Unsigned by decision**: detects accidental change, not deliberate tampering. Project menu → "Download integrity manifest". Missing hashes (older uploads) are computed from R2 on first manifest and stored.
+- **M07** `cite_sources` tool (`chat/tools/citeSourcesTool.ts`), handled inside `streaming.ts` runTools (not the dispatcher); always offered, including to allowlisted agent roles. One quote per ref; case law refused with a pointer to `verify_citation` (Jade/AustLII chain untouched). Unbacked `[N]` markers trigger ONE invisible follow-up step offering only `cite_sources` (cost source `citation_followup`). `<CITATIONS>` kept as fallback.
+- **M08** `chat/verifyCitations.ts` — exact → case/whitespace → punctuation-tolerant; `verified`/`repaired` (exact excerpt substituted, `original_quote` kept)/`unverified`. Unreadable document = no verdict, not "unverified". Amber pill + note in the Citations block. **Not yet applied to tabular cell citations** (they use `buildCitations`).
+- Migration `20261220_02_integrity_textless.sql` — **applied**.

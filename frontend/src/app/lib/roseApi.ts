@@ -940,6 +940,7 @@ export interface DocumentVersion {
     file_type?: string | null;
     size_bytes?: number | null;
     page_count?: number | null;
+    textless_page_count?: number | null;
     deleted_at?: string | null;
     deleted_by?: string | null;
 }
@@ -2831,4 +2832,19 @@ export async function createPat(
 
 export async function revokePat(id: string): Promise<void> {
     await apiRequest(`/pats/${id}`, { method: "DELETE" });
+}
+
+
+/** M05 — download a project's integrity manifest (JSON, unsigned). */
+export async function downloadIntegrityManifest(projectId: string, projectName?: string | null): Promise<void> {
+    const authHeaders = await getAuthHeader();
+    const res = await fetch(`${API_BASE}/projects/${projectId}/export-manifest`, { headers: { ...authHeaders } });
+    if (!res.ok) throw await toApiError(res, "/projects/export-manifest");
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(projectName || "project").replace(/[^a-zA-Z0-9 _-]/g, "").trim().replace(/\s+/g, "-") || "project"}-integrity-manifest.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

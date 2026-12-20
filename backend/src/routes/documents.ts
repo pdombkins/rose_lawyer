@@ -670,7 +670,9 @@ documentsRouter.post(
       file.buffer.byteOffset,
       file.buffer.byteOffset + file.buffer.byteLength,
     ) as ArrayBuffer;
-    const pageCount = suffix === "pdf" ? await countPdfPages(rawBuf) : null;
+    const pdfInfo = suffix === "pdf" ? await pdfPageInfo(rawBuf) : null;
+    const pageCount = pdfInfo?.pages ?? null;
+    const textlessPageCount = pdfInfo?.textless ?? null;
 
     // Per-document sequential version_number — the upload is V1 and
     // user_upload + assistant_edit count forward from there.
@@ -703,6 +705,7 @@ documentsRouter.post(
         file_type: suffix,
         size_bytes: file.buffer.byteLength,
         page_count: pageCount,
+        textless_page_count: textlessPageCount,
       })
       .select("id, version_number, source, created_at, filename")
       .single();
@@ -882,7 +885,9 @@ documentsRouter.put(
       file.buffer.byteOffset,
       file.buffer.byteOffset + file.buffer.byteLength,
     ) as ArrayBuffer;
-    const pageCount = suffix === "pdf" ? await countPdfPages(rawBuf) : null;
+    const pdfInfo = suffix === "pdf" ? await pdfPageInfo(rawBuf) : null;
+    const pageCount = pdfInfo?.pages ?? null;
+    const textlessPageCount = pdfInfo?.textless ?? null;
     const requestedFilename =
       typeof req.body?.filename === "string" && req.body.filename.trim()
         ? req.body.filename.trim().slice(0, 200)
@@ -898,6 +903,7 @@ documentsRouter.put(
         file_type: suffix,
         size_bytes: file.buffer.byteLength,
         page_count: pageCount,
+        textless_page_count: textlessPageCount,
         created_at: uploadedAt,
       })
       .eq("id", versionId)
@@ -1359,7 +1365,9 @@ export async function handleDocumentUpload(
       content.byteOffset,
       content.byteOffset + content.byteLength,
     ) as ArrayBuffer;
-    const pageCount = suffix === "pdf" ? await countPdfPages(rawBuf) : null;
+    const pdfInfo = suffix === "pdf" ? await pdfPageInfo(rawBuf) : null;
+    const pageCount = pdfInfo?.pages ?? null;
+    const textlessPageCount = pdfInfo?.textless ?? null;
 
     // Convert Office files → PDF for display. PDFs are their own rendition.
     let pdfStoragePath: string | null = null;
@@ -1401,6 +1409,7 @@ export async function handleDocumentUpload(
         file_type: suffix,
         size_bytes: content.byteLength,
         page_count: pageCount,
+        textless_page_count: textlessPageCount,
       })
       .select("id")
       .single();
@@ -1448,9 +1457,10 @@ export async function handleDocumentUpload(
   }
 }
 
-async function countPdfPages(buf: ArrayBuffer): Promise<number | null> {
+async function pdfPageInfo(buf: ArrayBuffer): Promise<{ pages: number; textless: number } | null> {
   try {
-    return (await extractIsolated({ op: "pdfPages", bytes: new Uint8Array(buf) })).numPages;
+    const r = await extractIsolated({ op: "pdfPages", bytes: new Uint8Array(buf) });
+    return { pages: r.numPages, textless: r.textlessPages.length };
   } catch {
     return null;
   }

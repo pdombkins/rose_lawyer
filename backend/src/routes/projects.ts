@@ -1,3 +1,4 @@
+import { buildProjectManifest } from "../lib/integrityManifest";
 import { extractIsolated } from "../lib/extraction/isolated";
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
@@ -257,6 +258,25 @@ projectsRouter.post("/", requireAuth, async (req, res) => {
 });
 
 // GET /projects/:projectId
+// GET /projects/:projectId/export-manifest — M05 integrity manifest (unsigned).
+projectsRouter.get("/:projectId/export-manifest", requireAuth, async (req, res) => {
+  const userId = res.locals.userId as string;
+  const userEmail = res.locals.userEmail as string;
+  const { projectId } = req.params;
+  const db = createServerSupabase();
+  const access = await checkProjectAccess(projectId, userId, userEmail, db);
+  if (!access.ok || !can(access.role, "download"))
+    return void res.status(404).json({ detail: "Project not found" });
+  const { data: project } = await db.from("projects").select("id, name").eq("id", projectId).single();
+  const docs = (await loadProjectDocuments(db, projectId)) as { id: string; is_linked?: boolean }[];
+  const manifest = await buildProjectManifest(db, project ?? { id: projectId }, docs, userEmail || userId);
+  recordAudit({ actorId: userId, eventType: "export", projectId, resourceType: "project", resourceId: projectId, detail: { kind: "integrity_manifest", documents: docs.length } });
+  const safe = String(project?.name ?? "project").replace(/[^a-zA-Z0-9 _-]/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "project";
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${safe}-integrity-manifest.json"`);
+  res.send(JSON.stringify(manifest, null, 2));
+});
+
 projectsRouter.get("/:projectId", requireAuth, async (req, res) => {
   const userId = res.locals.userId as string;
   const userEmail = res.locals.userEmail as string;
@@ -952,7 +972,9 @@ export async function handleDocumentUpload(
       content.byteOffset,
       content.byteOffset + content.byteLength,
     ) as ArrayBuffer;
-    const pageCount = suffix === "pdf" ? await countPdfPages(rawBuf) : null;
+    const pdfInfo = suffix === "pdf" ? await pdfPageInfo(rawBuf) : null;
+    const pageCount = pdfInfo?.pages ?? null;
+    const textlessPageCount = pdfInfo?.textless ?? null;
 
     // Convert Office files → PDF for display. PDFs are their own rendition.
     let pdfStoragePath: string | null = null;
@@ -993,6 +1015,7 @@ export async function handleDocumentUpload(
         file_type: suffix,
         size_bytes: content.byteLength,
         page_count: pageCount,
+        textless_page_count: textlessPageCount,
       })
       .select("id")
       .single();
@@ -1037,9 +1060,10 @@ export async function handleDocumentUpload(
   }
 }
 
-async function countPdfPages(buf: ArrayBuffer): Promise<number | null> {
+async function pdfPageInfo(buf: ArrayBuffer): Promise<{ pages: number; textless: number } | null> {
   try {
-    return (await extractIsolated({ op: "pdfPages", bytes: new Uint8Array(buf) })).numPages;
+    const r = await extractIsolated({ op: "pdfPages", bytes: new Uint8Array(buf) });
+    return { pages: r.numPages, textless: r.textlessPages.length };
   } catch {
     return null;
   }

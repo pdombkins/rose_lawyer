@@ -31,8 +31,18 @@ function citationSourceLabel(annotation: Citation): string {
 export function citationTooltip(annotation: Citation): string {
     const locator = formatCitationPage(annotation);
     const quote = displayCitationQuote(annotation);
-    return locator ? `${locator}: "${quote}"` : `"${quote}"`;
+    const base = locator ? `${locator}: "${quote}"` : `"${quote}"`;
+    return isUnverifiedCitation(annotation)
+        ? `Not found in source — check this quote yourself. ${base}`
+        : base;
 }
+
+/** M08 — the server could not find this citation's quote in the document. */
+export function isUnverifiedCitation(annotation: Citation): boolean {
+    return annotation.kind !== "case" && annotation.verification === "unverified";
+}
+
+export const UNVERIFIED_PILL = "ring-1 ring-amber-500 text-amber-800 bg-amber-50";
 
 function CitationSourceIcon({
     annotation,
@@ -183,9 +193,7 @@ export function CitationsBlock({
                                                         annotation,
                                                     )
                                                 }
-                                                className={
-                                                    RESPONSE_GLASS_ANNOTATION
-                                                }
+                                                className={`${RESPONSE_GLASS_ANNOTATION} ${isUnverifiedCitation(annotation) ? UNVERIFIED_PILL : ""}`}
                                                 title={citationTooltip(
                                                     annotation,
                                                 )}
@@ -199,6 +207,11 @@ export function CitationsBlock({
                         );
                     })}
                 </div>
+                {citations.some(isUnverifiedCitation) && (
+                    <p className="border-t border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+                        Quotes marked in amber were not found in the source document. Check them before relying on them.
+                    </p>
+                )}
             </div>
         </div>
     );

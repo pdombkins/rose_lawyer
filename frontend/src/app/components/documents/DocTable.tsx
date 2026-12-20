@@ -1540,7 +1540,10 @@ export function DocTable({
                                                         className="mr-4 h-2.5 w-2.5 shrink-0 rounded border-gray-200 cursor-pointer accent-black"
                                                     />
                                                 )}
-                                                <span className="mr-2 shrink-0">
+                                                <span
+                                                    className="relative mr-2 shrink-0"
+                                                    title={textlessTitle(doc)}
+                                                >
                                                     {isError ? (
                                                         <AlertCircle className="h-4 w-4 text-red-500" />
                                                     ) : (
@@ -1550,6 +1553,15 @@ export function DocTable({
                                                             }
                                                         />
                                                     )}
+                                                    {!isError &&
+                                                        (doc.textless_page_count ?? 0) > 0 && (
+                                                            <span
+                                                                aria-label={textlessTitle(doc)}
+                                                                className="absolute -right-1 -top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-amber-500 text-[7px] font-bold leading-none text-white"
+                                                            >
+                                                                !
+                                                            </span>
+                                                        )}
                                                 </span>
                                                 {renamingDocumentId ===
                                                 doc.id ? (
@@ -3318,4 +3330,14 @@ function extensionChangeWarning(filename: string) {
     return extension
         ? `File extensions cannot be changed here. Keep ${extension} at the end of the name.`
         : "File extensions cannot be changed here.";
+}
+
+/** M09: "5 of 12 pages have no text layer — the assistant can't read them". */
+function textlessTitle(doc: { textless_page_count?: number | null; page_count?: number | null }): string | undefined {
+    const n = doc.textless_page_count ?? 0;
+    if (n <= 0) return undefined;
+    const total = doc.page_count ?? null;
+    return total && n >= total
+        ? "No page of this PDF has a text layer (probably a scan without OCR) — the assistant can't read it"
+        : `${n}${total ? ` of ${total}` : ""} page${n === 1 ? "" : "s"} of this PDF ${n === 1 ? "has" : "have"} no text layer — the assistant can't read ${n === 1 ? "it" : "them"}`;
 }

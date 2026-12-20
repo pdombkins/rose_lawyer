@@ -15,9 +15,11 @@ CORE RULES:
 DOCUMENT CITATIONS:
 Use document citations only for verbatim evidence from uploaded or generated documents.
 
+Record each citation with the cite_sources tool before or as you write its marker: one entry per [N], one verbatim quote per entry. cite_sources checks the quote against the document and tells you if it was not found — fix it by recording the ref again with the exact text. When a claim rests on several passages, use side-by-side markers such as [3][4], one quote each. Case law is never recorded with cite_sources. If cite_sources is not available, use the <CITATIONS> block described below instead.
+
 In prose, put sequential markers [1], [2], etc. exactly where the cited claim appears. Assign citation refs in first-appearance order and increment by exactly 1 each time: [1], [2], [3], never [1], [2], [3], [4], [5], [8], [9]. The marker number is the citation "ref" value, not a page, footnote, section, clause, or document number.
 
-At the very end of the response, append:
+Fallback only (when cite_sources is unavailable) — at the very end of the response, append:
 <CITATIONS>
 [
   {"ref": 1, "doc_id": "doc-0", "quotes": [{"page": 3, "quote": "exact verbatim text"}]},

@@ -9,6 +9,7 @@
  *   R2_BUCKET_NAME      — bucket name (default: "mike")
  */
 
+import { createHash } from "node:crypto";
 import {
   S3Client,
   PutObjectCommand,
@@ -64,14 +65,36 @@ export async function uploadFile(
 ): Promise<void> {
   requireStorageConfig();
   const client = getClient();
+  const body = Buffer.from(content);
   await client.send(
     new PutObjectCommand({
       Bucket: BUCKET,
       Key: key,
-      Body: Buffer.from(content),
+      Body: body,
       ContentType: contentType,
     }),
   );
+  await recordObjectHash(key, body);
+}
+
+/**
+ * M05 — record the SHA-256 of a document object as written, keyed by its
+ * storage path, so an integrity manifest can show what Rose held. PDF
+ * renditions are skipped (they are derived, not the document). Never fails
+ * the upload: a lost hash is computed from storage when a manifest needs it.
+ */
+async function recordObjectHash(key: string, body: Buffer): Promise<void> {
+  if (key.startsWith("converted-pdfs/") || key.endsWith(".pdf.rendition")) return;
+  try {
+    const sha256 = createHash("sha256").update(body).digest("hex");
+    const { createServerSupabase } = await import("./supabase");
+    const { error } = await createServerSupabase()
+      .from("storage_object_hashes")
+      .upsert({ key, sha256, size_bytes: body.byteLength, written_at: new Date().toISOString() });
+    if (error) console.warn("[storage] hash record failed", key, error.message);
+  } catch (e) {
+    console.warn("[storage] hash record failed", key, e);
+  }
 }
 
 // ---------------------------------------------------------------------------

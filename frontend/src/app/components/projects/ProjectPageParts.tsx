@@ -7,6 +7,7 @@ import {
     Pencil,
     Plus,
     Trash2,
+    ShieldCheck,
     Upload,
     Users,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import {
 import { FileTypeIcon } from "@/app/components/shared/FileTypeIcon";
 import type { Project } from "@/app/components/shared/types";
 import type { DocumentVersion } from "@/app/lib/roseApi";
+import { downloadIntegrityManifest } from "@/app/lib/roseApi";
 import { RowActions } from "@/app/components/shared/RowActions";
 import { HeaderActionsMenu } from "@/app/components/shared/HeaderActionsMenu";
 import { TABLE_PRIMARY_CELL_WIDTH_CLASS } from "@/app/components/shared/TablePrimitive";
@@ -466,6 +468,16 @@ export function ProjectPageHeader({
                                         icon: Pencil,
                                         onSelect: onOpenDetails,
                                     },
+                                    ...(project
+                                        ? [
+                                              {
+                                                  label: "Download integrity manifest",
+                                                  icon: ShieldCheck,
+                                                  onSelect: () =>
+                                                      void downloadIntegrityManifest(project.id, project.name),
+                                              },
+                                          ]
+                                        : []),
                                     {
                                         label: "Delete",
                                         icon: Trash2,
