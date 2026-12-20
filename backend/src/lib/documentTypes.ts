@@ -28,14 +28,14 @@ export function isPresentationDocumentType(fileType: string | null | undefined) 
   return PRESENTATION_TYPES.has((fileType ?? "").toLowerCase());
 }
 
-export function shouldConvertToPdf(fileType: string | null | undefined) {
-  const normalized = (fileType ?? "").toLowerCase();
-  // Spreadsheets are intentionally excluded: they are rendered natively as a
-  // grid in the frontend (Fortune-sheet) from the raw file bytes rather than a
-  // PDF rendition, which clipped wide/large sheets.
-  return (
-    isWordDocumentType(normalized) || isPresentationDocumentType(normalized)
-  );
+export function shouldConvertToPdf(_fileType: string | null | undefined) {
+  // Uploaded Word/PowerPoint files are never converted any more: they are
+  // rendered in the browser from their own bytes (DocxView / PptxView), so
+  // LibreOffice never opens a file someone uploaded. This closes the
+  // CVE-2026-63278 class of attack (Mike OSS GHSA-vf5g-3jpp-hpfj) outright.
+  // Legacy .doc/.ppt get a "download to view" notice in the frontend.
+  // Spreadsheets were already rendered natively (Fortune-sheet).
+  return false;
 }
 
 export function contentTypeForDocumentType(fileType: string | null | undefined) {

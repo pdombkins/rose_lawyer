@@ -19,12 +19,16 @@ import {
     PdfView,
     DocxView,
     SpreadsheetView,
+    PptxView,
+    LegacyOfficeNotice,
 } from "@/app/components/shared/views/LazyViews";
 import { PillButton } from "@/app/components/ui/pill-button";
 import { WarningPopup } from "@/app/components/popups/WarningPopup";
 import type { Document } from "@/app/components/shared/types";
 import {
     isDocxFilename,
+    isLegacyOfficeFilename,
+    isPptxFilename,
     isSpreadsheetFilename,
 } from "@/app/components/shared/types";
 import type { DocumentVersion } from "@/app/lib/roseApi";
@@ -535,7 +539,19 @@ export function DocumentSidePanel({
                     )}
                 >
                     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                        {isSpreadsheetFilename(selectedFilename) ? (
+                        {isLegacyOfficeFilename(selectedFilename) ||
+                        selectedFileTypeKey === "doc" ||
+                        selectedFileTypeKey === "ppt" ? (
+                            <LegacyOfficeNotice filename={selectedFilename} />
+                        ) : isPptxFilename(selectedFilename) ||
+                          selectedFileTypeKey === "pptx" ? (
+                            <PptxView
+                                key={`${selectedVersionId ?? "current"}:${selectedUploadedAt ?? ""}:${selectedSizeBytes ?? ""}`}
+                                documentId={doc.id}
+                                versionId={selectedVersionId}
+                                filename={selectedFilename}
+                            />
+                        ) : isSpreadsheetFilename(selectedFilename) ? (
                             <SpreadsheetView
                                 key={`${selectedVersionId ?? "current"}:${selectedUploadedAt ?? ""}:${selectedSizeBytes ?? ""}`}
                                 documentId={doc.id}

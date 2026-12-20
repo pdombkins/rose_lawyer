@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { supabase } from "@/app/lib/supabase";
 import { PillButton } from "@/app/components/ui/pill-button";
-import { PdfView, DocxView, SpreadsheetView } from "../shared/views/LazyViews";
+import { PdfView, DocxView, SpreadsheetView, PptxView, LegacyOfficeNotice } from "../shared/views/LazyViews";
+import { isLegacyOfficeFilename, isPptxFilename } from "../shared/types";
 import {
     CitationQuotesHeader,
     type CitationQuoteHeaderItem,
@@ -199,7 +200,15 @@ export function DocPanel({
             )}
 
             <div className="flex flex-1 min-h-0 flex-col px-3 py-3">
-                {useDocxView ? (
+                {isLegacyOfficeFilename(filename) ? (
+                    <LegacyOfficeNotice filename={filename} />
+                ) : isPptxFilename(filename) ? (
+                    <PptxView
+                        documentId={documentId}
+                        versionId={versionId}
+                        filename={filename}
+                    />
+                ) : useDocxView ? (
                     <DocxView
                         documentId={documentId}
                         versionId={versionId ?? undefined}

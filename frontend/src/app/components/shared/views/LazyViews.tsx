@@ -32,3 +32,10 @@ export const SpreadsheetView = dynamic(
     () => import("./SpreadsheetView").then((m) => m.SpreadsheetView),
     { ssr: false },
 );
+
+export const PptxView = dynamic(
+    () => import("./PptxView").then((m) => m.PptxView),
+    { ssr: false },
+);
+
+export { LegacyOfficeNotice } from "./LegacyOfficeNotice";

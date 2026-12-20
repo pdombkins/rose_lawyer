@@ -3,7 +3,7 @@
  * the tabular_ask agent tool (C025). Lifted from routes/tabular.ts.
  */
 
-import { docxToPdf, normalizeDocxZipPaths } from "./convert";
+import { normalizeDocxZipPaths } from "./convert";
 import {
     isPresentationDocumentType,
     isSpreadsheetDocumentType,
@@ -30,12 +30,10 @@ export async function extractDocumentMarkdown(
         isPresentationDocumentType(normalizedType) ||
         isWordDocumentType(normalizedType)
     ) {
-        const pdfBuf = await docxToPdf(Buffer.from(buf));
-        const pdfArrayBuffer = pdfBuf.buffer.slice(
-            pdfBuf.byteOffset,
-            pdfBuf.byteOffset + pdfBuf.byteLength,
-        ) as ArrayBuffer;
-        return extractPdfMarkdown(pdfArrayBuffer);
+        // Legacy .doc/.ppt: previously converted to PDF through LibreOffice,
+        // which must never open an uploaded file (CVE-2026-63278 /
+        // GHSA-vf5g-3jpp-hpfj). No text is extracted; re-save as .docx/.pptx.
+        return "";
     }
     return extractDocxMarkdown(buf);
 }

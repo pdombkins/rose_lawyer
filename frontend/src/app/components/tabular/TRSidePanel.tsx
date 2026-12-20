@@ -21,10 +21,10 @@ import {
     X,
 } from "lucide-react";
 import type { ColumnConfig, Document, TabularCell } from "../shared/types";
-import { isSpreadsheetFilename } from "../shared/types";
+import { isLegacyOfficeFilename, isPptxFilename, isSpreadsheetFilename } from "../shared/types";
 import { preprocessCitations, type ParsedCitation } from "./citation-utils";
 import { getPillClass } from "./pillUtils";
-import { PdfView, SpreadsheetView, DocxView } from "../shared/views/LazyViews";
+import { PdfView, SpreadsheetView, DocxView, PptxView, LegacyOfficeNotice } from "../shared/views/LazyViews";
 import { FileTypeIcon } from "../shared/FileTypeIcon";
 import { CitationQuotesHeader } from "../assistant/CitationQuotesHeader";
 import { cn } from "@/app/lib/utils";
@@ -317,7 +317,11 @@ export function TRSidePanel({
                             />
                         </div>
                     )}
-                    {isDocxDocument(doc) && !doc.pdf_storage_path ? (
+                    {isLegacyOfficeFilename(doc.filename ?? "") && !doc.pdf_storage_path ? (
+                        <LegacyOfficeNotice filename={doc.filename} />
+                    ) : isPptxFilename(doc.filename ?? "") && !doc.pdf_storage_path ? (
+                        <PptxView documentId={doc.id} filename={doc.filename} />
+                    ) : isDocxDocument(doc) && !doc.pdf_storage_path ? (
                         <DocxView
                             documentId={doc.id}
                             quotes={

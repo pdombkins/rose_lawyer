@@ -44,6 +44,8 @@ import {
     PdfView,
     SpreadsheetView,
     DocxView,
+    PptxView,
+    LegacyOfficeNotice,
 } from "@/app/components/shared/views/LazyViews";
 import { RoseIcon } from "@/app/components/chat/rose-icon";
 import { useAuth } from "@/app/contexts/AuthContext";
@@ -62,6 +64,8 @@ import type {
 import {
     expandCitationToEntries,
     isDocxFilename,
+    isLegacyOfficeFilename,
+    isPptxFilename,
     isSpreadsheetFilename,
 } from "@/app/components/shared/types";
 
@@ -1083,7 +1087,16 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                     </div>
                     <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
                         {activeTab ? (
-                            isDocxFilename(activeTab.filename) ? (
+                            isLegacyOfficeFilename(activeTab.filename) ? (
+                                <LegacyOfficeNotice filename={activeTab.filename} />
+                            ) : isPptxFilename(activeTab.filename) ? (
+                                <PptxView
+                                    key={activeTab.documentId}
+                                    documentId={activeTab.documentId}
+                                    versionId={activeTab.versionId}
+                                    filename={activeTab.filename}
+                                />
+                            ) : isDocxFilename(activeTab.filename) ? (
                                 <DocxView
                                     key={activeTab.documentId}
                                     documentId={activeTab.documentId}

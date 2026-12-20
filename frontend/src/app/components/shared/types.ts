@@ -410,6 +410,16 @@ export function isSpreadsheetFilename(filename: string): boolean {
   return ext === "xlsx" || ext === "xlsm" || ext === "xls";
 }
 
+export function isPptxFilename(filename: string): boolean {
+  return filename.split(".").pop()?.toLowerCase() === "pptx";
+}
+
+/** Old binary Office formats: no in-browser preview (no LibreOffice in Rose). */
+export function isLegacyOfficeFilename(filename: string): boolean {
+  const ext = filename.split(".").pop()?.toLowerCase();
+  return ext === "doc" || ext === "ppt";
+}
+
 export function isDocxFilename(filename: string): boolean {
   const ext = filename.split(".").pop()?.toLowerCase();
   return ext === "docx" || ext === "doc";
