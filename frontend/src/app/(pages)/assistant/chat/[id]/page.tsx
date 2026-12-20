@@ -6,6 +6,8 @@ import { useAssistantChat } from "@/app/hooks/useAssistantChat";
 import { useChatHistoryContext } from "@/app/contexts/ChatHistoryContext";
 import { ChatView } from "@/app/components/assistant/ChatView";
 import { getChat } from "@/app/lib/roseApi";
+import { Suspense } from "react";
+import { SideBySideChats } from "@/app/components/assistant/SideBySideChats";
 
 export default function AssistantChatPage() {
     const router = useRouter();
@@ -59,7 +61,7 @@ export default function AssistantChatPage() {
         }
     }, [newChatMessages, messages.length, isResponseLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    return (
+    const main = (
         <ChatView
             chatId={id}
             messages={messages}
@@ -67,5 +69,11 @@ export default function AssistantChatPage() {
             handleChat={handleChat}
             cancel={cancel}
         />
+    );
+    // M12 — ?side=<chatId> opens a second chat beside this one.
+    return (
+        <Suspense fallback={main}>
+            <SideBySideChats mainChatId={id} main={main} />
+        </Suspense>
     );
 }

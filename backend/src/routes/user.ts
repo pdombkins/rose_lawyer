@@ -175,7 +175,7 @@ function mcpOAuthPopupCsp(nonce: string) {
 }
 
 const PROFILE_SELECT =
-    "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login, legal_research_us, is_admin, personal_context, email_notifications, response_style, response_language";
+    "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login, legal_research_us, is_admin, personal_context, email_notifications, response_style, response_language, dark_mode";
 const PROFILE_SELECT_NO_LEGAL =
     "display_name, organisation, message_credits_used, credits_reset_date, tier, title_model, tabular_model, mfa_on_login";
 const LEGACY_PROFILE_SELECT =
@@ -320,6 +320,7 @@ function serializeProfile(row: UserProfileRow, apiKeyStatus?: ApiKeyStatus) {
         responseLanguage:
             (row as { response_language?: string | null }).response_language ??
             DEFAULT_RESPONSE_LANGUAGE,
+        darkMode: (row as { dark_mode?: boolean }).dark_mode === true,
         ...(apiKeyStatus ? { apiKeyStatus } : {}),
     };
 }
@@ -371,8 +372,15 @@ function validateProfilePayload(body: unknown):
         email_notifications?: boolean;
         response_style?: Record<string, string>;
         response_language?: string | null;
+        dark_mode?: boolean;
         updated_at: string;
     } = { updated_at: new Date().toISOString() };
+
+    // M15 — per-user dark mode.
+    if ("darkMode" in raw) {
+        if (typeof raw.darkMode !== "boolean") return { ok: false, detail: "darkMode must be a boolean" };
+        update.dark_mode = raw.darkMode;
+    }
 
     // M14 — response style and language.
     if ("responseStyle" in raw) {

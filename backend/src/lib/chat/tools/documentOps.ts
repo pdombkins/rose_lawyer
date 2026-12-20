@@ -9,10 +9,9 @@ import {
 import { convertedPdfKey, docxToPdf } from "../../convert";
 import { createServerSupabase } from "../../supabase";
 import {
-  applyTrackedEdits,
   extractDocxBodyText,
-  type EditInput,
 } from "../../docxTrackedChanges";
+import { applyDocxEdits, type DocxEdit } from "../../docxEditEngine";
 import { buildDownloadUrl } from "../../downloadTokens";
 import { loadActiveVersion } from "../../documentVersions";
 import {
@@ -1111,7 +1110,8 @@ export async function loadCurrentVersionBytes(
 export async function runEditDocument(params: {
   documentId: string;
   userId: string;
-  edits: EditInput[];
+  /** M06 — substitutions, paragraph inserts/deletes and font changes. */
+  edits: DocxEdit[];
   db: ReturnType<typeof createServerSupabase>;
   /**
    * If provided, append these edits to the existing turn-scoped version
@@ -1157,7 +1157,7 @@ export async function runEditDocument(params: {
     bytes: editedBytes,
     changes,
     errors,
-  } = await applyTrackedEdits(current.bytes, edits, { author: "Rose" });
+  } = await applyDocxEdits(current.bytes, edits, { author: "Rose" });
 
   if (changes.length === 0) {
     return {
@@ -1266,6 +1266,10 @@ export async function runEditDocument(params: {
     context_before: c.contextBefore ?? "",
     context_after: c.contextAfter ?? "",
     status: "pending" as const,
+    // M06 — every revision id of the change, so accept/reject resolves a
+    // paragraph's words and its mark together.
+    w_ids: c.wIds?.length ? c.wIds : null,
+    op: c.op ?? "replace",
   }));
   const { data: insertedEdits, error: editsErr } = await db
     .from("document_edits")

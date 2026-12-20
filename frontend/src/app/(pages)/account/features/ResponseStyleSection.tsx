@@ -82,3 +82,37 @@ export function ResponseStyleSection() {
         </section>
     );
 }
+
+
+/** M15 — per-user dark mode. */
+export function AppearanceSection() {
+    const { profile } = useUserProfile();
+    const saved = (profile as unknown as { darkMode?: boolean } | null)?.darkMode ?? false;
+    const [draft, setDraft] = useState<boolean | null>(null);
+    const dark = draft ?? saved;
+    return (
+        <section className="space-y-3">
+            <h2 className="text-2xl font-medium font-serif text-gray-900">Appearance</h2>
+            <AccountSection>
+                <label className="flex items-center justify-between gap-3 px-4 py-5">
+                    <span className="space-y-1">
+                        <span className="block text-sm font-medium text-gray-900">Dark mode</span>
+                        <span className="block text-sm text-gray-500">Documents stay on a white page, as they print.</span>
+                    </span>
+                    <input
+                        type="checkbox"
+                        checked={dark}
+                        onChange={(e) => {
+                            const next = e.target.checked;
+                            setDraft(next);
+                            document.documentElement.classList.toggle("dark", next);
+                            try { localStorage.setItem("rose-theme", next ? "dark" : "light"); } catch { /* ignore */ }
+                            void updateUserProfile({ darkMode: next });
+                        }}
+                        className="h-4 w-4 accent-gray-900"
+                    />
+                </label>
+            </AccountSection>
+        </section>
+    );
+}

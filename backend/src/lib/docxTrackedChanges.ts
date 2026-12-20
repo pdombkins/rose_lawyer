@@ -1,3 +1,7 @@
+/*
+ * Adopted from Mike OSS (open-legal-products/mike) at 7b93e3ea for M06, 20 Dec 2026.
+ * Upstream is MIT-licensed; see CREDITS.md. Changes: default author "Rose".
+ */
 /**
  * DOCX tracked-changes helpers.
  *
@@ -16,7 +20,6 @@
 
 import JSZip from "jszip";
 import { XMLParser, XMLBuilder } from "fast-xml-parser";
-import fastDiff from "fast-diff";
 
 // ---------------------------------------------------------------------------
 // JSZip path helpers
@@ -198,19 +201,26 @@ interface RunSlot {
 
 interface Flattened {
     paraText: string;
-    // For each char index in paraText: which run slot + which textNode + offset within text
-    charRun: Int32Array;      // runIdx
-    charTextNode: Int32Array; // index into slot.textNodes
-    charOffset: Int32Array;   // offset within that textNode.text
     runs: RunSlot[];          // order corresponds to their paragraph position
+    /** Built on first use by charMaps(); only edited paragraphs need it. */
+    maps?: CharMaps;
 }
 
+/** For each char index in paraText: which run slot and which of its w:t nodes. */
+interface CharMaps {
+    charRun: Int32Array;      // runIdx
+    charTextNode: Int32Array; // index into slot.textNodes
+}
+
+/**
+ * Flatten a paragraph to its accepted-view text and run slots. Each w:t
+ * records its [paraStart, paraEnd) span, which is all the per-character maps
+ * are derived from, so those are built lazily by charMaps() for the few
+ * paragraphs an edit actually rewrites — not for every paragraph read.
+ */
 function flattenParagraph(paraChildren: XNode[]): Flattened {
     const runs: RunSlot[] = [];
     let paraText = "";
-    const charRunArr: number[] = [];
-    const charTextNodeArr: number[] = [];
-    const charOffsetArr: number[] = [];
 
     const processRun = (rEl: XNode, topChildIdx: number) => {
         const rKids = elChildren(rEl);
@@ -229,14 +239,7 @@ function flattenParagraph(paraChildren: XNode[]): Flattened {
                     paraStart: start,
                     paraEnd: start + txt.length,
                 });
-                const runIdx = runs.length;
-                const tnIdx = textNodes.length - 1;
                 paraText += txt;
-                for (let i = 0; i < txt.length; i++) {
-                    charRunArr.push(runIdx);
-                    charTextNodeArr.push(tnIdx);
-                    charOffsetArr.push(i);
-                }
             }
             // other run children (w:tab, w:br, w:sym, …) are left alone
         }
@@ -259,13 +262,22 @@ function flattenParagraph(paraChildren: XNode[]): Flattened {
         // w:del: skip entirely — accepted view excludes deleted text.
     }
 
-    return {
-        paraText,
-        charRun: Int32Array.from(charRunArr),
-        charTextNode: Int32Array.from(charTextNodeArr),
-        charOffset: Int32Array.from(charOffsetArr),
-        runs,
-    };
+    return { paraText, runs };
+}
+
+/** Per-character maps for a paragraph, filled span-by-span into typed arrays. */
+function charMaps(flat: Flattened): CharMaps {
+    if (flat.maps) return flat.maps;
+    const charRun = new Int32Array(flat.paraText.length);
+    const charTextNode = new Int32Array(flat.paraText.length);
+    flat.runs.forEach((slot, runIdx) => {
+        slot.textNodes.forEach((tn, tnIdx) => {
+            charRun.fill(runIdx, tn.paraStart, tn.paraEnd);
+            charTextNode.fill(tnIdx, tn.paraStart, tn.paraEnd);
+        });
+    });
+    flat.maps = { charRun, charTextNode };
+    return flat.maps;
 }
 
 // ---------------------------------------------------------------------------
@@ -292,13 +304,13 @@ interface PlannedChange {
 }
 
 /**
- * Collapse a `fast-diff` result into a minimal `{deletedText, insertedText}`
- * tuple anchored at a single start position. `fast-diff` produces
- * sequences like EQ-DEL-EQ-INS. For tracked-change UI we want one
- * "replace this substring with that substring" card per edit, so we
- * merge everything into the outer span.
+ * Collapse a find/replace pair into a minimal `{deletedText, insertedText}`
+ * tuple anchored at a single start position. A character-level diff would
+ * produce sequences like EQ-DEL-EQ-INS; for the tracked-change UI we want one
+ * "replace this substring with that substring" card per edit, so only the
+ * common prefix and suffix are trimmed and the rest is one span.
  */
-function collapseDiff(find: string, replace: string): { deleted: string; inserted: string; leadingEq: number; trailingEq: number } {
+export function collapseDiff(find: string, replace: string): { deleted: string; inserted: string; leadingEq: number; trailingEq: number } {
     // Find leading/trailing common substrings so the tracked range is minimal
     let leading = 0;
     const minLen = Math.min(find.length, replace.length);
@@ -332,24 +344,25 @@ function reconstructParagraph(
     author: string,
 ): XNode[] {
     if (plan.length === 0) return paraChildren;
+    const { charRun, charTextNode } = charMaps(flat);
 
     // Determine the run-index span that edits touch.
     let firstRunIdx = flat.runs.length;
     let lastRunIdx = -1;
     for (const p of plan) {
         for (let pos = p.deleteStart; pos < p.deleteEnd; pos++) {
-            const r = flat.charRun[pos];
+            const r = charRun[pos];
             if (r < firstRunIdx) firstRunIdx = r;
             if (r > lastRunIdx) lastRunIdx = r;
         }
         // Also include the run to the left/right of a pure insertion so we
         // can inherit its rPr.
         if (p.deleteStart === p.deleteEnd && p.deleteStart < flat.paraText.length) {
-            const r = flat.charRun[p.deleteStart];
+            const r = charRun[p.deleteStart];
             if (r < firstRunIdx) firstRunIdx = r;
             if (r > lastRunIdx) lastRunIdx = r;
         } else if (p.deleteStart === p.deleteEnd && p.deleteStart > 0) {
-            const r = flat.charRun[p.deleteStart - 1];
+            const r = charRun[p.deleteStart - 1];
             if (r < firstRunIdx) firstRunIdx = r;
             if (r > lastRunIdx) lastRunIdx = r;
         }
@@ -383,7 +396,7 @@ function reconstructParagraph(
         if (pos < 0) pos = 0;
         if (pos >= flat.paraText.length) pos = flat.paraText.length - 1;
         if (pos < 0) return firstRun.rPr;
-        return flat.runs[flat.charRun[pos]].rPr;
+        return flat.runs[charRun[pos]].rPr;
     };
 
     // Emit a "normal" run fragment covering [a, b) of paraText, grouping
@@ -392,13 +405,13 @@ function reconstructParagraph(
         if (a >= b) return;
         let i = a;
         while (i < b) {
-            const runIdx = flat.charRun[i];
-            const tnIdx = flat.charTextNode[i];
+            const runIdx = charRun[i];
+            const tnIdx = charTextNode[i];
             let j = i + 1;
             while (
                 j < b &&
-                flat.charRun[j] === runIdx &&
-                flat.charTextNode[j] === tnIdx
+                charRun[j] === runIdx &&
+                charTextNode[j] === tnIdx
             ) {
                 j++;
             }
@@ -416,13 +429,13 @@ function reconstructParagraph(
         const inner: XNode[] = [];
         let i = a;
         while (i < b) {
-            const runIdx = flat.charRun[i];
-            const tnIdx = flat.charTextNode[i];
+            const runIdx = charRun[i];
+            const tnIdx = charTextNode[i];
             let j = i + 1;
             while (
                 j < b &&
-                flat.charRun[j] === runIdx &&
-                flat.charTextNode[j] === tnIdx
+                charRun[j] === runIdx &&
+                charTextNode[j] === tnIdx
             ) {
                 j++;
             }
@@ -504,19 +517,6 @@ interface ParagraphRef {
     globalStart: number; // where this paragraph starts in the full doc text
 }
 
-function indexAll(hay: string, needle: string): number[] {
-    if (!needle) return [];
-    const out: number[] = [];
-    let i = 0;
-    while (i <= hay.length - needle.length) {
-        const j = hay.indexOf(needle, i);
-        if (j < 0) break;
-        out.push(j);
-        i = j + 1;
-    }
-    return out;
-}
-
 // --- Whitespace / punctuation normalization for anchor matching -------------
 // The text LLMs see (via mammoth's extractRawText) does not line up 1:1 with
 // the raw w:t concatenation: smart quotes, non-breaking spaces, tabs, and
@@ -566,9 +566,15 @@ function normalizeWs(input: string): Normalized {
 /**
  * Locate the unique position in `hayNorm` where `findNorm` appears AND is
  * preceded by `ctxBeforeNorm` AND followed by `ctxAfterNorm`. The context
- * check uses direct string-slice equality rather than concatenation so
- * boundary-whitespace collapsing doesn't matter. Returns the normalized
- * [start, end) range of the `find` portion, or a structured error.
+ * check compares in place (`startsWith` at an offset) rather than against a
+ * concatenation, so boundary-whitespace collapsing doesn't matter, and never
+ * copies a substring. Returns the normalized [start, end) range of the
+ * `find` portion, or a structured error.
+ *
+ * Candidates always come from `indexOf` on a non-empty needle: `findNorm`
+ * itself, or — for a pure insertion, where `findNorm` is empty — whichever
+ * context side is present. Scanning stops at the second candidate because
+ * the verdict is already "ambiguous".
  */
 function findUniqueAnchor(
     hayNorm: string,
@@ -576,43 +582,50 @@ function findUniqueAnchor(
     ctxBeforeNorm: string,
     ctxAfterNorm: string,
 ): { start: number; end: number } | { error: "none" | "ambiguous" } {
-    const candidates: number[] = [];
-
     const checkCtx = (pos: number): boolean => {
         if (ctxBeforeNorm) {
             const start = pos - ctxBeforeNorm.length;
-            if (start < 0) return false;
-            if (hayNorm.slice(start, pos) !== ctxBeforeNorm) return false;
-        }
-        if (ctxAfterNorm) {
-            const end = pos + findNorm.length;
-            if (hayNorm.slice(end, end + ctxAfterNorm.length) !== ctxAfterNorm)
+            if (start < 0 || !hayNorm.startsWith(ctxBeforeNorm, start))
                 return false;
         }
+        if (ctxAfterNorm && !hayNorm.startsWith(ctxAfterNorm, pos + findNorm.length))
+            return false;
         return true;
     };
 
-    if (findNorm.length === 0) {
-        // Pure insertion — scan every position
-        for (let i = 0; i <= hayNorm.length; i++) {
-            if (checkCtx(i)) candidates.push(i);
-        }
-    } else {
-        let from = 0;
-        while (from <= hayNorm.length - findNorm.length) {
-            const idx = hayNorm.indexOf(findNorm, from);
-            if (idx < 0) break;
-            if (checkCtx(idx)) candidates.push(idx);
-            from = idx + 1;
+    // The needle that drives the scan and how far a hit at `idx` sits from
+    // the anchor position it implies.
+    let needle = findNorm;
+    let shift = 0;
+    if (!needle) {
+        if (ctxBeforeNorm) {
+            needle = ctxBeforeNorm;
+            shift = ctxBeforeNorm.length;
+        } else if (ctxAfterNorm) {
+            needle = ctxAfterNorm;
+        } else {
+            // Empty find, no context: every one of the hay.length + 1
+            // positions matches, so only an empty paragraph is unique.
+            return hayNorm.length === 0
+                ? { start: 0, end: 0 }
+                : { error: "ambiguous" };
         }
     }
 
-    if (candidates.length === 0) return { error: "none" };
-    if (candidates.length > 1) return { error: "ambiguous" };
-    return {
-        start: candidates[0],
-        end: candidates[0] + findNorm.length,
-    };
+    let found = -1;
+    for (let from = 0; ; ) {
+        const idx = hayNorm.indexOf(needle, from);
+        if (idx < 0) break;
+        const pos = idx + shift;
+        if (checkCtx(pos)) {
+            if (found >= 0) return { error: "ambiguous" };
+            found = pos;
+        }
+        from = idx + 1;
+    }
+
+    if (found < 0) return { error: "none" };
+    return { start: found, end: found + findNorm.length };
 }
 
 /** Map a normalized [start, end) range back to the original string range. */
@@ -635,14 +648,101 @@ function mapNormRangeToOriginal(
     return { start: origStart, end: origEnd };
 }
 
+/** Where a `find` string sits: the paragraph and its [start, end) text range. */
+export type EditLocation = { paraIdx: number; start: number; end: number };
+
+/**
+ * Build the anchor matcher over a document's paragraph texts (the accepted
+ * view `readDocxParagraphTexts` returns). Both edit engines locate with this,
+ * so an edit lands on the same characters whichever one applies it.
+ *
+ * Strategy, strictest first:
+ *   1) find + full context
+ *   2) find + half context  (drop whichever context side is shorter)
+ *   3) find alone           (only if globally unique across the document)
+ * "Unique across the document" means exactly one paragraph yields exactly one
+ * match. Edits themselves must stay inside a single paragraph.
+ */
+export function createEditLocator(
+    paraTexts: readonly string[],
+): (
+    find: string,
+    contextBefore: string,
+    contextAfter: string,
+) => EditLocation | { error: string } {
+    // Precompute normalized forms per paragraph for reuse across edits.
+    const paraNorms: Normalized[] = paraTexts.map((text) => normalizeWs(text));
+    return (find, ctxBefore, ctxAfter) => {
+        const findNorm = normalizeWs(find).norm;
+        const ctxBeforeNorm = normalizeWs(ctxBefore).norm;
+        const ctxAfterNorm = normalizeWs(ctxAfter).norm;
+
+        type Hit = { paraIdx: number; normStart: number; normEnd: number };
+
+        /**
+         * Search every paragraph with the given context sides. If any
+         * paragraph returns a match AND no paragraph is internally ambiguous,
+         * return the collected hits; otherwise signal ambiguous.
+         */
+        const tryStrategy = (
+            cb: string,
+            ca: string,
+        ): { kind: "ok"; hits: Hit[] } | { kind: "ambiguous" } => {
+            const hits: Hit[] = [];
+            let ambiguous = false;
+            for (let pi = 0; pi < paraNorms.length; pi++) {
+                const r = findUniqueAnchor(paraNorms[pi].norm, findNorm, cb, ca);
+                if ("error" in r) {
+                    if (r.error === "ambiguous") ambiguous = true;
+                    continue;
+                }
+                hits.push({ paraIdx: pi, normStart: r.start, normEnd: r.end });
+            }
+            if (ambiguous || hits.length > 1) return { kind: "ambiguous" };
+            return { kind: "ok", hits };
+        };
+
+        let selected: Hit | null = null;
+        const attempts = [
+            { cb: ctxBeforeNorm, ca: ctxAfterNorm },
+            { cb: ctxBeforeNorm, ca: "" },
+            { cb: "", ca: ctxAfterNorm },
+            { cb: "", ca: "" }, // find-only
+        ];
+        let sawAmbiguous = false;
+        for (const { cb, ca } of attempts) {
+            const r = tryStrategy(cb, ca);
+            if (r.kind === "ambiguous") {
+                sawAmbiguous = true;
+                continue;
+            }
+            if (r.hits.length === 1) {
+                selected = r.hits[0];
+                break;
+            }
+        }
+
+        if (!selected) {
+            return {
+                error: sawAmbiguous
+                    ? `Ambiguous match for find="${truncate(find, 80)}". Add longer context_before / context_after so the anchor is unique.`
+                    : `Could not locate find="${truncate(find, 80)}" in the document. Re-read the document and copy context verbatim (including punctuation & whitespace).`,
+            };
+        }
+
+        const { start, end } = mapNormRangeToOriginal(
+            paraNorms[selected.paraIdx],
+            paraTexts[selected.paraIdx].length,
+            selected.normStart,
+            selected.normEnd,
+        );
+        return { paraIdx: selected.paraIdx, start, end };
+    };
+}
+
 // ---------------------------------------------------------------------------
 // Main: applyTrackedEdits
 // ---------------------------------------------------------------------------
-
-const W_NS_ATTRS: Record<string, string> = {
-    "xmlns:w":
-        "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
-};
 
 function createParser() {
     return new XMLParser({
@@ -650,6 +750,7 @@ function createParser() {
         attributeNamePrefix: "@_",
         preserveOrder: true,
         trimValues: false,
+        parseTagValue: false,
         parseAttributeValue: false,
         processEntities: true,
     });
@@ -674,16 +775,6 @@ function findBody(doc: XNode[]): XNode[] | null {
         }
     }
     return null;
-}
-
-function replaceBody(doc: XNode[], bodyChildren: XNode[]): void {
-    for (const top of doc) {
-        if (elName(top) !== "w:document") continue;
-        const docKids = elChildren(top);
-        for (const c of docKids) {
-            if (elName(c) === "w:body") setChildren(c, bodyChildren);
-        }
-    }
 }
 
 /**
@@ -717,14 +808,23 @@ function maxTrackedId(doc: XNode[]): number {
  * anchor matcher operates against.
  */
 export async function extractDocxBodyText(bytes: Buffer): Promise<string> {
+    return (await readDocxParagraphTexts(bytes)).join("\n");
+}
+
+/**
+ * The accepted-view text of every body paragraph, in document order
+ * (descending into tables and block-level content controls). This is the
+ * coordinate space `createEditLocator` answers in.
+ */
+export async function readDocxParagraphTexts(bytes: Buffer): Promise<string[]> {
     const zip = await JSZip.loadAsync(bytes);
     const docXmlFile = getZipEntry(zip, "word/document.xml");
-    if (!docXmlFile) return "";
+    if (!docXmlFile) return [];
     const docXmlRaw = await docXmlFile.async("string");
     const parser = createParser();
     const tree = parser.parse(docXmlRaw) as XNode[];
     const bodyChildren = findBody(tree);
-    if (!bodyChildren) return "";
+    if (!bodyChildren) return [];
 
     const lines: string[] = [];
     const collect = (nodes: XNode[]) => {
@@ -746,14 +846,14 @@ export async function extractDocxBodyText(bytes: Buffer): Promise<string> {
         }
     };
     collect(bodyChildren);
-    return lines.join("\n");
+    return lines;
 }
 
 /**
- * Walk document.xml in render order and collect the w:id for every
- * w:ins / w:del wrapper. The order here matches what docx-preview emits
- * as <ins>/<del> in the DOM, so the frontend can tag each rendered
- * element by index to recover the w:id attribute that docx-preview drops.
+ * Walk document.xml in document order and collect the w:id for every
+ * w:ins / w:del wrapper. No production caller remains; the tests use it to
+ * check which tracked changes applyTrackedEdits and resolveTrackedChange
+ * leave behind.
  */
 export async function extractTrackedChangeIds(
     bytes: Buffer,
@@ -838,10 +938,7 @@ export async function applyTrackedEdits(
         }
     }
 
-    // Precompute normalized forms per paragraph for reuse across edits.
-    const paraNorms: Normalized[] = paragraphs.map((p) =>
-        normalizeWs(p.flat.paraText),
-    );
+    const locate = createEditLocator(paragraphs.map((p) => p.flat.paraText));
 
     let nextWId = maxTrackedId(tree) + 1;
     const plansPerParagraph = new Map<number, PlannedChange[]>();
@@ -867,86 +964,12 @@ export async function applyTrackedEdits(
             continue;
         }
 
-        const findNorm = normalizeWs(find).norm;
-        const ctxBeforeNorm = normalizeWs(ctxBefore).norm;
-        const ctxAfterNorm = normalizeWs(ctxAfter).norm;
-
-        // Strategy:
-        //   1) find + full context  (strictest — preferred)
-        //   2) find + half context  (drop whichever context side is shorter)
-        //   3) find alone           (only if globally unique across doc)
-        // At each stage we scan every paragraph. "Unique across the doc"
-        // means exactly one paragraph yields exactly one match.
-        type Hit = { paraIdx: number; normStart: number; normEnd: number };
-
-        /**
-         * Search every paragraph with the given context sides. If any
-         * paragraph returns a match AND no paragraph is internally ambiguous,
-         * return the collected hits; otherwise signal ambiguous.
-         */
-        const tryStrategy = (
-            cb: string,
-            ca: string,
-        ): { kind: "ok"; hits: Hit[] } | { kind: "ambiguous" } => {
-            const hits: Hit[] = [];
-            let ambiguous = false;
-            for (let pi = 0; pi < paragraphs.length; pi++) {
-                const r = findUniqueAnchor(
-                    paraNorms[pi].norm,
-                    findNorm,
-                    cb,
-                    ca,
-                );
-                if ("error" in r) {
-                    if (r.error === "ambiguous") ambiguous = true;
-                    continue;
-                }
-                hits.push({ paraIdx: pi, normStart: r.start, normEnd: r.end });
-            }
-            if (ambiguous || hits.length > 1) return { kind: "ambiguous" };
-            return { kind: "ok", hits };
-        };
-
-        let selected: Hit | null = null;
-        const attempts = [
-            { cb: ctxBeforeNorm, ca: ctxAfterNorm },
-            { cb: ctxBeforeNorm, ca: "" },
-            { cb: "", ca: ctxAfterNorm },
-            { cb: "", ca: "" }, // find-only
-        ];
-        let sawAmbiguous = false;
-        for (const { cb, ca } of attempts) {
-            const r = tryStrategy(cb, ca);
-            if (r.kind === "ambiguous") {
-                sawAmbiguous = true;
-                continue;
-            }
-            if (r.hits.length === 1) {
-                selected = r.hits[0];
-                break;
-            }
-        }
-
-        if (!selected) {
-            errors.push({
-                index: editIdx,
-                reason: sawAmbiguous
-                    ? `Ambiguous match for find="${truncate(find, 80)}". Add longer context_before / context_after so the anchor is unique.`
-                    : `Could not locate find="${truncate(find, 80)}" in the document. Re-read the document and copy context verbatim (including punctuation & whitespace).`,
-            });
+        const located = locate(find, ctxBefore, ctxAfter);
+        if ("error" in located) {
+            errors.push({ index: editIdx, reason: located.error });
             continue;
         }
-
-        const hit = selected;
-        const paraIdx = hit.paraIdx;
-        const paraNorm = paraNorms[paraIdx];
-        const origLen = paragraphs[paraIdx].flat.paraText.length;
-        const { start: findStart, end: findEnd } = mapNormRangeToOriginal(
-            paraNorm,
-            origLen,
-            hit.normStart,
-            hit.normEnd,
-        );
+        const { paraIdx, start: findStart, end: findEnd } = located;
 
         // Use the actual original text in that range as `deletedText` —
         // this preserves the document's whitespace/quote style rather than
@@ -964,7 +987,7 @@ export async function applyTrackedEdits(
         const minEnd = minStart + deleted.length;
         void findEnd;
 
-        const changeId = `rose--${Date.now()}`;
+        const changeId = `mike-${editIdx}-${Date.now()}`;
         const plan: PlannedChange = {
             editIndex: editIdx,
             deleteStart: minStart,
@@ -1161,18 +1184,3 @@ function truncate(s: string, n: number): string {
     if (!s) return "";
     return s.length > n ? s.slice(0, n) + "…" : s;
 }
-
-// Lightweight guards used elsewhere; exported for tests.
-export const _internal = {
-    flattenParagraph,
-    collapseDiff,
-    indexAll,
-};
-
-// Silence unused import if fastDiff is ever reintroduced for ranged matching.
-// kept available in the file because the plan references it for future work.
-export const _fastDiff = fastDiff;
-
-// Suppress unused warning for W_NS_ATTRS (kept for potential future use when
-// emitting standalone w:ins/w:del into parts without a namespace inheritance).
-export const _nsAttrs = W_NS_ATTRS;

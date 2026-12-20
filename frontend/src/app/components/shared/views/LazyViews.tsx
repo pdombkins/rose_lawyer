@@ -17,25 +17,43 @@
  */
 
 import dynamic from "next/dynamic";
+import type { ComponentProps, ComponentType } from "react";
 
-export const DocxView = dynamic(
+/** M15 — document canvases stay light in dark mode (documents print white). */
+function keepLight<P extends object>(Inner: ComponentType<P>) {
+    function KeepLight(props: P) {
+        return (
+            <div data-keep-light="" className="contents">
+                <Inner {...props} />
+            </div>
+        );
+    }
+    return KeepLight;
+}
+
+const DocxViewLazy = dynamic(
     () => import("./DocxView").then((m) => m.DocxView),
     { ssr: false },
 );
 
-export const PdfView = dynamic(
+const PdfViewLazy = dynamic(
     () => import("./PdfView").then((m) => m.PdfView),
     { ssr: false },
 );
 
-export const SpreadsheetView = dynamic(
+const SpreadsheetViewLazy = dynamic(
     () => import("./SpreadsheetView").then((m) => m.SpreadsheetView),
     { ssr: false },
 );
 
-export const PptxView = dynamic(
+const PptxViewLazy = dynamic(
     () => import("./PptxView").then((m) => m.PptxView),
     { ssr: false },
 );
+
+export const DocxView = keepLight(DocxViewLazy as ComponentType<ComponentProps<typeof DocxViewLazy>>);
+export const PdfView = keepLight(PdfViewLazy as ComponentType<ComponentProps<typeof PdfViewLazy>>);
+export const SpreadsheetView = keepLight(SpreadsheetViewLazy as ComponentType<ComponentProps<typeof SpreadsheetViewLazy>>);
+export const PptxView = keepLight(PptxViewLazy as ComponentType<ComponentProps<typeof PptxViewLazy>>);
 
 export { LegacyOfficeNotice } from "./LegacyOfficeNotice";

@@ -57,7 +57,15 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="en">
+        <html lang="en" suppressHydrationWarning>
+            <head>
+                {/* M15 — paint in the remembered theme before React loads. */}
+                <script
+                    dangerouslySetInnerHTML={{
+                        __html: "try{if(localStorage.getItem('rose-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}",
+                    }}
+                />
+            </head>
             <body
                 className={`${inter.variable} ${ebGaramond.variable} font-sans antialiased`}
             >

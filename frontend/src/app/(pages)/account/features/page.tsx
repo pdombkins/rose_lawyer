@@ -1,6 +1,6 @@
 "use client";
 
-import { ResponseStyleSection } from "./ResponseStyleSection";
+import { AppearanceSection, ResponseStyleSection } from "./ResponseStyleSection";
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useUserProfile } from "@/app/contexts/UserProfileContext";
@@ -174,6 +174,7 @@ export default function FeaturesPage() {
                 </AccountSection>
             </section>
             <ResponseStyleSection />
+            <AppearanceSection />
             <section className="space-y-3">
                 <h2 className="text-2xl font-medium font-serif text-gray-900">
                     Personal context

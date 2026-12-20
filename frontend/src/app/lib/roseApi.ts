@@ -472,6 +472,7 @@ export async function updateUserProfile(payload: {
     emailNotifications?: boolean;
     responseStyle?: Record<string, string>;
     responseLanguage?: string | null;
+    darkMode?: boolean;
 }): Promise<UserProfile> {
     return apiRequest<UserProfile>("/user/profile", {
         method: "PATCH",

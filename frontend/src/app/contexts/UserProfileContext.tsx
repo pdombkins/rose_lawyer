@@ -139,6 +139,19 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
+    // M15 — apply the user's theme to the whole app. The last choice is
+    // remembered locally so the next page load paints in it straight away.
+    const darkMode = (profile as { darkMode?: boolean } | null)?.darkMode;
+    useEffect(() => {
+        if (typeof darkMode !== "boolean") return;
+        document.documentElement.classList.toggle("dark", darkMode);
+        try {
+            localStorage.setItem("rose-theme", darkMode ? "dark" : "light");
+        } catch {
+            /* storage unavailable */
+        }
+    }, [darkMode]);
+
     useEffect(() => {
         if (isAuthenticated && userId) {
             setLoading(true);

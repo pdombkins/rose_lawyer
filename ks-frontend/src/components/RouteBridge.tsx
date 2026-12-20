@@ -45,5 +45,23 @@ export default function RouteBridge() {
         );
     }, [location.pathname, location.search]);
 
+    // M15 — follow Rose's dark mode. Same origin, so the host's root class
+    // can be read and watched directly.
+    useEffect(() => {
+        if (!isFramed()) return;
+        let hostRoot: HTMLElement | null = null;
+        try {
+            hostRoot = window.parent.document.documentElement;
+        } catch {
+            return;
+        }
+        const apply = () =>
+            document.documentElement.classList.toggle("dark", !!hostRoot?.classList.contains("dark"));
+        apply();
+        const observer = new MutationObserver(apply);
+        observer.observe(hostRoot, { attributes: true, attributeFilter: ["class"] });
+        return () => observer.disconnect();
+    }, []);
+
     return null;
 }

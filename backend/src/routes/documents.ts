@@ -1,3 +1,4 @@
+import { resolveDocxRevisions } from "../lib/docxEditEngine";
 import { extractIsolated } from "../lib/extraction/isolated";
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
@@ -1105,7 +1106,7 @@ async function handleEditResolution(
 
   const { data: edit, error: editErr } = await db
     .from("document_edits")
-    .select("id, document_id, change_id, del_w_id, ins_w_id, status")
+    .select("id, document_id, change_id, del_w_id, ins_w_id, w_ids, status")
     .eq("id", editId)
     .eq("document_id", documentId)
     .single();
@@ -1186,14 +1187,21 @@ async function handleEditResolution(
   if (!raw)
     return void res.status(404).json({ detail: "Document bytes not available" });
 
-  const wIds = [edit.del_w_id, edit.ins_w_id].filter(
-    (v): v is string => typeof v === "string" && v.length > 0,
-  );
-  const { bytes: resolvedBytes, found } = await resolveTrackedChange(
-    Buffer.from(raw),
-    wIds,
-    mode,
-  );
+  // M06 — engine-authored changes carry every revision id (w_ids), so a
+  // paragraph's words and its mark are accepted or rejected together.
+  const engineIds = Array.isArray((edit as { w_ids?: unknown }).w_ids)
+    ? ((edit as { w_ids: unknown[] }).w_ids.filter(
+        (v): v is string => typeof v === "string" && v.length > 0,
+      ))
+    : [];
+  const wIds = engineIds.length
+    ? engineIds
+    : [edit.del_w_id, edit.ins_w_id].filter(
+        (v): v is string => typeof v === "string" && v.length > 0,
+      );
+  const { bytes: resolvedBytes, found } = engineIds.length
+    ? await resolveDocxRevisions(Buffer.from(raw), wIds, mode)
+    : await resolveTrackedChange(Buffer.from(raw), wIds, mode);
   devLog(`[edit-resolution] resolveTrackedChange result`, {
     mode,
     change_id: edit.change_id,

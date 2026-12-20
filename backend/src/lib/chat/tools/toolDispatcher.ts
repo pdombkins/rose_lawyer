@@ -104,7 +104,7 @@ import { convertedPdfKey } from "../../convert";
 import { contentTypeForDocumentType } from "../../documentTypes";
 import { buildDownloadUrl } from "../../downloadTokens";
 import { loadActiveVersion } from "../../documentVersions";
-import { type EditInput } from "../../docxTrackedChanges";
+import { parseEditDocumentArgs } from "./editDocumentArgs";
 import {
   citationReminder,
   generateDocx,
@@ -2338,7 +2338,9 @@ export async function runToolCalls(
 
     } else if (tc.function.name === "edit_document" && docIndex) {
       const rawDocId = args.doc_id as string;
-      const editsRaw = args.edits as unknown[] | undefined;
+      // M06 — four lists (edits, insert_paragraphs, delete_paragraphs,
+      // format_text) combined into one; origins map errors back.
+      const { edits: parsedEdits, origins: editOrigins } = parseEditDocumentArgs(args);
       const docId = resolveDocLabel(rawDocId, docStore, docIndex) ?? rawDocId;
       const docInfo = docStore.get(docId);
       const indexed = docIndex?.[docId];
@@ -2378,8 +2380,8 @@ export async function runToolCalls(
           tool_call_id: tc.id,
           content: JSON.stringify({ error: err }),
         });
-      } else if (!Array.isArray(editsRaw) || editsRaw.length === 0) {
-        const err = "edits array is required and must not be empty.";
+      } else if (parsedEdits.length === 0) {
+        const err = "Give at least one entry in edits, insert_paragraphs, delete_paragraphs or format_text.";
         emitEditError(docInfo.filename, indexed.document_id, err);
         toolResults.push({
           role: "tool",
@@ -2401,15 +2403,7 @@ export async function runToolCalls(
             filename: docInfo.filename,
           })}\n\n`,
         );
-        const edits: EditInput[] = (editsRaw as Record<string, unknown>[]).map(
-          (e) => ({
-            find: String(e.find ?? ""),
-            replace: String(e.replace ?? ""),
-            context_before: String(e.context_before ?? ""),
-            context_after: String(e.context_after ?? ""),
-            reason: e.reason ? String(e.reason) : undefined,
-          }),
-        );
+        const edits = parsedEdits;
         const reuseVersion = turnEditState?.get(indexed.document_id);
         const result = await runEditDocument({
           documentId: indexed.document_id,
@@ -2468,7 +2462,7 @@ export async function runToolCalls(
               version_id: result.version_id,
               version_number: result.version_number,
               applied: result.annotations.length,
-              errors: result.errors,
+              errors: result.errors.map((e) => ({ ...e, list: editOrigins[e.index]?.list ?? "edits", list_index: editOrigins[e.index]?.index ?? e.index })),
               next_required_action: [
                 `The edited document remains available as doc_id "${docId}".`,
                 `Before making factual claims about the edited document's final contents, call read_document with doc_id "${docId}" and base the response on that returned text.`,
