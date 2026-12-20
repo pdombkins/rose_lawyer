@@ -92,10 +92,9 @@ Each feature is given an ID (**M01–M15**) so it can be built on request in the
 - **Per-feature export buttons** for Projects, Library, Playbooks & clauses, Workflows.
 - **Per-feature "Delete all"** for Library, Playbooks & clauses, Workflows, Agent runs — each following the same rules as single-item delete (owner only; RBAC checked per row).
 - **"Delete all data"** runs every per-feature delete and keeps the account.
-- **Protected, never deletable by a student here:** instructor-owned teaching content they can merely read; shared-matter (NexaCare) rows they did not create; and their K&S time-ledger entries (the ledger is assessment evidence and append-only). The UI says plainly that these are retained and why, and that the instructor can be asked.
+- **K&S time entries (Peter, 20 Dec):** students have full edit rights over their own time entries — those they recorded (`performed_by` = the student) — including deleting them, on their group's matter and their own rows on the shared matter. "Delete all data" therefore includes them, after a confirmation that names how many entries and matters are affected.
+- **Protected, never deletable by a student here:** instructor-owned teaching content they can only read, and shared-matter (NexaCare) rows they did not create, including all seeded rows. The UI says plainly that these are kept and why.
 - Audit: each export/delete records an `audit_events` row.
-
-**Open decision for Peter:** whether a student's own K&S entries on their *group* matter (not the shared one) may be deleted by them at end of term, or only by the instructor.
 
 **Effort:** M–L
 
@@ -105,7 +104,7 @@ Each feature is given an ID (**M01–M15**) so it can be built on request in the
 - Migration: `document_versions.content_sha256 text` (+ index). Every write path (`handleDocumentUpload`, version upload, assistant edits, generated documents, upload script) computes SHA-256 of the stored bytes.
 - One-off backfill script `backend/scripts/backfill_version_hashes.ts` (Peter runs it; reads each object from R2).
 - `GET /projects/:id/export-manifest` (project editors+): JSON listing every document version (id, filename, version number, size, SHA-256, uploaded by, uploaded at), the tracked-change accept/reject trail, and a SHA-256 over a canonical form of the body.
-- Optional Ed25519 signature when `MANIFEST_SIGNING_KEY` is set (signature over `"rose-manifest-v1\0" + digest`), public key at `GET /manifest-signing-key`. A malformed key fails loudly; no key → unsigned manifest, clearly labelled.
+- **Unsigned at first (Peter, 20 Dec):** the manifest carries its SHA-256 digest and is labelled "unsigned — detects accidental change, not deliberate tampering". The code path for an Ed25519 signature (`MANIFEST_SIGNING_KEY`, signature over `"rose-manifest-v1\0" + digest`, public key at `GET /manifest-signing-key`) is left as a documented later step and not built now.
 - UI: "Download integrity manifest" in the project actions menu; version list shows the short hash.
 
 **Teaching value:** chain-of-custody and evidential integrity of electronic documents, usable in a Week 4/8 exercise ("prove this is the version you reviewed").
@@ -122,7 +121,7 @@ Each feature is given an ID (**M01–M15**) so it can be built on request in the
 
 **Rose today:** `lib/docxTrackedChanges.ts` rewrites document XML for substitutions only; `DocxView` (docx-preview) renders `w:ins`/`w:del`; accept/reject via `document_edits`.
 
-**Design — two phases**
+**Design — two phases** (engine approved by Peter, 20 Dec)
 - **Phase 1 (backend):** add `@docx-editor.dev/core` to the backend; new `lib/docxEngine.ts` wrapping it headlessly. Extend the `edit_document` schema with `insert_paragraph` (after/before anchor, `format_like`), `delete_paragraph`, `set_font`. Keep `docxTrackedChanges.ts` as the fallback when the engine refuses a package. Accept/reject continues to work on `w:id`s. Partner review and agent drafting steps gain these operations automatically through the existing tool.
 - **Phase 2 (frontend, optional):** replace `DocxView` with the EigenPal docx viewer in read mode (same vendor as the PPTX viewer just adopted), enabling in-place undo/replay. Only if Phase 1 shows docx-preview's rendering of the richer revisions is inadequate.
 - Run through M03's worker for parsing.
@@ -202,7 +201,7 @@ Each feature is given an ID (**M01–M15**) so it can be built on request in the
 
 **Rose today:** free-text personal context (`user_profiles.personal_context`, C033) and org context already cover upstream's "custom instructions".
 
-**Design:** `user_profiles.response_style jsonb` (sparse: verbosity, headers, lists, tone) and `response_language text` (tag-checked; default **English (Australia)**, with English (UK/US), te reo Māori and the upstream list). Each chosen value adds one line to the system prompt after org context and before personal context. Account → Features gains a "Response style" section. Admin can set a cohort default (org_context precedence preserved).
+**Design:** `user_profiles.response_style jsonb` (sparse: verbosity, headers, lists, tone) and `response_language text` (tag-checked; default **English (Australia)** for every user and cohort (Peter, 20 Dec), with English (UK/US), te reo Māori and the upstream list). Each chosen value adds one line to the system prompt after org context and before personal context. Account → Features gains a "Response style" section. Admin can set a cohort default (org_context precedence preserved).
 
 **Effort:** S
 
@@ -224,9 +223,9 @@ Each feature is given an ID (**M01–M15**) so it can be built on request in the
 | 4 — workflow UX | **M10, M11, M13, M14** | Independent, low risk |
 | 5 — larger UX | **M06, M12, M15** | Largest effort; M06 Phase 2 only if needed |
 
-## Decisions needed
+## Decisions
 
-1. **M04:** may students delete their own K&S entries on their own group matter, or only the instructor?
-2. **M05:** generate and hold an Ed25519 signing key (signed manifests), or ship unsigned manifests first?
-3. **M14:** default response language English (Australia) for everyone, including the Ostrel cohort?
-4. **M06:** approve adding `@docx-editor.dev/core` (Apache-2.0) to the backend.
+1. **M04 — decided:** students have full edit rights over their own K&S time entries, including deletion.
+2. **M05 — decided:** ship unsigned manifests first; Ed25519 signing (`MANIFEST_SIGNING_KEY`) can be added later without other changes.
+3. **M14 — decided:** default response language English (Australia) for every cohort.
+4. **M06 — decided:** add the EigenPal Word engine `@docx-editor.dev/core` (Apache-2.0) to the backend.
