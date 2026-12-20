@@ -2848,3 +2848,28 @@ export async function downloadIntegrityManifest(projectId: string, projectName?:
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// M04 — Privacy & Data: summary, full export, per-feature export/delete.
+export type DataSummary = {
+    instructor: boolean;
+    counts: Record<string, number>;
+};
+export async function getDataSummary(): Promise<DataSummary> {
+    return apiRequest<DataSummary>("/user/data-summary");
+}
+export async function exportAllData(): Promise<{ blob: Blob; filename: string | null }> {
+    return apiBlobRequest("/user/export-all");
+}
+export async function exportFeatureData(
+    feature: "projects" | "library" | "knowledge" | "workflows",
+): Promise<{ blob: Blob; filename: string | null }> {
+    return apiBlobRequest(`/user/export/${feature}`);
+}
+export async function deleteFeatureData(
+    feature: "library" | "knowledge" | "workflows" | "agent-runs" | "ks-time",
+): Promise<{ deleted: number }> {
+    return apiRequest<{ deleted: number }>(`/user/data/${feature}`, { method: "DELETE" });
+}
+export async function deleteAllUserData(): Promise<{ deleted: Record<string, number> }> {
+    return apiRequest<{ deleted: Record<string, number> }>("/user/data", { method: "DELETE" });
+}

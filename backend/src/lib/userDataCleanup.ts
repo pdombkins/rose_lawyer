@@ -76,7 +76,7 @@ async function getDocumentIdsForAccountDeletion(
     ]);
 }
 
-async function deleteDocumentVersionFiles(db: Db, documentIds: string[]) {
+export async function deleteDocumentVersionFiles(db: Db, documentIds: string[]) {
     const paths = new Set<string>();
 
     for (const batch of chunks(documentIds)) {

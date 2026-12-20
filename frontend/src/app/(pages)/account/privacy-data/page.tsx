@@ -23,6 +23,7 @@ import {
     accountGlassPrimaryButtonClassName,
 } from "../accountStyles";
 import { AccountSection } from "../AccountSection";
+import { AllDataSection } from "./AllDataSection";
 
 type DeleteDataAction = "chats" | "tabular-reviews" | "projects";
 type ExportDataAction = "export-chats" | "export-tabular-reviews" | "export-account";
@@ -370,6 +371,7 @@ export default function PrivacyDataPage() {
                     </div>
                 </AccountSection>
             </section>
+            <AllDataSection />
             <ConfirmPopup
                 open={!!pendingDeleteAction}
                 title={pendingDeleteCopy?.title}

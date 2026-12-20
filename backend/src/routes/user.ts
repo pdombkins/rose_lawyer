@@ -1,3 +1,16 @@
+import {
+    buildFeatureExport,
+    buildFullExportZip,
+    dataSummary,
+    deleteAllData,
+    deleteFeature,
+    isInstructorAccount,
+    EXPORT_FEATURES,
+    DELETE_FEATURES,
+    type ExportFeature,
+    type DeleteFeature,
+} from "../lib/privacyData";
+import { recordAudit } from "../lib/audit";
 import crypto from "crypto";
 import { Router } from "express";
 import { requireAuth, requireMfaIfEnrolled } from "../middleware/auth";
@@ -1152,6 +1165,83 @@ userRouter.delete(
         }
     },
 );
+
+// ---------------------------------------------------------------------
+// M04 — Privacy & Data: summary, full export, per-feature export/delete.
+// ---------------------------------------------------------------------
+
+userRouter.get("/data-summary", requireAuth, async (_req, res) => {
+    const userId = res.locals.userId as string;
+    try {
+        res.json(await dataSummary(createServerSupabase(), userId));
+    } catch (err) {
+        res.status(500).json({ detail: errorMessage(err) });
+    }
+});
+
+userRouter.get("/export-all", requireAuth, requireMfaIfEnrolled, async (_req, res) => {
+    const userId = res.locals.userId as string;
+    const userEmail = res.locals.userEmail as string | undefined;
+    try {
+        const zip = await buildFullExportZip(createServerSupabase(), userId, userEmail);
+        recordAudit({ actorId: userId, eventType: "export", detail: { kind: "privacy_export_all", bytes: zip.byteLength } });
+        res.setHeader("Content-Type", "application/zip");
+        res.setHeader("Content-Disposition", `attachment; filename="rose-data-export-${new Date().toISOString().slice(0, 10)}.zip"`);
+        res.send(zip);
+    } catch (err) {
+        console.error("[user/export-all] failed", { userId, error: errorMessage(err) });
+        res.status(500).json({ detail: errorMessage(err) });
+    }
+});
+
+userRouter.get("/export/:feature", requireAuth, requireMfaIfEnrolled, async (req, res) => {
+    const userId = res.locals.userId as string;
+    const feature = req.params.feature as ExportFeature;
+    if (!(EXPORT_FEATURES as readonly string[]).includes(feature))
+        return void res.status(404).json({ detail: "Unknown export" });
+    try {
+        const data = await buildFeatureExport(createServerSupabase(), userId, feature);
+        recordAudit({ actorId: userId, eventType: "export", detail: { kind: "privacy_export", feature } });
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Content-Disposition", `attachment; filename="rose-${feature}-export-${new Date().toISOString().slice(0, 10)}.json"`);
+        res.json(data);
+    } catch (err) {
+        res.status(500).json({ detail: errorMessage(err) });
+    }
+});
+
+userRouter.delete("/data/:feature", requireAuth, requireMfaIfEnrolled, async (req, res) => {
+    const userId = res.locals.userId as string;
+    const feature = req.params.feature as DeleteFeature;
+    if (!(DELETE_FEATURES as readonly string[]).includes(feature))
+        return void res.status(404).json({ detail: "Unknown data type" });
+    const db = createServerSupabase();
+    try {
+        if (await isInstructorAccount(db, userId))
+            return void res.status(403).json({ detail: "This account owns class teaching content, so bulk delete is turned off for it. Delete items one at a time instead." });
+        const deleted = await deleteFeature(db, userId, feature);
+        recordAudit({ actorId: userId, eventType: "account_change", detail: { action: "privacy_delete", feature, deleted } });
+        res.json({ deleted });
+    } catch (err) {
+        console.error("[user/data] delete failed", { userId, feature, error: errorMessage(err) });
+        res.status(500).json({ detail: errorMessage(err) });
+    }
+});
+
+userRouter.delete("/data", requireAuth, requireMfaIfEnrolled, async (_req, res) => {
+    const userId = res.locals.userId as string;
+    const db = createServerSupabase();
+    try {
+        if (await isInstructorAccount(db, userId))
+            return void res.status(403).json({ detail: "This account owns class teaching content, so bulk delete is turned off for it." });
+        const deleted = await deleteAllData(db, userId);
+        recordAudit({ actorId: userId, eventType: "account_change", detail: { action: "privacy_delete_all", deleted } });
+        res.json({ deleted });
+    } catch (err) {
+        console.error("[user/data] delete-all failed", { userId, error: errorMessage(err) });
+        res.status(500).json({ detail: errorMessage(err) });
+    }
+});
 
 // GET /user/export
 userRouter.get(
