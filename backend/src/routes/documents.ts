@@ -1045,6 +1045,38 @@ documentsRouter.delete(
   },
 );
 
+// GET /single-documents/:documentId/pending-edits
+// Every undecided change to this document — assistant changes and reviewer
+// reversals — so they can be decided wherever the document is opened, not
+// only from the chat card that made them (21 Dec 2026: a change whose chat
+// reply was never saved had no card anywhere).
+documentsRouter.get(
+  "/:documentId/pending-edits",
+  requireAuth,
+  async (req, res) => {
+    const userId = res.locals.userId as string;
+    const userEmail = res.locals.userEmail as string | undefined;
+    const { documentId } = req.params;
+    const db = createServerSupabase();
+    const { data: doc } = await db
+      .from("documents")
+      .select("id, user_id, project_id")
+      .eq("id", documentId)
+      .single();
+    if (!doc) return void res.status(404).json({ detail: "Document not found" });
+    const access = await ensureDocAccess(doc, userId, userEmail, db);
+    if (!access.ok) return void res.status(404).json({ detail: "Document not found" });
+    const { data, error } = await db
+      .from("document_edits")
+      .select("id, op, status, deleted_text, inserted_text, context_before, context_after, del_w_id, ins_w_id, w_ids, reverses_edit_id, version_id, created_at")
+      .eq("document_id", documentId)
+      .eq("status", "pending")
+      .order("created_at", { ascending: true });
+    if (error) return void res.status(500).json({ detail: error.message });
+    res.json({ edits: data ?? [] });
+  },
+);
+
 // GET /single-documents/:documentId/tracked-change-ids
 // Returns the ordered list of { kind, w_id } for every w:ins / w:del in
 // the current (or specified) version's document.xml. The frontend uses

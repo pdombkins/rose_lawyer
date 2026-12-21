@@ -23,6 +23,7 @@ import "@docx-editor.dev/core/styles/editor.css";
 import { useFetchDocxBytes } from "@/app/hooks/useFetchDocxBytes";
 import { DocxView as DocxPreviewView } from "./DocxView";
 import { findDocxQuote } from "./docxQuoteSelection";
+import { PendingChangesBar, type PendingEdit } from "./PendingChangesBar";
 import { replayDocEdit } from "./docxReplay";
 import { sha256Hex, takeDocReplay } from "@/app/lib/docxReplayRegistry";
 import { onDocumentChanged } from "@/app/lib/documentChanged";
@@ -221,7 +222,29 @@ export function DocxEngineView(props: Props) {
         return () => el.removeEventListener("scroll", onScroll);
     }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    if (fallback) return <DocxPreviewView {...props} />;
+    // Pending changes: reveal one in the document.
+    const viewPending = (edit: PendingEdit) => {
+        if (!editor) return;
+        const ids = [...(edit.w_ids ?? []), edit.ins_w_id, edit.del_w_id].filter((v): v is string => !!v);
+        const match = editor
+            .getReviewItems({ placement: false })
+            .find((item) => item.kind === "revision" && item.item.addresses.some((a) => ids.includes(a.id)));
+        if (match) {
+            editor.setActiveReviewItem(match.key, { reveal: "center" });
+            return;
+        }
+        const text = edit.inserted_text || edit.deleted_text;
+        const found = text ? findDocxQuote(editor, text) : null;
+        if (found) editor.scrollToBlock(found.start.blockId, { block: "center" });
+    };
+
+    if (fallback)
+        return (
+            <div className="flex min-h-0 flex-1 flex-col">
+                <PendingChangesBar documentId={documentId} />
+                <DocxPreviewView {...props} />
+            </div>
+        );
 
     return (
         <div
@@ -229,6 +252,7 @@ export function DocxEngineView(props: Props) {
             data-docx-renderer="engine"
             className={`relative flex flex-1 flex-col overflow-hidden bg-gray-100 ${rounded ? "rounded-lg" : ""}`}
         >
+            <PendingChangesBar documentId={documentId} onView={viewPending} />
             {warning && (
                 <div className="absolute top-2 left-2 z-10 flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-800 shadow-sm">
                     <span>{warning}</span>
