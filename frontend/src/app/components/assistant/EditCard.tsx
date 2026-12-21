@@ -1,9 +1,10 @@
 "use client";
 
+import { notifyDocumentChanged } from "@/app/lib/documentChanged";
 import { useState } from "react";
 import { supabase } from "@/app/lib/supabase";
 import { PillButton } from "@/app/components/ui/pill-button";
-import type { EditAnnotation } from "../shared/types";
+import type { EditAnnotation, EditReversal } from "../shared/types";
 
 function normalizeText(s: string) {
     return s.replace(/\s+/g, " ").trim();
@@ -201,6 +202,44 @@ export function EditCard({
     // card's own click-driven state.
     const status = resolvedStatus ?? localStatus;
     const setStatus = setLocalStatus;
+    // Reject = tracked reversal (21 Dec 2026).
+    const [reversal, setReversal] = useState<EditReversal | null>(annotation.reversal ?? null);
+    const [reversalBusy, setReversalBusy] = useState(false);
+    const resolveReversal = async (verb: "accept" | "reject") => {
+        if (!reversal || reversalBusy || reversal.status !== "pending") return;
+        setReversalBusy(true);
+        try {
+            const { data: { session } } = await supabase.auth.getSession();
+            const token = session?.access_token;
+            const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3001";
+            const resp = await fetch(
+                `${apiBase}/single-documents/${annotation.document_id}/edits/${reversal.edit_id}/${verb}`,
+                { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : undefined },
+            );
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = (await resp.json()) as { version_id: string | null; download_url: string | null };
+            setReversal({ ...reversal, status: verb === "accept" ? "accepted" : "rejected" });
+            if (verb === "reject") setStatus("accepted");
+            notifyDocumentChanged(annotation.document_id);
+            onResolved?.({
+                editId: reversal.edit_id,
+                documentId: annotation.document_id,
+                status: verb === "accept" ? "accepted" : "rejected",
+                versionId: data.version_id,
+                downloadUrl: data.download_url,
+            });
+        } catch (e) {
+            console.error("EditCard reversal resolve failed", e);
+            onError?.({
+                editId: reversal.edit_id,
+                documentId: annotation.document_id,
+                versionId: annotation.version_id ?? null,
+                message: "Couldn't save that decision — try again.",
+            });
+        } finally {
+            setReversalBusy(false);
+        }
+    };
 
     const resolved = status !== "pending";
     // True while an accept/reject request for any edit on this card's
@@ -218,7 +257,9 @@ export function EditCard({
         });
         let revert: (() => void) | null = null;
         try {
-            revert = applyOptimisticResolution(annotation, verb);
+            // A reject now leaves a tracked reversal in the file, so don't
+            // optimistically strip the change from the view.
+            if (verb === "accept") revert = applyOptimisticResolution(annotation, verb);
         } catch (e) {
             console.error("[EditCard] optimistic update threw", e);
         }
@@ -245,10 +286,13 @@ export function EditCard({
                 status?: "accepted" | "rejected";
                 version_id: string | null;
                 download_url: string | null;
+                reversal?: EditReversal | null;
             };
+            if (data.reversal) setReversal({ ...data.reversal, status: "pending" });
             const nextStatus =
                 data.status ?? (verb === "accept" ? "accepted" : "rejected");
             setStatus(nextStatus);
+            notifyDocumentChanged(annotation.document_id);
             onResolved?.({
                 editId: annotation.edit_id,
                 documentId: annotation.document_id,
@@ -333,6 +377,31 @@ export function EditCard({
                     </PillButton>
                 )}
             </div>
+            {reversal && (
+                <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50/70 p-2">
+                    <p className="mb-1 text-xs font-medium text-gray-600">
+                        {reversal.status === "pending"
+                            ? "Your reversal (tracked in the document)"
+                            : reversal.status === "accepted"
+                              ? "Original wording restored"
+                              : "Assistant wording kept"}
+                    </p>
+                    <div className="text-sm leading-relaxed font-serif">
+                        {reversal.inserted_text && <span className="text-green-700">{reversal.inserted_text}</span>}
+                        {reversal.deleted_text && <span className="text-red-600 line-through">{reversal.deleted_text}</span>}
+                    </div>
+                    {reversal.status === "pending" && (
+                        <div className="mt-2 flex gap-2">
+                            <PillButton tone="black" size="sm" onClick={() => void resolveReversal("accept")} disabled={reversalBusy}>
+                                Accept reversal
+                            </PillButton>
+                            <PillButton tone="white" size="sm" onClick={() => void resolveReversal("reject")} disabled={reversalBusy}>
+                                Keep assistant wording
+                            </PillButton>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

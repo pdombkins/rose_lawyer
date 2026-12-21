@@ -278,6 +278,19 @@ async function hydrateEditStatuses(
         }
     }
 
+    // Reject = tracked reversal: the reviewer's reversal of each change.
+    const reversalByEdit = new Map<string, Record<string, unknown>>();
+    if (editIds.size > 0) {
+        const { data: revs } = await db
+            .from("document_edits")
+            .select("id, status, deleted_text, inserted_text, del_w_id, ins_w_id, reverses_edit_id, created_at")
+            .in("reverses_edit_id", Array.from(editIds))
+            .order("created_at", { ascending: true });
+        for (const r of (revs ?? []) as Record<string, unknown>[]) {
+            reversalByEdit.set(r.reverses_edit_id as string, { ...r, edit_id: r.id });
+        }
+    }
+
     // Version-number patch — old stored events don't carry `version_number`
     // because they predate the schema change. Look it up from
     // document_versions so the UI can render "V3" chips + download filenames.
@@ -301,6 +314,9 @@ async function hydrateEditStatuses(
             let next = a;
             if (typeof a?.edit_id === "string" && statusById.has(a.edit_id)) {
                 next = { ...next, status: statusById.get(a.edit_id) };
+            }
+            if (typeof a?.edit_id === "string" && reversalByEdit.has(a.edit_id)) {
+                next = { ...next, reversal: reversalByEdit.get(a.edit_id) };
             }
             if (
                 typeof a?.version_id === "string" &&

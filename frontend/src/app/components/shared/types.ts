@@ -109,7 +109,19 @@ export interface EditAnnotation {
   context_after?: string;
   reason?: string;
   status: "pending" | "accepted" | "rejected";
+  /**
+   * Reject = tracked reversal: the reviewer's own tracked change undoing this
+   * one (assistant wording struck through, original re-inserted).
+   */
+  reversal?: EditReversal | null;
 }
+
+export type EditReversal = {
+  edit_id: string;
+  status: "pending" | "accepted" | "rejected";
+  deleted_text?: string | null;
+  inserted_text?: string | null;
+};
 
 export type AssistantEvent =
   | { type: "reasoning"; text: string; isStreaming?: boolean }

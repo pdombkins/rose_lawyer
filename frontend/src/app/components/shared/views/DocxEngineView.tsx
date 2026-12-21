@@ -25,6 +25,7 @@ import { DocxView as DocxPreviewView } from "./DocxView";
 import { findDocxQuote } from "./docxQuoteSelection";
 import { replayDocEdit } from "./docxReplay";
 import { sha256Hex, takeDocReplay } from "@/app/lib/docxReplayRegistry";
+import { onDocumentChanged } from "@/app/lib/documentChanged";
 import type { ComponentProps } from "react";
 
 type Props = ComponentProps<typeof DocxPreviewView> & {
@@ -79,7 +80,16 @@ export function DocxEngineView(props: Props) {
         rounded = true,
         onResolveEdit,
     } = props;
-    const { bytes, loading, error } = useFetchDocxBytes(documentId, versionId, refetchKey);
+    // The stored file changed in place (accept/reject/reversal): re-read it.
+    const [localRefetch, setLocalRefetch] = useState(0);
+    useEffect(
+        () => onDocumentChanged((id) => {
+            if (id === documentId) setLocalRefetch((n) => n + 1);
+        }),
+        [documentId],
+    );
+    const effectiveRefetch = (refetchKey ?? 0) * 10_000 + localRefetch;
+    const { bytes, loading, error } = useFetchDocxBytes(documentId, versionId, effectiveRefetch);
     const [fallback, setFallback] = useState(false);
     const [editor, setEditor] = useState<Editor | null>(null);
     const [resolving, setResolving] = useState(false);
@@ -88,7 +98,7 @@ export function DocxEngineView(props: Props) {
 
     // What the editor holds. It changes only on a real (re)load — not when
     // an assistant edit is replayed into the open document (F5 stage 2).
-    const docKey = `${documentId}:${versionId ?? ""}:${refetchKey ?? 0}`;
+    const docKey = `${documentId}:${versionId ?? ""}:${effectiveRefetch}`;
     const [mounted, setMounted] = useState<{ key: string; doc: Uint8Array; mountId: number } | null>(null);
     const [editMode, setEditMode] = useState<"view" | "edit">("view");
     const loadedSha = useRef<string | null>(null);

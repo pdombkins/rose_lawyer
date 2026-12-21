@@ -1,3 +1,4 @@
+import { reverseEdit } from "../lib/editReversal";
 import { resolveDocxRevisions } from "../lib/docxEditEngine";
 import { extractIsolated } from "../lib/extraction/isolated";
 import { Router } from "express";
@@ -1106,7 +1107,7 @@ async function handleEditResolution(
 
   const { data: edit, error: editErr } = await db
     .from("document_edits")
-    .select("id, document_id, change_id, del_w_id, ins_w_id, w_ids, status")
+    .select("id, document_id, change_id, del_w_id, ins_w_id, w_ids, status, op, deleted_text, inserted_text, context_before, context_after, reverses_edit_id")
     .eq("id", editId)
     .eq("document_id", documentId)
     .single();
@@ -1199,9 +1200,38 @@ async function handleEditResolution(
     : [edit.del_w_id, edit.ins_w_id].filter(
         (v): v is string => typeof v === "string" && v.length > 0,
       );
-  const { bytes: resolvedBytes, found } = engineIds.length
-    ? await resolveDocxRevisions(Buffer.from(raw), wIds, mode)
-    : await resolveTrackedChange(Buffer.from(raw), wIds, mode);
+  // Reject = tracked reversal (Peter, 21 Dec 2026): the assistant's change is
+  // accepted, then the reviewer's own tracked change reverses it. A reversal
+  // itself is rejected plainly (no reversal of a reversal).
+  const row = edit as typeof edit & {
+    op?: string | null;
+    deleted_text?: string | null;
+    inserted_text?: string | null;
+    context_before?: string | null;
+    context_after?: string | null;
+    reverses_edit_id?: string | null;
+  };
+  let reversal: Awaited<ReturnType<typeof reverseEdit>> = null;
+  if (mode === "reject" && engineIds.length && row.op !== "reversal") {
+    const { data: me } = await db
+      .from("user_profiles")
+      .select("display_name, email")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const author =
+      (me as { display_name?: string | null } | null)?.display_name?.trim() ||
+      userEmail ||
+      "Reviewer";
+    reversal = await reverseEdit(Buffer.from(raw), wIds, row, author).catch((err) => {
+      console.error("[edit-resolution] reversal failed; plain reject", err);
+      return null;
+    });
+  }
+  const { bytes: resolvedBytes, found } = reversal
+    ? { bytes: reversal.bytes, found: true }
+    : engineIds.length
+      ? await resolveDocxRevisions(Buffer.from(raw), wIds, mode)
+      : await resolveTrackedChange(Buffer.from(raw), wIds, mode);
   devLog(`[edit-resolution] resolveTrackedChange result`, {
     mode,
     change_id: edit.change_id,
@@ -1269,6 +1299,40 @@ async function handleEditResolution(
     statusErr,
   });
 
+  // The reviewer's reversal, recorded as its own pending change.
+  let reversalRow: Record<string, unknown> | null = null;
+  if (reversal && active?.id) {
+    const { data: inserted } = await db
+      .from("document_edits")
+      .insert(
+        reversal.changes.map((c) => ({
+          document_id: documentId,
+          version_id: active.id,
+          change_id: c.id,
+          del_w_id: c.delId ?? null,
+          ins_w_id: c.insId ?? null,
+          w_ids: c.wIds?.length ? c.wIds : null,
+          op: "reversal",
+          deleted_text: c.deletedText,
+          inserted_text: c.insertedText,
+          context_before: c.contextBefore ?? "",
+          context_after: c.contextAfter ?? "",
+          status: "pending",
+          reverses_edit_id: editId,
+        })),
+      )
+      .select("id, status, deleted_text, inserted_text, del_w_id, ins_w_id");
+    reversalRow = (inserted?.[0] as Record<string, unknown> | undefined) ?? null;
+  }
+  // Deciding a reversal settles the assistant's change: rejecting the
+  // reversal keeps the assistant's wording, so that change stands accepted.
+  if (row.op === "reversal" && row.reverses_edit_id && mode === "reject") {
+    await db
+      .from("document_edits")
+      .update({ status: "accepted", resolved_at: new Date().toISOString() })
+      .eq("id", row.reverses_edit_id);
+  }
+
   const { count: remainingPending } = await db
     .from("document_edits")
     .select("id", { count: "exact", head: true })
@@ -1288,6 +1352,7 @@ async function handleEditResolution(
       ),
     ),
     remaining_pending: remainingPending ?? 0,
+    reversal: reversalRow ? { ...reversalRow, edit_id: reversalRow.id } : null,
   };
   devLog(`[edit-resolution] returning success payload`, payload);
   res.json(payload);

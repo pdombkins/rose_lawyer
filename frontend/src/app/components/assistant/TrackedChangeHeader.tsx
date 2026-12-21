@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/app/lib/supabase";
 import { PillButton } from "@/app/components/ui/pill-button";
 import { applyOptimisticResolution } from "./EditCard";
+import { notifyDocumentChanged } from "@/app/lib/documentChanged";
 import type { EditAnnotation } from "../shared/types";
 
 const PANEL_GLASS_SURFACE =
@@ -137,7 +138,8 @@ function EditResolveButtons({
             });
             let revert: (() => void) | null = null;
             try {
-                revert = applyOptimisticResolution(edit, verb);
+                // Reject leaves a tracked reversal: no optimistic strip.
+                if (verb === "accept") revert = applyOptimisticResolution(edit, verb);
             } catch (e) {
                 console.error(
                     "[TrackedChangeHeader] optimistic update threw",
@@ -172,6 +174,7 @@ function EditResolveButtons({
                     data.status ??
                     (verb === "accept" ? "accepted" : "rejected");
                 setStatus(nextStatus);
+                notifyDocumentChanged(edit.document_id);
                 onResolved?.({
                     editId: edit.edit_id,
                     documentId: edit.document_id,
