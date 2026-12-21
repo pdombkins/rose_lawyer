@@ -2446,10 +2446,13 @@ export async function runToolCalls(
             annotations: result.annotations,
           };
           docsEdited.push(payload);
+          // F5 stage 2 — the replay rides on the live event only (not
+          // persisted): it is useful only to a viewer that is open now.
           write(
             `data: ${JSON.stringify({
               type: "doc_edited",
               ...payload,
+              replay: result.replay ?? undefined,
             })}\n\n`,
           );
           toolResults.push({

@@ -13,7 +13,7 @@
  * props — so nothing a user could open before becomes unopenable.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { DocxEditor, useOpenFailure } from "@docx-editor.dev/react";
 import type { Editor } from "@docx-editor.dev/core/contracts/editor";
@@ -22,6 +22,8 @@ import "@docx-editor.dev/core/styles/editor.css";
 import { useFetchDocxBytes } from "@/app/hooks/useFetchDocxBytes";
 import { DocxView as DocxPreviewView } from "./DocxView";
 import { findDocxQuote } from "./docxQuoteSelection";
+import { replayDocEdit } from "./docxReplay";
+import { sha256Hex, takeDocReplay } from "@/app/lib/docxReplayRegistry";
 import type { ComponentProps } from "react";
 
 type Props = ComponentProps<typeof DocxPreviewView> & {
@@ -62,17 +64,69 @@ export function DocxEngineView(props: Props) {
     const [editor, setEditor] = useState<Editor | null>(null);
     const [resolving, setResolving] = useState(false);
     const hostRef = useRef<HTMLDivElement>(null);
-    const document = useMemo(() => (bytes ? new Uint8Array(bytes) : null), [bytes]);
     const fallBack = useCallback(() => setFallback(true), []);
 
-    // A new file (new version, accept/reject) gets a fresh editor.
+    // What the editor holds. It changes only on a real (re)load — not when
+    // an assistant edit is replayed into the open document (F5 stage 2).
     const docKey = `${documentId}:${versionId ?? ""}:${refetchKey ?? 0}`;
-    const [editorFor, setEditorFor] = useState(docKey);
-    if (editorFor !== docKey) {
-        setEditorFor(docKey);
-        setEditor(null);
-        setFallback(false);
+    const [mounted, setMounted] = useState<{ key: string; doc: Uint8Array; mountId: number } | null>(null);
+    const [editMode, setEditMode] = useState<"view" | "edit">("view");
+    const loadedSha = useRef<string | null>(null);
+    const replaying = useRef(false);
+    const bytesAtKeyChange = useRef<ArrayBuffer | null>(null);
+    const lastKey = useRef<string | null>(null);
+    if (lastKey.current !== docKey) {
+        // Bytes held when the key changed are the OLD file's: never mount them
+        // under the new key.
+        bytesAtKeyChange.current = lastKey.current === null ? null : bytes;
+        lastKey.current = docKey;
     }
+
+    useEffect(() => {
+        if (mounted?.key === docKey || replaying.current) return;
+        const remount = (fresh: ArrayBuffer) => {
+            loadedSha.current = null;
+            setEditor(null);
+            setFallback(false);
+            setMounted((prev) => ({ key: docKey, doc: new Uint8Array(fresh), mountId: (prev?.mountId ?? 0) + 1 }));
+            void sha256Hex(fresh).then((h) => {
+                loadedSha.current = h;
+            });
+        };
+        // An assistant edit to the file this viewer has open: apply it in
+        // place — no reload, scroll and selection kept. Any doubt: reload.
+        const replay = versionId ? takeDocReplay(versionId) : null;
+        if (editor && mounted && replay && loadedSha.current === replay.base_sha256) {
+            replaying.current = true;
+            void (async () => {
+                let ok = false;
+                try {
+                    setEditMode("edit");
+                    for (let i = 0; i < 30 && editor.snapshot().editingMode === "viewing"; i++) {
+                        await new Promise((r) => setTimeout(r, 16));
+                    }
+                    ok = editor.snapshot().editingMode !== "viewing" &&
+                        (await replayDocEdit(editor, replay as never, replay.revision_ids ?? []));
+                } catch {
+                    ok = false;
+                } finally {
+                    setEditMode("view");
+                    replaying.current = false;
+                }
+                if (ok) {
+                    loadedSha.current = replay.result_sha256;
+                    setMounted((prev) => (prev ? { ...prev, key: docKey } : prev));
+                } else if (bytes && bytes !== bytesAtKeyChange.current) {
+                    remount(bytes);
+                } else {
+                    setMounted(null);
+                }
+            })();
+            return;
+        }
+        if (bytes && bytes !== bytesAtKeyChange.current) remount(bytes);
+    }, [docKey, bytes, editor, mounted, versionId]);
+    const document = mounted?.doc ?? null;
 
     // Citation quotes: paint the first that can be found and scroll to it.
     const quoteKey = (quotes ?? []).map((q) => q.quote).join("||");
@@ -184,10 +238,10 @@ export function DocxEngineView(props: Props) {
             )}
             {document && (
                 <DocxEditor
-                    key={docKey}
+                    key={mounted?.mountId ?? 0}
                     document={document}
                     fonts={fonts}
-                    mode="view"
+                    mode={editMode}
                     // Legal review: show insertions AND struck-through deletions
                     // (the default "simple markup" hides deletions).
                     reviewDisplayMode="all-markup"

@@ -1,6 +1,6 @@
 # Mike sync follow-ups — design (F1–F5)
 
-**Date:** 20 December 2026 · **Status:** decided 21 Dec 2026 · F1–F4 built 21 Dec · F5 stage 1 built 21 Dec, stage 2 (replay) pending · **Parent:** `2026-12-20_mike-sync-features_design.md` (M01–M15, all built)
+**Date:** 20 December 2026 · **Status:** decided 21 Dec 2026 · F1–F4 built 21 Dec · F5 stages 1–2 built 21 Dec · **Parent:** `2026-12-20_mike-sync-features_design.md` (M01–M15, all built)
 
 These close the five gaps left deliberately when M01–M15 were built. Each section says what Rose does today (checked against the code on 20 Dec), the design, and the effort. Decisions that are Peter's to make are collected at the end.
 

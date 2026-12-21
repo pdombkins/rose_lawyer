@@ -1,5 +1,6 @@
 "use client";
 
+import { registerDocReplay, type DocEditReplay } from "@/app/lib/docxReplayRegistry";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -1136,6 +1137,14 @@ export function useAssistantChat({
             }
 
             if (data.type === "doc_edited") {
+              // F5 stage 2 — let an open Word viewer apply this edit in place.
+              if (data.replay && typeof data.version_id === "string" && data.version_id) {
+                const annotations = Array.isArray(data.annotations) ? (data.annotations as { ins_w_id?: string | null; del_w_id?: string | null }[]) : [];
+                registerDocReplay(data.version_id as string, {
+                  ...(data.replay as DocEditReplay),
+                  revision_ids: annotations.flatMap((a) => [a.ins_w_id, a.del_w_id]).filter((id): id is string => !!id),
+                });
+              }
               updateMatchingEvent(
                 (e) =>
                   e.type === "doc_edited" &&

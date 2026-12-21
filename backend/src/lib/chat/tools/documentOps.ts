@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { extractIsolated } from "../../extraction/isolated";
 import { ExtractionRefused, truncateChars } from "../../extraction/guards";
 import { pageRanges } from "../../extraction/pdf";
@@ -1134,6 +1135,7 @@ export async function runEditDocument(params: {
       download_url: string;
       annotations: EditAnnotation[];
       errors: { index: number; reason: string }[];
+      replay: unknown;
     }
   | { ok: false; error: string }
 > {
@@ -1157,7 +1159,19 @@ export async function runEditDocument(params: {
     bytes: editedBytes,
     changes,
     errors,
+    replay: engineReplay,
   } = await applyDocxEdits(current.bytes, edits, { author: "Rose" });
+  // F5 stage 2 — the steps an open viewer can apply in place, tied to the
+  // exact bytes they were made against and the bytes they produce.
+  const replay = engineReplay
+    ? {
+        author: engineReplay.author,
+        steps: engineReplay.steps,
+        text_digest: engineReplay.textDigest,
+        base_sha256: createHash("sha256").update(current.bytes).digest("hex"),
+        result_sha256: createHash("sha256").update(editedBytes).digest("hex"),
+      }
+    : null;
 
   if (changes.length === 0) {
     return {
@@ -1331,6 +1345,7 @@ export async function runEditDocument(params: {
     download_url: permalink,
     annotations,
     errors,
+    replay,
   };
 }
 
