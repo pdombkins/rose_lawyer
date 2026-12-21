@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 const API_BASE =
   (import.meta.env.VITE_ROSE_API_BASE as string | undefined) ??
-  "https://rose-lawyer-production.up.railway.app";
+  "https://api.rose.lawyer";
 
 async function authHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
