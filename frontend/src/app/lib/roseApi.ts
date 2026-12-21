@@ -2464,11 +2464,22 @@ export async function setAssertionVerdict(
 // Regulatory monitoring (C018)
 // ---------------------------------------------------------------------------
 
+export type RegSourceStatus = {
+    checked_at: string;
+    ok: boolean;
+    item_count: number;
+    error: string | null;
+    last_ok_at: string | null;
+    newest_item_at: string | null;
+};
+
 export type RegSource = {
     id: string;
     label: string;
     jurisdiction: string;
     url: string;
+    /** How the scanner's last read of this source went; null = never read. */
+    status: RegSourceStatus | null;
 };
 
 export type RegWatch = {

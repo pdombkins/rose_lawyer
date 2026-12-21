@@ -11,69 +11,37 @@ import { completeText } from "../llm";
 import { getUserModelSettings } from "../userSettings";
 import { notify } from "../notifications";
 import { devLog } from "../chat/types";
-import { REG_SOURCES, getRegSource } from "./sources";
+import { REG_SOURCES } from "./sources";
+import { fetchSource, type FeedItem, type SourceResult } from "./readers";
 
 type Db = ReturnType<typeof createServerSupabase>;
 
-type FeedItem = { title: string; url: string; summary: string; published: string | null };
-
 let scanning = false;
 
-/** Minimal RSS/Atom parsing — titles, links, dates. No external deps. */
-function parseFeed(xml: string): FeedItem[] {
-  const items: FeedItem[] = [];
-  const blocks =
-    xml.match(/<item[\s>][\s\S]*?<\/item>/gi) ??
-    xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) ??
-    [];
-  for (const block of blocks.slice(0, 40)) {
-    const pick = (tag: string) => {
-      const m = block.match(
-        new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i"),
-      );
-      return m
-        ? m[1]
-            .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-            .replace(/<[^>]+>/g, "")
-            .replace(/&amp;/g, "&")
-            .replace(/&lt;/g, "<")
-            .replace(/&gt;/g, ">")
-            .replace(/&#39;|&apos;/g, "'")
-            .replace(/&quot;/g, '"')
-            .trim()
-        : "";
-    };
-    const title = pick("title");
-    let url = pick("link");
-    if (!url) {
-      const href = block.match(/<link[^>]*href="([^"]+)"/i);
-      url = href ? href[1] : "";
-    }
-    const summary = pick("description") || pick("summary") || "";
-    const published = pick("pubDate") || pick("updated") || pick("published") || null;
-    if (title && url) {
-      items.push({ title, url, summary: summary.slice(0, 600), published });
-    }
-  }
-  return items;
-}
-
-async function fetchFeed(url: string): Promise<FeedItem[]> {
-  try {
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent":
-          "Rose-Australia-regwatch/1.0 (research & educational; RSS reader)",
-        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml",
-      },
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!res.ok) return [];
-    return parseFeed(await res.text());
-  } catch (err) {
-    devLog(`[regwatch] feed fetch failed ${url}:`, err);
-    return [];
-  }
+/**
+ * Record one source's outcome (21 Dec 2026) — the Regulatory page shows this,
+ * so a source that stops working is visible instead of looking like a quiet
+ * week.
+ */
+async function recordStatus(db: Db, sourceId: string, result: SourceResult) {
+  const now = new Date().toISOString();
+  const row: Record<string, unknown> = {
+    source_id: sourceId,
+    checked_at: now,
+    ok: result.error === null,
+    item_count: result.items.length,
+    error: result.error,
+    newest_item_at:
+      result.items
+        .map((i) => i.published)
+        .filter((d): d is string => !!d)
+        .sort()
+        .pop() ?? null,
+  };
+  if (result.error === null) row.last_ok_at = now;
+  const { error } = await db.from("regwatch_source_status").upsert(row, { onConflict: "source_id" });
+  if (error) console.error("[regwatch] status write failed", sourceId, error.message);
+  if (result.error) console.warn(`[regwatch] ${sourceId}: ${result.error}`);
 }
 
 async function filterRelevant(
@@ -126,27 +94,22 @@ export async function runRegwatchScan(): Promise<{ newEvents: number }> {
   scanning = true;
   try {
     const db = createServerSupabase();
+    // Every source is read on every scan, watched or not, so its status on
+    // the Regulatory page is always current.
+    const feedItems = new Map<string, FeedItem[]>();
+    const results = await Promise.all(
+      REG_SOURCES.map(async (src) => [src.id, await fetchSource(src)] as const),
+    );
+    for (const [id, result] of results) {
+      feedItems.set(id, result.items);
+      await recordStatus(db, id, result);
+    }
+
     const { data: watches } = await db
       .from("regulatory_watches")
       .select("id, owner_id, name, topics, jurisdictions, sources")
       .eq("active", true);
     if (!watches?.length) return { newEvents: 0 };
-
-    // Fetch each unique feed once.
-    const sourceIds = [
-      ...new Set(
-        watches.flatMap((w) =>
-          Array.isArray(w.sources) && w.sources.length > 0
-            ? (w.sources as string[])
-            : REG_SOURCES.map((s) => s.id),
-        ),
-      ),
-    ];
-    const feedItems = new Map<string, FeedItem[]>();
-    for (const id of sourceIds) {
-      const src = getRegSource(id);
-      if (src) feedItems.set(id, await fetchFeed(src.url));
-    }
 
     let total = 0;
     for (const watch of watches) {

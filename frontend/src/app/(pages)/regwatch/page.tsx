@@ -97,6 +97,9 @@ export default function RegwatchPage() {
         try {
             await triggerRegScan();
             await refresh();
+            void listRegSources()
+                .then(({ sources }) => setSources(sources))
+                .catch(() => {});
             if (selected) refreshEvents();
         } finally {
             setScanning(false);
@@ -143,11 +146,11 @@ export default function RegwatchPage() {
                         )}
                     </button>
                 </div>
-                <p className="mb-3 text-xs text-gray-500">
-                    Monitors official government and regulator feeds
-                    (legislation.gov.au, ASIC, ACCC, OAIC, APRA, FWO,
-                    legislation.govt.nz) for topics you watch.
+                <p className="mb-2 text-xs text-gray-500">
+                    Monitors official government and regulator sources for
+                    topics you watch, every six hours.
                 </p>
+                <SourceStatusList sources={sources} />
                 <button
                     onClick={() => setShowNew(true)}
                     className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white"
@@ -352,5 +355,61 @@ export default function RegwatchPage() {
                 </div>
             )}
         </div>
+    );
+}
+
+/**
+ * Each source's last read (21 Dec 2026): a source that stops working shows
+ * here instead of looking like a quiet week.
+ */
+function SourceStatusList({ sources }: { sources: RegSource[] }) {
+    // Captured once per mount: render stays pure, and "x min ago" only needs
+    // to be roughly right.
+    const [now] = useState(() => Date.now());
+    if (sources.length === 0) return null;
+    const ago = (iso: string) => {
+        const mins = Math.round((now - new Date(iso).getTime()) / 60000);
+        if (mins < 60) return `${Math.max(mins, 1)} min ago`;
+        const hrs = Math.round(mins / 60);
+        return hrs < 48 ? `${hrs} h ago` : `${Math.round(hrs / 24)} days ago`;
+    };
+    return (
+        <ul className="mb-3 space-y-1 rounded-lg border border-gray-200 bg-white p-2">
+            {sources.map((s) => {
+                const st = s.status;
+                const tone = !st
+                    ? "bg-gray-300"
+                    : !st.ok
+                      ? "bg-red-500"
+                      : st.item_count === 0
+                        ? "bg-amber-400"
+                        : "bg-emerald-500";
+                const detail = !st
+                    ? "Not checked yet"
+                    : !st.ok
+                      ? `Failing — ${st.error ?? "unknown error"}`
+                      : st.item_count === 0
+                        ? `Source is empty · checked ${ago(st.checked_at)}`
+                        : `${st.item_count} items · checked ${ago(st.checked_at)}`;
+                return (
+                    <li key={s.id} className="flex items-start gap-2 text-xs" title={detail}>
+                        <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${tone}`} />
+                        <div className="min-w-0">
+                            <a
+                                href={s.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block truncate text-gray-700 hover:underline"
+                            >
+                                {s.label}
+                            </a>
+                            <p className={`truncate ${st && !st.ok ? "text-red-600" : "text-gray-400"}`}>
+                                {detail}
+                            </p>
+                        </div>
+                    </li>
+                );
+            })}
+        </ul>
     );
 }

@@ -566,38 +566,42 @@ export const LEGAL_RESOURCES: LegalResource[] = [
         note: "Reading down of restraints — relevant to the founder non-compete in the term sheet.",
     },
 
-    // ── Regulatory monitoring feeds (Regwatch, C018) ──────────────────────
+    // ── Regulatory monitoring sources (Regwatch, C018) ────────────────────
+    // 21 Dec 2026: most regulators dropped their RSS feeds; Rose now reads
+    // each one's public media-release page, data list or API — see
+    // lib/regwatch/sources.ts. These links are the pages a person opens.
     {
         id: "reg_frl",
         category: "regulatory_feed",
         jurisdiction: "Cth",
-        title: "Federal Register of Legislation — latest Acts (RSS)",
-        url: "https://www.legislation.gov.au/WhatsNew/rss",
+        title: "Federal Register of Legislation — new Acts",
+        url: "https://www.legislation.gov.au/search/registrationdate(today-7,today)/collection(act)/sort(registeredat%20desc)",
         access: "ai_auto_fetched",
-        note: "Polled automatically by Rose's Regwatch scanner (6-hourly).",
+        note: "Read automatically by Rose's Regwatch scanner (6-hourly) via the Register's public API.",
     },
     {
         id: "reg_asic",
         category: "regulatory_feed",
         jurisdiction: "Cth",
-        title: "ASIC media releases (RSS)",
-        url: "https://asic.gov.au/rss/asic-media-releases.xml",
+        title: "ASIC media releases",
+        url: "https://www.asic.gov.au/newsroom/media-releases",
         access: "ai_auto_fetched",
     },
     {
         id: "reg_accc",
         category: "regulatory_feed",
         jurisdiction: "Cth",
-        title: "ACCC media releases (RSS)",
-        url: "https://www.accc.gov.au/rss/media_releases.xml",
+        title: "ACCC media releases",
+        url: "https://www.accc.gov.au/news-centre",
         access: "ai_auto_fetched",
+        note: "Read from the ACCC's RSS feed, which is currently empty.",
     },
     {
         id: "reg_oaic",
         category: "regulatory_feed",
         jurisdiction: "Cth",
-        title: "OAIC news (RSS)",
-        url: "https://www.oaic.gov.au/rss/news",
+        title: "OAIC media centre",
+        url: "https://www.oaic.gov.au/news/media-centre",
         access: "ai_auto_fetched",
     },
     {
@@ -612,16 +616,8 @@ export const LEGAL_RESOURCES: LegalResource[] = [
         id: "reg_fwo",
         category: "regulatory_feed",
         jurisdiction: "Cth",
-        title: "Fair Work Ombudsman media releases (RSS)",
-        url: "https://www.fairwork.gov.au/rss/media-releases",
-        access: "ai_auto_fetched",
-    },
-    {
-        id: "reg_nz",
-        category: "regulatory_feed",
-        jurisdiction: "NZ",
-        title: "New Zealand Legislation — latest (RSS)",
-        url: "https://www.legislation.govt.nz/subscribe/rss.aspx",
+        title: "Fair Work Ombudsman media releases",
+        url: "https://www.fairwork.gov.au/newsroom/media-releases",
         access: "ai_auto_fetched",
     },
 ];

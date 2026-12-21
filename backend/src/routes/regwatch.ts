@@ -1,6 +1,6 @@
 /**
  * C018 — Regulatory monitoring API.
- *   GET    /regwatch/sources        — curated official feed list
+ *   GET    /regwatch/sources        — curated official sources + last-read status
  *   GET    /regwatch                — caller's watches (+ unseen counts)
  *   POST   /regwatch                — create watch
  *   PATCH  /regwatch/:id            — update watch (topics/sources/active)
@@ -23,8 +23,34 @@ function strArray(v: unknown): string[] {
     : [];
 }
 
-regwatchRouter.get("/sources", requireAuth, (_req, res) => {
-  res.json({ sources: REG_SOURCES });
+// Each source with how its last read went (regwatch_source_status).
+regwatchRouter.get("/sources", requireAuth, async (_req, res) => {
+  const db = createServerSupabase();
+  const { data } = await db
+    .from("regwatch_source_status")
+    .select("source_id, checked_at, ok, item_count, error, last_ok_at, newest_item_at");
+  const byId = new Map((data ?? []).map((r) => [r.source_id as string, r]));
+  res.json({
+    sources: REG_SOURCES.map((s) => {
+      const st = byId.get(s.id);
+      return {
+        id: s.id,
+        label: s.label,
+        jurisdiction: s.jurisdiction,
+        url: s.url,
+        status: st
+          ? {
+              checked_at: st.checked_at,
+              ok: st.ok,
+              item_count: st.item_count,
+              error: st.error,
+              last_ok_at: st.last_ok_at,
+              newest_item_at: st.newest_item_at,
+            }
+          : null,
+      };
+    }),
+  });
 });
 
 regwatchRouter.get("/", requireAuth, async (_req, res) => {
