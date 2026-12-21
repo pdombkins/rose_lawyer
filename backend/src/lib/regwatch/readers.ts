@@ -10,7 +10,11 @@ export type FeedItem = { title: string; url: string; summary: string; published:
 
 export type SourceResult = { items: FeedItem[]; error: string | null };
 
-const USER_AGENT = "Mozilla/5.0 (compatible; RoseRegwatch/1.0; +https://rose.lawyer; research & education)";
+// The label the scanner used while the ACCC feed was being read successfully
+// (until Dec 2026). 21 Dec 2026: a "Mozilla/5.0 (compatible; …)" label drew
+// 403s from OAIC and the ACCC, so this is restored. If a regulator still
+// refuses, Rose respects that — it does not disguise itself as a browser.
+const USER_AGENT = "Rose-Australia-regwatch/1.0 (research & educational; RSS reader)";
 const MAX_ITEMS = 40;
 
 export function decodeEntities(s: string): string {
