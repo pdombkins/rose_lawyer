@@ -1,5 +1,6 @@
 "use client";
 
+import { useNewDocEdits } from "@/app/hooks/useNewDocEdits";
 import { useSharedPanel } from "./sharedPanel";
 import { QuoteSelectionMenu } from "@/app/components/assistant/QuoteSelectionMenu";
 import { useCallback, useState, useRef, useEffect } from "react";
@@ -345,6 +346,16 @@ export function ChatView({
         },
         [upsertTab],
     );
+
+    // F5 stage 2 — a new assistant edit to an open document: move its tab
+    // to the new version (applied in place by the Word engine viewer).
+    useNewDocEdits(messages as { events?: unknown[] | null }[], ({ documentId, versionId }) => {
+        setTabs((prev) =>
+            prev.map((t) =>
+                t.kind !== "case" && t.documentId === documentId ? { ...t, versionId } : t,
+            ),
+        );
+    });
 
     // F3 — as host, take the guest chat's opens into this panel.
     useEffect(() => {

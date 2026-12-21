@@ -1,5 +1,6 @@
 "use client";
 
+import { useNewDocEdits } from "@/app/hooks/useNewDocEdits";
 import { QuoteSelectionMenu } from "@/app/components/assistant/QuoteSelectionMenu";
 import {
     use,
@@ -564,6 +565,14 @@ export default function ProjectAssistantChatPage({ params }: Props) {
         // it reloading like before.
         void _args;
     };
+
+    // F5 stage 2 — a new assistant edit to an open document: move its tab
+    // to the new version (applied in place by the Word engine viewer).
+    useNewDocEdits(messages, ({ documentId, versionId }) => {
+        setTabs((prev) =>
+            prev.map((t) => (t.documentId === documentId ? { ...t, versionId } : t)),
+        );
+    });
 
     const patchTab = (documentId: string, patch: Partial<DocTab>) => {
         setTabs((prev) =>
