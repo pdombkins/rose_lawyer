@@ -1,3 +1,4 @@
+import { sseKeepalive } from "./lib/sseKeepalive";
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -195,6 +196,8 @@ const jsonParsers: Record<string, express.RequestHandler> = {
 };
 app.use((req, res, next) => jsonParsers[jsonLimitFor(req)](req, res, next));
 
+// Keep-alive for SSE streams behind Cloudflare (api.rose.lawyer).
+app.use(sseKeepalive);
 app.use("/chat", chatRouter);
 app.use("/projects", projectsRouter);
 app.use("/projects/:projectId/chat", projectChatRouter);
