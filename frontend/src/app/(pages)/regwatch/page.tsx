@@ -387,7 +387,9 @@ function SourceStatusList({ sources }: { sources: RegSource[] }) {
                 const detail = !st
                     ? "Not checked yet"
                     : !st.ok
-                      ? `Failing — ${st.error ?? "unknown error"}`
+                      ? st.error?.startsWith("Declines automated access")
+                          ? st.error
+                          : `Failing — ${st.error ?? "unknown error"}`
                       : st.item_count === 0
                         ? `Source is empty · checked ${ago(st.checked_at)}`
                         : `${st.item_count} items · checked ${ago(st.checked_at)}`;

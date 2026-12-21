@@ -170,6 +170,15 @@ export async function fetchSource(src: RegSource): Promise<SourceResult> {
       },
       signal: AbortSignal.timeout(20_000),
     });
+    // A 401/403 is the regulator declining automated access. Rose respects
+    // that (no browser disguise); the Regulatory page links the source so a
+    // person can open it themselves, like the AustLII user-only path.
+    if (res.status === 401 || res.status === 403) {
+      return {
+        items: [],
+        error: `Declines automated access (HTTP ${res.status}) — open the page to check it yourself`,
+      };
+    }
     if (!res.ok) return { items: [], error: `HTTP ${res.status}` };
     const body = await res.text();
     const items =
