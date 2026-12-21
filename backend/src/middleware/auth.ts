@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { syncProfileEmail } from "../lib/userLookup";
 
@@ -27,64 +28,92 @@ function isLoginMfaBootstrapRoute(req: Request) {
   );
 }
 
-async function enforceLoginMfaIfEnabled(
-  req: Request,
-  res: Response,
+/**
+ * Speed (21 Dec 2026). Every signed-in request used to make three or four
+ * sequential Supabase round trips before its route ran: verify the token
+ * (Auth API), read the profile to sync the email, read it again for the
+ * MFA-on-login preference, and sometimes the assurance level. Now:
+ *  - a verified token is remembered for up to TOKEN_TTL_MS (never past its
+ *    own expiry), keyed by its SHA-256 — so signing out elsewhere takes at
+ *    most that long to bite;
+ *  - one profile read serves both the email sync and the MFA preference,
+ *    and is remembered for PROFILE_TTL_MS; changing the MFA preference
+ *    calls invalidateAuthProfile() so it applies at once;
+ *  - an MFA assurance pass is remembered with the token, never a failure.
+ */
+const TOKEN_TTL_MS = 60_000;
+const PROFILE_TTL_MS = 30_000;
+const CACHE_MAX = 5_000;
+
+type TokenEntry = { userId: string; email: string; until: number; aalOk?: boolean };
+type ProfileEntry = { email: string | null; mfaOnLogin: boolean; until: number };
+const tokenCache = new Map<string, TokenEntry>();
+const profileCache = new Map<string, ProfileEntry>();
+
+let sharedAdmin: SupabaseClient<any, "public", any> | null = null;
+function authAdmin() {
+  if (!sharedAdmin) {
+    sharedAdmin = createClient(
+      process.env.SUPABASE_URL ?? "",
+      process.env.SUPABASE_SECRET_KEY ?? "",
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+  }
+  return sharedAdmin;
+}
+
+function remember<K, V>(map: Map<K, V>, key: K, value: V) {
+  if (map.size >= CACHE_MAX) {
+    const first = map.keys().next();
+    if (!first.done) map.delete(first.value);
+  }
+  map.set(key, value);
+}
+
+function tokenKey(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+function jwtExpiryMs(token: string): number | null {
+  try {
+    const payload = JSON.parse(
+      Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"),
+    ) as { exp?: number };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Call after changing a user's profile fields that auth reads (MFA-on-login). */
+export function invalidateAuthProfile(userId: string) {
+  profileCache.delete(userId);
+}
+
+async function loadAuthProfile(
   admin: SupabaseClient<any, "public", any>,
-  token: string,
-) {
-  if (isLoginMfaBootstrapRoute(req)) return true;
-
-  const { data, error } = await admin
+  userId: string,
+): Promise<{ entry: ProfileEntry | null; missing: boolean; error?: { message: string; code?: string } }> {
+  const cached = profileCache.get(userId);
+  if (cached && cached.until > Date.now()) return { entry: cached, missing: false };
+  let res = await admin
     .from("user_profiles")
-    .select("mfa_on_login")
-    .eq("user_id", res.locals.userId)
+    .select("email, mfa_on_login")
+    .eq("user_id", userId)
     .maybeSingle();
-
-  if (error) {
-    devLog("[auth/mfa] login preference lookup failed", {
-      method: req.method,
-      path: req.originalUrl,
-      userId: res.locals.userId,
-      error: error.message,
-      code: error.code,
-    });
-    if (error.code === "42703") return true;
-    res.status(500).json({ detail: error.message });
-    return false;
+  if (res.error?.code === "42703") {
+    res = await admin.from("user_profiles").select("email").eq("user_id", userId).maybeSingle();
   }
-
-  const profile = data as { mfa_on_login?: boolean } | null;
-  if (profile?.mfa_on_login !== true) return true;
-
-  const { data: assurance, error: assuranceError } =
-    await admin.auth.mfa.getAuthenticatorAssuranceLevel(token);
-
-  if (assuranceError) {
-    devLog("[auth/mfa] login assurance lookup failed", {
-      method: req.method,
-      path: req.originalUrl,
-      userId: res.locals.userId,
-      error: assuranceError.message,
-    });
-    res.status(401).json({ detail: assuranceError.message });
-    return false;
-  }
-
-  if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
-    devLog("[auth/mfa] login verification required", {
-      method: req.method,
-      path: req.originalUrl,
-      userId: res.locals.userId,
-    });
-    res.status(403).json({
-      code: "mfa_verification_required",
-      detail: "MFA verification required",
-    });
-    return false;
-  }
-
-  return true;
+  if (res.error) return { entry: null, missing: false, error: res.error };
+  if (!res.data) return { entry: null, missing: true };
+  const row = res.data as { email?: string | null; mfa_on_login?: boolean | null };
+  const entry: ProfileEntry = {
+    email: row.email ?? null,
+    mfaOnLogin: row.mfa_on_login === true,
+    until: Date.now() + PROFILE_TTL_MS,
+  };
+  remember(profileCache, userId, entry);
+  return { entry, missing: false };
 }
 
 export async function requireAuth(
@@ -99,42 +128,78 @@ export async function requireAuth(
   }
   const token = auth.slice(7).trim();
 
-  const supabaseUrl = process.env.SUPABASE_URL ?? "";
-  const serviceKey = process.env.SUPABASE_SECRET_KEY ?? "";
-
-  if (!supabaseUrl || !serviceKey) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
     res.status(500).json({ detail: "Server auth is not configured" });
     return;
   }
+  const admin = authAdmin();
+  const t0 = Date.now();
 
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false },
-  });
-  const { data } = await admin.auth.getUser(token);
-  if (!data.user) {
-    res.status(401).json({ detail: "Invalid or expired token" });
-    return;
+  const key = tokenKey(token);
+  let cached = tokenCache.get(key);
+  if (!cached || cached.until <= Date.now()) {
+    const { data } = await admin.auth.getUser(token);
+    if (!data.user) {
+      tokenCache.delete(key);
+      res.status(401).json({ detail: "Invalid or expired token" });
+      return;
+    }
+    const exp = jwtExpiryMs(token);
+    cached = {
+      userId: data.user.id,
+      email: data.user.email?.toLowerCase() ?? "",
+      until: Math.min(Date.now() + TOKEN_TTL_MS, exp ?? Date.now() + TOKEN_TTL_MS),
+    };
+    remember(tokenCache, key, cached);
   }
 
-  res.locals.userId = data.user.id;
-  res.locals.userEmail = data.user.email?.toLowerCase() ?? "";
+  res.locals.userId = cached.userId;
+  res.locals.userEmail = cached.email;
   res.locals.token = token;
-  const syncError = await syncProfileEmail(
-    admin,
-    data.user.id,
-    data.user.email,
-  );
-  if (syncError) {
-    devLog("[auth/profile-email] sync failed", {
+
+  // One profile read for both the email sync and the MFA preference.
+  const profile = await loadAuthProfile(admin, cached.userId);
+  if (profile.error) {
+    devLog("[auth/profile] lookup failed", {
       method: req.method,
       path: req.originalUrl,
-      userId: data.user.id,
-      error: syncError.message,
+      userId: cached.userId,
+      error: profile.error.message,
     });
-  }
-  if (!(await enforceLoginMfaIfEnabled(req, res, admin, token))) {
+    res.status(500).json({ detail: profile.error.message });
     return;
   }
+  const storedEmail = (profile.entry?.email ?? "").trim().toLowerCase();
+  if (profile.missing || (cached.email && storedEmail !== cached.email)) {
+    const syncError = await syncProfileEmail(admin, cached.userId, cached.email);
+    invalidateAuthProfile(cached.userId);
+    if (syncError) {
+      devLog("[auth/profile-email] sync failed", {
+        method: req.method,
+        path: req.originalUrl,
+        userId: cached.userId,
+        error: syncError.message,
+      });
+    }
+  }
+
+  if (profile.entry?.mfaOnLogin && !isLoginMfaBootstrapRoute(req) && !cached.aalOk) {
+    const { data: assurance, error: assuranceError } =
+      await admin.auth.mfa.getAuthenticatorAssuranceLevel(token);
+    if (assuranceError) {
+      res.status(401).json({ detail: assuranceError.message });
+      return;
+    }
+    if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+      res.status(403).json({
+        code: "mfa_verification_required",
+        detail: "MFA verification required",
+      });
+      return;
+    }
+    cached.aalOk = true;
+  }
+  res.locals.authMs = Date.now() - t0;
   next();
 }
 

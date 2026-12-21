@@ -64,15 +64,20 @@ export async function reverseEdit(
     author: string,
 ): Promise<{ bytes: Buffer; changes: DocxAppliedChange[] } | null> {
     if (!wIds.length) return null;
-    const accepted = await resolveDocxRevisions(bytes, wIds, "accept");
+    const isReplace = !edit.op || edit.op === "replace";
+    // Both views of the document come from the same bytes, so they are
+    // worked out together.
+    const [accepted, rejected] = await Promise.all([
+        resolveDocxRevisions(bytes, wIds, "accept"),
+        isReplace ? resolveDocxRevisions(bytes, wIds, "reject") : Promise.resolve(null),
+    ]);
     if (!accepted.found) return null;
     let counter: DocxEdit | null = null;
     if (edit.op === "insert_paragraph") {
         const anchor = (edit.inserted_text ?? "").split("\n")[0].trim().slice(0, 120);
         counter = anchor ? { type: "delete_paragraph", anchor, reason: "Reviewer rejected this paragraph" } : null;
-    } else if (!edit.op || edit.op === "replace") {
-        const rejected = await resolveDocxRevisions(bytes, wIds, "reject");
-        counter = rejected.found ? await replaceCounter(accepted.bytes, rejected.bytes) : null;
+    } else if (isReplace) {
+        counter = rejected?.found ? await replaceCounter(accepted.bytes, rejected.bytes) : null;
     }
     if (!counter) return null;
     const result = await applyDocxEdits(accepted.bytes, [counter], { author });

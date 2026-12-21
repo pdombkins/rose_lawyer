@@ -51,15 +51,19 @@ export async function loadActiveVersion(
     db: Supa,
     versionId?: string | null,
 ): Promise<ActiveVersion | null> {
-    const { data: doc } = await db
-        .from("documents")
-        .select("current_version_id")
-        .eq("id", documentId)
-        .single();
+    // A caller that already knows the version id skips the documents read.
+    const explicit = typeof versionId === "string" && versionId ? versionId : null;
+    const doc = explicit
+        ? null
+        : (
+              await db
+                  .from("documents")
+                  .select("current_version_id")
+                  .eq("id", documentId)
+                  .single()
+          ).data;
     const targetVersionId =
-        (typeof versionId === "string" && versionId) ||
-        (doc?.current_version_id as string | undefined) ||
-        null;
+        explicit || (doc?.current_version_id as string | undefined) || null;
     if (!targetVersionId) return null;
 
     const { data: v } = await db

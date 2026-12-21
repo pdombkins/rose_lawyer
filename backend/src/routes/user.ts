@@ -14,7 +14,7 @@ import {
 import { recordAudit } from "../lib/audit";
 import crypto from "crypto";
 import { Router } from "express";
-import { requireAuth, requireMfaIfEnrolled } from "../middleware/auth";
+import { invalidateAuthProfile, requireAuth, requireMfaIfEnrolled } from "../middleware/auth";
 import { createServerSupabase } from "../lib/supabase";
 import {
     DEFAULT_TABULAR_MODEL,
@@ -761,6 +761,7 @@ userRouter.patch(
             .eq("user_id", userId);
         if (updateError)
             return void res.status(500).json({ detail: updateError.message });
+        invalidateAuthProfile(userId);
 
         const apiKeyStatus = await getUserApiKeyStatus(userId, db);
         const { data, error } = await loadProfile(db, userId, { apiKeyStatus });

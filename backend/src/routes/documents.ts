@@ -1130,6 +1130,20 @@ async function handleEditResolution(
   const userEmail = res.locals.userEmail as string | undefined;
   const { documentId, editId } = req.params;
   const db = createServerSupabase();
+  // Server-Timing per stage (auth, reads, download, engine, upload, writes)
+  // so the accept/reject delay can be measured from the browser.
+  const marks: string[] = [];
+  let lastMark = Date.now();
+  const mark = (name: string) => {
+    const now = Date.now();
+    marks.push(`${name};dur=${now - lastMark}`);
+    lastMark = now;
+  };
+  marks.push(`auth;dur=${Number(res.locals.authMs ?? 0)}`);
+  const sendTiming = () => {
+    res.setHeader("Server-Timing", marks.join(", "));
+    res.setHeader("Timing-Allow-Origin", "*");
+  };
 
   devLog(`[edit-resolution] incoming ${mode}`, {
     userId,
@@ -1137,83 +1151,79 @@ async function handleEditResolution(
     editId,
   });
 
-  const { data: edit, error: editErr } = await db
-    .from("document_edits")
-    .select("id, document_id, change_id, del_w_id, ins_w_id, w_ids, status, op, deleted_text, inserted_text, context_before, context_after, reverses_edit_id")
-    .eq("id", editId)
-    .eq("document_id", documentId)
-    .single();
-  devLog(`[edit-resolution] fetched edit row`, { edit, editErr });
+  // Speed (21 Dec 2026): independent reads run together, not one after another.
+  const [editRes, docRes] = await Promise.all([
+    db
+      .from("document_edits")
+      .select("id, document_id, change_id, del_w_id, ins_w_id, w_ids, status, op, deleted_text, inserted_text, context_before, context_after, reverses_edit_id")
+      .eq("id", editId)
+      .eq("document_id", documentId)
+      .single(),
+    db
+      .from("documents")
+      .select("id, current_version_id, user_id, project_id")
+      .eq("id", documentId)
+      .single(),
+  ]);
+  const edit = editRes.data;
+  const doc = docRes.data;
+  devLog(`[edit-resolution] fetched edit + doc`, { edit, editErr: editRes.error, docErr: docRes.error });
   if (!edit) {
-    devLog(`[edit-resolution] edit not found, returning 404`);
     return void res.status(404).json({ detail: "Edit not found" });
   }
+  if (!doc)
+    return void res.status(404).json({ detail: "Document not found" });
+
+  const wantsAuthor =
+    mode === "reject" &&
+    edit.status === "pending" &&
+    Array.isArray((edit as { w_ids?: unknown }).w_ids) &&
+    ((edit as { w_ids: unknown[] }).w_ids.length ?? 0) > 0 &&
+    (edit as { op?: string | null }).op !== "reversal";
+  const [access, active, meRes] = await Promise.all([
+    ensureDocAccess(doc, userId, userEmail, db),
+    loadActiveVersion(documentId, db, doc.current_version_id ?? null),
+    wantsAuthor
+      ? db
+          .from("user_profiles")
+          .select("display_name, email")
+          .eq("user_id", userId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  mark("reads");
+  if (!access.ok)
+    return void res.status(404).json({ detail: "Document not found" });
+
   // Idempotent: if the edit is already resolved, return the current doc
   // state so stale UI (e.g. an old chat reloaded in a new session) can
   // reconcile without throwing.
   if (edit.status !== "pending") {
-    devLog(`[edit-resolution] edit already resolved`, {
-      editId,
-      status: edit.status,
-    });
-    const { data: doc } = await db
-      .from("documents")
-      .select("current_version_id, user_id, project_id")
-      .eq("id", documentId)
-      .single();
-    if (!doc) {
-      devLog(`[edit-resolution] doc not found for resolved edit`);
-      return void res.status(404).json({ detail: "Document not found" });
-    }
-    const accessResolved = await ensureDocAccess(doc, userId, userEmail, db);
-    if (!accessResolved.ok) {
-      devLog(`[edit-resolution] doc access denied for resolved edit`);
-      return void res.status(404).json({ detail: "Document not found" });
-    }
-    const activeForResolved = await loadActiveVersion(documentId, db);
-    const payload = {
+    return void res.status(200).json({
       ok: true,
       already_resolved: true,
       status: edit.status,
       version_id: doc.current_version_id ?? null,
-      download_url: activeForResolved
+      download_url: active
         ? buildDownloadUrl(
-            activeForResolved.storage_path,
+            active.storage_path,
             downloadFilenameForVersion(
-              activeForResolved.filename,
-              activeForResolved.version_number,
-              activeForResolved.source === "assistant_edit",
+              active.filename,
+              active.version_number,
+              active.source === "assistant_edit",
             ),
           )
         : null,
       remaining_pending: 0,
-    };
-    devLog(`[edit-resolution] returning already-resolved payload`, payload);
-    return void res.status(200).json(payload);
+    });
   }
 
-  const { data: doc, error: docErr } = await db
-    .from("documents")
-    .select("id, current_version_id, user_id, project_id")
-    .eq("id", documentId)
-    .single();
-  devLog(`[edit-resolution] fetched doc`, { doc, docErr });
-  if (!doc)
-    return void res.status(404).json({ detail: "Document not found" });
-  const access = await ensureDocAccess(doc, userId, userEmail, db);
-  if (!access.ok)
-    return void res.status(404).json({ detail: "Document not found" });
-
-  const active = await loadActiveVersion(documentId, db);
   const latestPath = active?.storage_path ?? null;
-  devLog(`[edit-resolution] resolved latestPath`, {
-    latestPath,
-    current_version_id: doc.current_version_id,
-  });
   if (!latestPath)
     return void res.status(404).json({ detail: "No file to edit" });
 
   const raw = await downloadFile(latestPath);
+  mark("download");
   devLog(`[edit-resolution] downloaded bytes`, {
     byteLength: raw?.byteLength ?? 0,
   });
@@ -1245,11 +1255,7 @@ async function handleEditResolution(
   };
   let reversal: Awaited<ReturnType<typeof reverseEdit>> = null;
   if (mode === "reject" && engineIds.length && row.op !== "reversal") {
-    const { data: me } = await db
-      .from("user_profiles")
-      .select("display_name, email")
-      .eq("user_id", userId)
-      .maybeSingle();
+    const me = meRes.data;
     const author =
       (me as { display_name?: string | null } | null)?.display_name?.trim() ||
       userEmail ||
@@ -1264,6 +1270,7 @@ async function handleEditResolution(
     : engineIds.length
       ? await resolveDocxRevisions(Buffer.from(raw), wIds, mode)
       : await resolveTrackedChange(Buffer.from(raw), wIds, mode);
+  mark("engine");
   devLog(`[edit-resolution] resolveTrackedChange result`, {
     mode,
     change_id: edit.change_id,
@@ -1318,52 +1325,54 @@ async function handleEditResolution(
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   );
 
-  const { error: statusErr } = await db
-    .from("document_edits")
-    .update({
-      status: mode === "accept" ? "accepted" : "rejected",
-      resolved_at: new Date().toISOString(),
-    })
-    .eq("id", editId);
+  // The decision, the reviewer's reversal (its own pending change), and —
+  // when a reversal is rejected — settling the assistant's change as
+  // accepted are independent writes, so they run together.
+  mark("upload");
+  const resolvedAt = new Date().toISOString();
+  const [statusRes, insertedRes] = await Promise.all([
+    db
+      .from("document_edits")
+      .update({
+        status: mode === "accept" ? "accepted" : "rejected",
+        resolved_at: resolvedAt,
+      })
+      .eq("id", editId),
+    reversal && active?.id
+      ? db
+          .from("document_edits")
+          .insert(
+            reversal.changes.map((c) => ({
+              document_id: documentId,
+              version_id: active.id,
+              change_id: c.id,
+              del_w_id: c.delId ?? null,
+              ins_w_id: c.insId ?? null,
+              w_ids: c.wIds?.length ? c.wIds : null,
+              op: "reversal",
+              deleted_text: c.deletedText,
+              inserted_text: c.insertedText,
+              context_before: c.contextBefore ?? "",
+              context_after: c.contextAfter ?? "",
+              status: "pending",
+              reverses_edit_id: editId,
+            })),
+          )
+          .select("id, status, deleted_text, inserted_text, del_w_id, ins_w_id")
+      : Promise.resolve({ data: null }),
+    row.op === "reversal" && row.reverses_edit_id && mode === "reject"
+      ? db
+          .from("document_edits")
+          .update({ status: "accepted", resolved_at: resolvedAt })
+          .eq("id", row.reverses_edit_id)
+      : Promise.resolve(null),
+  ]);
   devLog(`[edit-resolution] updated document_edits status`, {
     editId,
-    newStatus: mode === "accept" ? "accepted" : "rejected",
-    statusErr,
+    statusErr: statusRes.error,
   });
-
-  // The reviewer's reversal, recorded as its own pending change.
-  let reversalRow: Record<string, unknown> | null = null;
-  if (reversal && active?.id) {
-    const { data: inserted } = await db
-      .from("document_edits")
-      .insert(
-        reversal.changes.map((c) => ({
-          document_id: documentId,
-          version_id: active.id,
-          change_id: c.id,
-          del_w_id: c.delId ?? null,
-          ins_w_id: c.insId ?? null,
-          w_ids: c.wIds?.length ? c.wIds : null,
-          op: "reversal",
-          deleted_text: c.deletedText,
-          inserted_text: c.insertedText,
-          context_before: c.contextBefore ?? "",
-          context_after: c.contextAfter ?? "",
-          status: "pending",
-          reverses_edit_id: editId,
-        })),
-      )
-      .select("id, status, deleted_text, inserted_text, del_w_id, ins_w_id");
-    reversalRow = (inserted?.[0] as Record<string, unknown> | undefined) ?? null;
-  }
-  // Deciding a reversal settles the assistant's change: rejecting the
-  // reversal keeps the assistant's wording, so that change stands accepted.
-  if (row.op === "reversal" && row.reverses_edit_id && mode === "reject") {
-    await db
-      .from("document_edits")
-      .update({ status: "accepted", resolved_at: new Date().toISOString() })
-      .eq("id", row.reverses_edit_id);
-  }
+  const reversalRow =
+    ((insertedRes.data as Record<string, unknown>[] | null)?.[0]) ?? null;
 
   const { count: remainingPending } = await db
     .from("document_edits")
@@ -1386,6 +1395,8 @@ async function handleEditResolution(
     remaining_pending: remainingPending ?? 0,
     reversal: reversalRow ? { ...reversalRow, edit_id: reversalRow.id } : null,
   };
+  mark("writes");
+  sendTiming();
   devLog(`[edit-resolution] returning success payload`, payload);
   res.json(payload);
 }
