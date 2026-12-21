@@ -13,7 +13,8 @@
  * props — so nothing a user could open before becomes unopenable.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { docxModules } from "@/app/lib/docxReviewModule";
 import { Loader2 } from "lucide-react";
 import { DocxEditor, useOpenFailure } from "@docx-editor.dev/react";
 import type { Editor } from "@docx-editor.dev/core/contracts/editor";
@@ -34,6 +35,25 @@ type Props = ComponentProps<typeof DocxPreviewView> & {
 const fonts = packagedFonts();
 const BODY_PART = "/word/document.xml";
 const CITATION_HIGHLIGHT = "citation";
+
+/**
+ * Anything the engine throws while rendering falls back to the docx-preview
+ * viewer instead of taking the whole page down (21 Dec: a missing review
+ * module crashed the project page).
+ */
+class EngineBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+    state = { failed: false };
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+    componentDidCatch(error: unknown) {
+        console.warn("[DocxEngineView] engine failed; using fallback viewer", error);
+        this.props.onError();
+    }
+    render() {
+        return this.state.failed ? null : this.props.children;
+    }
+}
 
 function OpenFailureReporter({ onRefused }: { onRefused: () => void }) {
     const { failure } = useOpenFailure();
@@ -237,6 +257,7 @@ export function DocxEngineView(props: Props) {
                 </div>
             )}
             {document && (
+                <EngineBoundary key={mounted?.mountId ?? 0} onError={fallBack}>
                 <DocxEditor
                     key={mounted?.mountId ?? 0}
                     document={document}
@@ -245,6 +266,7 @@ export function DocxEngineView(props: Props) {
                     // Legal review: show insertions AND struck-through deletions
                     // (the default "simple markup" hides deletions).
                     reviewDisplayMode="all-markup"
+                    modules={docxModules}
                     chrome={false}
                     menu={false}
                     rulers={false}
@@ -266,6 +288,7 @@ export function DocxEngineView(props: Props) {
                 >
                     <OpenFailureReporter onRefused={fallBack} />
                 </DocxEditor>
+                </EngineBoundary>
             )}
         </div>
     );
