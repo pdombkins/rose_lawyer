@@ -23,6 +23,18 @@ import { isFramed } from "@/lib/isFramed";
  */
 
 
+/**
+ * The firm's public website (21 Dec 2026). These pages open on their own, in
+ * a browser tab, from Rose's "Kendry & Slate website" menu item — so a direct
+ * visit is NOT bounced into the Rose shell. Everything else (the dashboard,
+ * matters, CRM…) still is.
+ */
+const PUBLIC_SITE = /^\/(about|offices|client-intake|services(\/.*)?)?$/;
+
+export function isPublicSitePath(pathname: string): boolean {
+    return PUBLIC_SITE.test(pathname.replace(/\/+$/, "") || "/");
+}
+
 export default function RouteBridge() {
     const location = useLocation();
 
@@ -32,6 +44,8 @@ export default function RouteBridge() {
         const full = `/firm${location.pathname}${location.search}`;
 
         if (!framed) {
+            // The public website stands on its own.
+            if (isPublicSitePath(location.pathname)) return;
             // Escape hatch for direct hits: land in the Rose shell instead,
             // on the same page they asked for.
             const target = `/workspace${location.pathname}${location.search}`;

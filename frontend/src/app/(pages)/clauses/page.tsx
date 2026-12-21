@@ -7,7 +7,11 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import { BookMarked, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { PageHeader } from "@/app/components/shared/PageHeader";
+import { TableToolbar } from "@/app/components/shared/TableToolbar";
+import { LIBRARY_TABS } from "@/app/components/library/LibraryWorkspace";
 import { useAuth } from "@/app/contexts/AuthContext";
 import {
     createClause,
@@ -17,6 +21,7 @@ import {
     type Clause,
 } from "@/app/lib/roseApi";
 import CsvImportButton from "@/app/components/CsvImportButton";
+import { TabPillButton } from "@/app/components/ui/tab-pill-button";
 
 const AGREEMENT_TYPES = [
     "",
@@ -30,6 +35,7 @@ const AGREEMENT_TYPES = [
 
 export default function ClausesPage() {
     const { user } = useAuth();
+    const router = useRouter();
     const [clauses, setClauses] = useState<Clause[]>([]);
     const [query, setQuery] = useState("");
     const [loading, setLoading] = useState(false);
@@ -81,35 +87,51 @@ export default function ClausesPage() {
     };
 
     return (
-        <div className="mx-auto w-full max-w-4xl px-4 py-8">
-            <div className="mb-5 flex items-center justify-between">
-                <h1 className="flex items-center gap-2 text-2xl font-medium font-serif text-gray-900">
-                    <BookMarked className="h-5 w-5" /> My Clauses
-                </h1>
-                <div className="flex items-center gap-2">
-                    <CsvImportButton
-                        templateHeaders={[
-                            "title",
-                            "body",
-                            "agreement_type",
-                            "guidance",
-                            "tags",
-                        ]}
-                        templateFilename="clauses-template.csv"
-                        onImport={async (csv) => {
-                            const result = await importClausesCsv(csv);
-                            await refresh();
-                            return result;
-                        }}
-                    />
-                    <button
-                        onClick={() => setShowNew(true)}
-                        className="flex items-center gap-1.5 rounded-md bg-gray-900 px-3 py-1.5 text-sm font-medium text-white"
-                    >
-                        <Plus className="h-4 w-4" /> New clause
-                    </button>
-                </div>
-            </div>
+        <div className="flex h-full min-h-0 flex-col overflow-hidden">
+            <PageHeader
+                breadcrumbs={[{ label: "Library" }, { label: "Clauses" }]}
+            />
+            <TableToolbar
+                items={LIBRARY_TABS}
+                active="clauses"
+                onChange={(next) =>
+                    router.push(
+                        next === "files"
+                            ? "/library"
+                            : next === "clauses"
+                              ? "/clauses"
+                              : next === "resources"
+                                ? "/library/resources"
+                                : "/library/templates",
+                    )
+                }
+                actions={
+                    <div className="flex items-center gap-2">
+                        <CsvImportButton
+                            compact
+                            templateHeaders={[
+                                "title",
+                                "body",
+                                "agreement_type",
+                                "guidance",
+                                "tags",
+                            ]}
+                            templateFilename="clauses-template.csv"
+                            onImport={async (csv) => {
+                                const result = await importClausesCsv(csv);
+                                await refresh();
+                                return result;
+                            }}
+                        />
+                        <TabPillButton onClick={() => setShowNew(true)}>
+                            <Plus className="h-3.5 w-3.5" />
+                            <span className="hidden sm:inline">New clause</span>
+                        </TabPillButton>
+                    </div>
+                }
+            />
+            <div className="flex-1 overflow-y-auto pb-8">
+            <div className="mx-4 max-w-4xl md:mx-6">
             <p className="mb-4 text-sm text-gray-500">
                 Your preferred contract provisions. Drafting agents and playbook
                 reviews reuse these automatically; you can also save clauses
@@ -271,6 +293,8 @@ export default function ClausesPage() {
                     </div>
                 </div>
             )}
+            </div>
+            </div>
         </div>
     );
 }

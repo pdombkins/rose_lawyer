@@ -14,6 +14,12 @@ import {
     Radar,
     LogOut,
     Building2,
+    Globe,
+    MessageSquare,
+    Folder,
+    Library,
+    Table2,
+    Workflow,
 } from "lucide-react";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { useUserProfile } from "@/app/contexts/UserProfileContext";
@@ -22,13 +28,6 @@ import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { RoseIcon } from "@/app/components/chat/rose-icon";
 import { SidebarChatItem } from "@/app/components/shared/SidebarChatItem";
-import {
-    ChatSkeuoIcon,
-    FolderSkeuoIcon,
-    LibrarySkeuoIcon,
-    TabularReviewSkeuoIcon,
-    WorkflowSkeuoIcon,
-} from "@/app/components/shared/AppSidebarSkeuoIcons";
 import {
     ProjectSvgIcon,
 } from "@/app/components/shared/FolderSvgIcon";
@@ -41,12 +40,14 @@ import {
     APP_SURFACE_HOVER_CLASS,
 } from "@/app/components/ui/liquid-surface";
 
+// All sidebar icons are black line icons (Peter, 21 Dec 2026) — the colour
+// "skeuo" illustrations stay only in empty states elsewhere.
 const NAV_ITEMS = [
-    { href: "/assistant", label: "Assistant", icon: ChatSkeuoIcon },
-    { href: "/projects", label: "Projects", icon: FolderSkeuoIcon },
-    { href: "/library", label: "Library", icon: LibrarySkeuoIcon },
-    { href: "/tabular-reviews", label: "Tabular Review", icon: TabularReviewSkeuoIcon },
-    { href: "/workflows", label: "Workflows", icon: WorkflowSkeuoIcon },
+    { href: "/assistant", label: "Assistant", icon: MessageSquare },
+    { href: "/projects", label: "Projects", icon: Folder },
+    { href: "/library", label: "Library", icon: Library },
+    { href: "/tabular-reviews", label: "Tabular Review", icon: Table2 },
+    { href: "/workflows", label: "Workflows", icon: Workflow },
     { href: "/agents", label: "Agents", icon: Bot },
     { href: "/verify", label: "Verify", icon: BadgeCheck },
     { href: "/regwatch", label: "Regulatory", icon: Radar },
@@ -219,11 +220,15 @@ export function AppSidebar({ isOpen, onToggle }: AppSidebarProps) {
                     // shell, so the sidebar stays put while a lawyer works a
                     // matter. (/firm is the raw SPA the frame loads; going
                     // there directly bounces back here — see RouteBridge.)
-                    { href: "/workspace", label: "Kendry & Slate", icon: Building2 },
+                    { href: "/workspace", label: "Kendry & Slate OS", icon: Building2 },
+                    // The firm's public website (Home, About, Offices,
+                    // Services, Client intake) — the K&S app's public pages,
+                    // opened standalone in a new tab with their own header.
+                    { href: "/firm/", label: "Kendry & Slate website", icon: Globe, newTab: true },
                     ...(profile?.isAdmin
                         ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
                         : []),
-                ].map(({ href, label, icon: Icon }) => {
+                ].map(({ href, label, icon: Icon, newTab }: { href: string; label: string; icon: typeof Globe; newTab?: boolean }) => {
                     const isActive =
                         href === "/assistant"
                             ? pathname === href
@@ -231,15 +236,15 @@ export function AppSidebar({ isOpen, onToggle }: AppSidebarProps) {
                               ? pathname === href
                               : pathname === href ||
                                 pathname.startsWith(href + "/");
-                    // Everything in the sidebar is now a Rose route, K&S
-                    // included, so every item is a client-side push.
-                    const isExternalApp = false;
+                    // Every item is a Rose route (client-side push) except the
+                    // firm website, which opens standalone in a new tab.
+                    const isExternalApp = newTab === true;
                     return (
                         <div key={href} className="py-0.5 px-2.5">
                             <button
                                 onClick={() =>
                                     isExternalApp
-                                        ? (window.location.href = href)
+                                        ? window.open(href, "_blank", "noopener")
                                         : router.push(href)
                                 }
                                 title={!isOpen ? label : ""}
