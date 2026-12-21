@@ -188,6 +188,9 @@ export function DocxEngineView(props: Props) {
                     document={document}
                     fonts={fonts}
                     mode="view"
+                    // Legal review: show insertions AND struck-through deletions
+                    // (the default "simple markup" hides deletions).
+                    reviewDisplayMode="all-markup"
                     chrome={false}
                     menu={false}
                     rulers={false}

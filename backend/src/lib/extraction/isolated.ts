@@ -59,7 +59,12 @@ function release() {
   if (next) next();
 }
 
-const WORKER_FILE = path.join(__dirname, `worker${path.extname(__filename) || ".ts"}`);
+// Run from TypeScript sources (tsx): start through worker-entry.mjs, which
+// registers tsx inside the worker itself. A compiled build uses worker.js.
+const WORKER_FILE =
+  path.extname(__filename) === ".js"
+    ? path.join(__dirname, "worker.js")
+    : path.join(__dirname, "worker-entry.mjs");
 let workersUnavailable = false;
 
 async function runInWorker(job: ExtractionJob): Promise<unknown> {

@@ -467,7 +467,7 @@ export const TOOLS = [
           insert_paragraphs: {
             type: "array",
             description:
-              "Whole paragraphs to add. Each new paragraph copies the formatting and list level of its anchor paragraph (or of the paragraph named in format_like), so an automatically numbered clause placed beside another clause is numbered with it and the rest of the list renumbers. Entries with the same anchor and position appear in the order given. Never type a number or bullet into the text.",
+              "Whole paragraphs to add. Each new paragraph copies the formatting and list level of its anchor paragraph (or of the paragraph named in format_like), so an automatically numbered clause placed beside another clause is numbered with it and the rest of the list renumbers. Entries with the same anchor and position appear in the order given. Automatic numbers do not appear in read_document text: if the neighbouring clauses show no number there, type none. If their numbers ARE in the text (e.g. \"11.5 This clause…\"), the document numbers by hand: start the new paragraph with the next number in the same style (\"11.6 \") and renumber any later clauses with edits.",
             items: {
               type: "object",
               properties: {
@@ -485,7 +485,7 @@ export const TOOLS = [
                 text: {
                   type: "string",
                   description:
-                    "The new paragraph's text, without any numbering prefix. One paragraph per entry.",
+                    "The new paragraph's text. One paragraph per entry. Include a clause number only when the document types its numbers into the text (see insert_paragraphs).",
                 },
                 format_like: {
                   type: "string",
