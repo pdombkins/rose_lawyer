@@ -46,7 +46,7 @@ function inviteEmailHtml(groupName: string, actionLink: string): string {
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:520px;color:#111827;line-height:1.5">
   <h2 style="margin:0 0 12px">You're invited to Rose</h2>
   <p>You've been added to <strong>${safeGroup}</strong> on Rose — an AI legal assistant for research and educational use.</p>
-  <p>Click below to set up your account and get started:</p>
+  <p>Click below to choose a password and get started. Rose then asks you to set up two-step sign-in: use <strong>Microsoft Authenticator</strong>, the app you already use for your UNSW account (any authenticator app works).</p>
   <p style="margin:20px 0">
     <a href="${actionLink}" style="display:inline-block;background:#111827;color:#ffffff;padding:11px 20px;border-radius:6px;text-decoration:none;font-weight:600">Accept invitation</a>
   </p>
@@ -62,6 +62,13 @@ groupsRouter.use(requireAuth, requireAdmin);
 
 /** Parse pasted emails: accepts an array or a blob separated by commas,
  * semicolons, whitespace or newlines. Returns lowercase, deduped. */
+const UNSW_DOMAINS = ["student.unsw.edu.au", "unsw.edu.au", "ad.unsw.edu.au"];
+
+function isUnswAddress(email: string): boolean {
+  const domain = email.split("@").pop() ?? "";
+  return UNSW_DOMAINS.includes(domain);
+}
+
 function parseEmails(input: unknown): { valid: string[]; invalid: string[] } {
   let parts: string[] = [];
   if (Array.isArray(input)) {
@@ -75,8 +82,12 @@ function parseEmails(input: unknown): { valid: string[]; invalid: string[] } {
     const e = raw.trim().toLowerCase();
     if (!e) continue;
     // Deliberately loose: local@domain.tld
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) valid.add(e);
-    else invalid.push(e);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) invalid.push(e);
+    // Class rosters are UNSW-only (27 Dec 2026). Anyone else (an external
+    // reviewer, say) is invited individually from Admin → Invite, which is
+    // the admin's deliberate approval.
+    else if (!isUnswAddress(e)) invalid.push(`${e} (not a UNSW address — invite them from Admin → Invite instead)`);
+    else valid.add(e);
   }
   return { valid: [...valid], invalid };
 }

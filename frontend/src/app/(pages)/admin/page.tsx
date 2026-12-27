@@ -34,6 +34,7 @@ import {
     adminRevokeInvitation,
     adminGetCosts,
     adminGetSettings,
+    adminResetUserMfa,
     adminUpdateSettings,
     adminGetProjectContexts,
     adminSetProjectContext,
@@ -110,6 +111,11 @@ export default function AdminPage() {
     } | null>(null);
 
     const [jadeApproved, setJadeApproved] = useState<boolean | null>(null);
+    // 27 Dec 2026 — require an authenticator app for every account.
+    const [mfaRequired, setMfaRequired] = useState<boolean | null>(null);
+    const [savingMfa, setSavingMfa] = useState(false);
+    const [mfaError, setMfaError] = useState<string | null>(null);
+    const [resettingMfaId, setResettingMfaId] = useState<string | null>(null);
     const [orgContext, setOrgContext] = useState("");
     const [orgContextSaving, setOrgContextSaving] = useState(false);
     const [orgContextSaved, setOrgContextSaved] = useState(false);
@@ -152,6 +158,7 @@ export default function AdminPage() {
             setUsers(usersData);
             setInvitations(invitationsData);
             setJadeApproved(settingsData.jadeAccessApproved);
+            setMfaRequired(settingsData.mfaRequired === true);
             setOrgContext(
                 (settingsData as { orgContext?: string }).orgContext ?? "",
             );
@@ -254,6 +261,45 @@ export default function AdminPage() {
             setJadeApproved(previous); // revert on failure
         } finally {
             setSavingJade(false);
+        }
+    };
+
+    const handleToggleMfa = async (next: boolean) => {
+        if (savingMfa || next === mfaRequired) return;
+        if (
+            next &&
+            !window.confirm(
+                "Require an authenticator app for every account? Anyone without one will be asked to set it up at their next sign-in, and Kendry & Slate will need it too.",
+            )
+        )
+            return;
+        setSavingMfa(true);
+        setMfaError(null);
+        try {
+            const res = await adminUpdateSettings({ mfaRequired: next });
+            setMfaRequired(res.mfaRequired === true);
+        } catch (e) {
+            setMfaError(e instanceof Error ? e.message : "Could not change the setting.");
+        } finally {
+            setSavingMfa(false);
+        }
+    };
+
+    const handleResetMfa = async (user: AdminUser) => {
+        if (
+            !window.confirm(
+                `Reset ${user.email}'s authenticator? They will set up a new one at their next sign-in.`,
+            )
+        )
+            return;
+        setResettingMfaId(user.id);
+        try {
+            await adminResetUserMfa(user.id);
+            setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, mfaEnrolled: false } : u)));
+        } catch (e) {
+            window.alert(e instanceof Error ? e.message : "Could not reset MFA.");
+        } finally {
+            setResettingMfaId(null);
         }
     };
 
@@ -535,6 +581,44 @@ export default function AdminPage() {
                             ? "Citations are verified automatically via Jade.io, falling back to human verification on AustLII only if Jade.io fails."
                             : "Default: citations are verified by you on AustLII (opens in a new tab for you to search). No automated Jade.io access is used."}
                     </p>
+                </div>
+
+                {/* 27 Dec 2026 — require MFA for every account */}
+                <div className="mb-6 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200">
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <ShieldCheck className="h-4 w-4 text-gray-500" />
+                            <h2 className="text-sm font-semibold text-gray-900">
+                                Require an authenticator app for everyone
+                            </h2>
+                        </div>
+                        <span className="text-xs text-gray-400">
+                            {users.filter((u) => u.mfaEnrolled).length} of {users.length} set up
+                        </span>
+                    </div>
+                    <div className="inline-flex rounded-lg bg-gray-50 p-1 ring-1 ring-gray-200">
+                        {([false, true] as const).map((optYes) => {
+                            const active = mfaRequired === optYes;
+                            return (
+                                <button
+                                    key={optYes ? "yes" : "no"}
+                                    onClick={() => handleToggleMfa(optYes)}
+                                    disabled={savingMfa || mfaRequired === null}
+                                    className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+                                        active ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
+                                    } disabled:opacity-50`}
+                                >
+                                    {optYes ? "Yes" : "No"}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    <p className="mt-3 text-xs text-gray-500">
+                        {mfaRequired
+                            ? "Every account must use an authenticator app (Microsoft Authenticator recommended). Anyone without one sets it up at their next sign-in; Kendry & Slate data also needs a verified session."
+                            : "Off: only users who chose it in Account → Security use an authenticator app. To switch this on, first set up an authenticator on your own account and sign in with it."}
+                    </p>
+                    {mfaError && <p className="mt-2 text-xs text-red-600">{mfaError}</p>}
                 </div>
 
                 {/* Student model access — site-wide model allow-list for
@@ -823,6 +907,24 @@ export default function AdminPage() {
                                         </p>
                                     </div>
 
+                                    {/* 27 Dec 2026 — authenticator status + reset (lost phone). */}
+                                    <span
+                                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${
+                                            user.mfaEnrolled ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"
+                                        }`}
+                                    >
+                                        {user.mfaEnrolled ? "MFA set up" : "No MFA"}
+                                    </span>
+                                    {user.mfaEnrolled && user.id !== signedInUserId && (
+                                        <button
+                                            onClick={() => void handleResetMfa(user)}
+                                            disabled={resettingMfaId === user.id}
+                                            className="shrink-0 rounded-md px-2 py-1 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50"
+                                            title="Clear this user's authenticator so they can set up a new one"
+                                        >
+                                            {resettingMfaId === user.id ? "Resetting…" : "Reset MFA"}
+                                        </button>
+                                    )}
                                     {/* Remove.
                                         Gated on "not me", NOT on "not an
                                         admin". Hiding it for every admin left

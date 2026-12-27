@@ -11,6 +11,8 @@ type Db = ReturnType<typeof createServerSupabase>;
 export const APP_SETTING_KEYS = {
   /** Has the operator obtained Jade.io's written permission to access it via this tool? */
   jadeAccessApproved: "jade_access_approved",
+  /** Every account must use an authenticator app (27 Dec 2026). */
+  mfaRequired: "mfa_required",
 } as const;
 
 export async function getAppSetting<T>(key: string, fallback: T, db?: Db): Promise<T> {
@@ -46,4 +48,19 @@ export async function setAppSetting(
 /** Defaults to false — no Jade.io approval unless an admin has turned it on. */
 export async function getJadeAccessApproved(db?: Db): Promise<boolean> {
   return getAppSetting<boolean>(APP_SETTING_KEYS.jadeAccessApproved, false, db);
+}
+
+// Read on every signed-in request (requireAuth), so cached briefly.
+let mfaRequiredCache: { value: boolean; until: number } | null = null;
+
+/** Defaults to false. Also enforced in the database for K&S (public.mfa_required()). */
+export async function getMfaRequired(db?: Db): Promise<boolean> {
+  if (mfaRequiredCache && mfaRequiredCache.until > Date.now()) return mfaRequiredCache.value;
+  const value = (await getAppSetting<boolean>(APP_SETTING_KEYS.mfaRequired, false, db)) === true;
+  mfaRequiredCache = { value, until: Date.now() + 30_000 };
+  return value;
+}
+
+export function invalidateMfaRequired() {
+  mfaRequiredCache = null;
 }

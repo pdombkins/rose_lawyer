@@ -1,4 +1,5 @@
 import { DEFAULT_RESPONSE_LANGUAGE, RESPONSE_LANGUAGES, sanitiseResponseStyle, resolveResponseSettings } from "../lib/responseStyle";
+import { getMfaRequired } from "../lib/appSettings";
 import {
     buildFeatureExport,
     buildFullExportZip,
@@ -590,6 +591,8 @@ async function loadProfile(
     return {
         data: {
             ...serializeProfile(row, options.apiKeyStatus),
+            // 27 Dec 2026 — every account must use an authenticator app.
+            mfaRequired: await getMfaRequired(),
             allowedModelIds,
             responseDefault: resolved
                 ? {

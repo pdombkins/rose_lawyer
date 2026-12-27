@@ -4,9 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { useUserProfile } from "@/app/contexts/UserProfileContext";
-import { needsMfaVerification } from "../popups/MfaVerificationPopup";
+import { supabase } from "@/app/lib/supabase";
 
-type GateState = "idle" | "checking" | "required" | "verified";
+type GateState = "idle" | "checking" | "required" | "enroll" | "verified";
 const MFA_VERIFIED_AT_KEY = "rose:mfa-verified-at";
 const MFA_VERIFIED_GRACE_MS = 60_000;
 
@@ -18,6 +18,10 @@ export function MfaLoginGate({ children }: { children: ReactNode }) {
     const { profile, loading } = useUserProfile();
     const [gateState, setGateState] = useState<GateState>("idle");
     const isVerifyPage = pathname === "/verify-mfa";
+    const isSetupPage = pathname === "/setup-mfa";
+    // 27 Dec 2026: an admin can require MFA for every account; a user can
+    // still opt in on their own (mfa_on_login).
+    const mfaGateOn = !!(profile?.mfaOnLogin || profile?.mfaRequired);
 
     useEffect(() => {
         if (!user) {
@@ -27,7 +31,7 @@ export function MfaLoginGate({ children }: { children: ReactNode }) {
         if (loading) {
             return;
         }
-        if (!profile?.mfaOnLogin) {
+        if (!mfaGateOn) {
             setGateState("idle");
             return;
         }
@@ -44,9 +48,16 @@ export function MfaLoginGate({ children }: { children: ReactNode }) {
 
         async function checkLoginMfa() {
             try {
-                const required = await needsMfaVerification();
+                const { data, error } =
+                    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+                if (error) throw error;
                 if (cancelled) return;
-                setGateState(required ? "required" : "verified");
+                // No authenticator yet, and the admin requires one: set it up.
+                if (data.nextLevel !== "aal2") {
+                    setGateState(profile?.mfaRequired ? "enroll" : "verified");
+                    return;
+                }
+                setGateState(data.currentLevel === "aal2" ? "verified" : "required");
             } catch {
                 if (!cancelled) setGateState("required");
             }
@@ -57,11 +68,17 @@ export function MfaLoginGate({ children }: { children: ReactNode }) {
         return () => {
             cancelled = true;
         };
-    }, [loading, profile?.mfaOnLogin, user?.id]);
+    }, [loading, mfaGateOn, profile?.mfaRequired, user?.id]);
 
     useEffect(() => {
-        if (!user || loading || !profile?.mfaOnLogin) return;
+        if (!user || loading || !mfaGateOn) return;
 
+        if (gateState === "enroll" && !isSetupPage) {
+            const search = searchParams.toString();
+            const next = `${pathname}${search ? `?${search}` : ""}`;
+            router.replace(`/setup-mfa?next=${encodeURIComponent(next)}`);
+            return;
+        }
         if (gateState === "required" && !isVerifyPage) {
             if (hasRecentMfaVerification()) {
                 setGateState("verified");
@@ -77,9 +94,10 @@ export function MfaLoginGate({ children }: { children: ReactNode }) {
     }, [
         gateState,
         isVerifyPage,
+        isSetupPage,
         loading,
+        mfaGateOn,
         pathname,
-        profile?.mfaOnLogin,
         router,
         searchParams,
         user,
@@ -93,7 +111,10 @@ export function MfaLoginGate({ children }: { children: ReactNode }) {
         );
     }
 
-    if (user && profile?.mfaOnLogin) {
+    if (user && mfaGateOn) {
+        if (gateState === "enroll") {
+            return isSetupPage ? <>{children}</> : <FullScreenGateLoader />;
+        }
         if (gateState === "required" && isVerifyPage) {
             return <>{children}</>;
         }

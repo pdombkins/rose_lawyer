@@ -30,6 +30,7 @@ interface UserProfile {
     titleModel: string;
     tabularModel: string;
     mfaOnLogin: boolean;
+    mfaRequired: boolean;
     legalResearchUs: boolean;
     isAdmin: boolean;
     /** Admin-configured student model restriction, resolved for this user.
@@ -98,6 +99,7 @@ function toProfile(data: ApiUserProfile): UserProfile {
     return {
         ...profile,
         mfaOnLogin: profile.mfaOnLogin === true,
+        mfaRequired: profile.mfaRequired === true,
         isAdmin: profile.isAdmin === true,
         apiKeys,
     };
@@ -130,6 +132,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
                 titleModel: "gemini-3.1-flash-lite-preview",
                 tabularModel: "gemini-3-flash-preview",
                 mfaOnLogin: false,
+                mfaRequired: false,
                 legalResearchUs: true,
                 allowedModelIds: null,
                 apiKeys: emptyApiKeys(),

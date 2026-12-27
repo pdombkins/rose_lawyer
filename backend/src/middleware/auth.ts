@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { syncProfileEmail } from "../lib/userLookup";
+import { getMfaRequired } from "../lib/appSettings";
 
 const isDev = process.env.NODE_ENV !== "production";
 const devLog = (...args: Parameters<typeof console.log>) => {
@@ -45,7 +46,15 @@ const TOKEN_TTL_MS = 60_000;
 const PROFILE_TTL_MS = 30_000;
 const CACHE_MAX = 5_000;
 
-type TokenEntry = { userId: string; email: string; until: number; aalOk?: boolean };
+type TokenEntry = {
+  userId: string;
+  email: string;
+  until: number;
+  /** The account has at least one verified authenticator factor. */
+  hasFactor: boolean;
+  /** The token's assurance level ("aal1" | "aal2"), from its own claims. */
+  aal: string;
+};
 type ProfileEntry = { email: string | null; mfaOnLogin: boolean; until: number };
 const tokenCache = new Map<string, TokenEntry>();
 const profileCache = new Map<string, ProfileEntry>();
@@ -74,14 +83,13 @@ function tokenKey(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function jwtExpiryMs(token: string): number | null {
+function jwtClaims(token: string): { exp?: number; aal?: string } {
   try {
-    const payload = JSON.parse(
+    return JSON.parse(
       Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"),
-    ) as { exp?: number };
-    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+    ) as { exp?: number; aal?: string };
   } catch {
-    return null;
+    return {};
   }
 }
 
@@ -144,11 +152,15 @@ export async function requireAuth(
       res.status(401).json({ detail: "Invalid or expired token" });
       return;
     }
-    const exp = jwtExpiryMs(token);
+    // The token was just verified by Auth, so its own claims can be read.
+    const claims = jwtClaims(token);
+    const exp = typeof claims.exp === "number" ? claims.exp * 1000 : null;
     cached = {
       userId: data.user.id,
       email: data.user.email?.toLowerCase() ?? "",
       until: Math.min(Date.now() + TOKEN_TTL_MS, exp ?? Date.now() + TOKEN_TTL_MS),
+      hasFactor: (data.user.factors ?? []).some((f) => f.status === "verified"),
+      aal: typeof claims.aal === "string" ? claims.aal : "aal1",
     };
     remember(tokenCache, key, cached);
   }
@@ -183,21 +195,31 @@ export async function requireAuth(
     }
   }
 
-  if (profile.entry?.mfaOnLogin && !isLoginMfaBootstrapRoute(req) && !cached.aalOk) {
-    const { data: assurance, error: assuranceError } =
-      await admin.auth.mfa.getAuthenticatorAssuranceLevel(token);
-    if (assuranceError) {
-      res.status(401).json({ detail: assuranceError.message });
-      return;
-    }
-    if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+  // MFA (27 Dec 2026). When an admin has required it for everyone, an account
+  // with no authenticator app can reach only the profile bootstrap route
+  // until it sets one up, and a session that has not passed the code can do
+  // nothing but that either. A user who opted in (mfa_on_login) keeps the
+  // previous behaviour. The token's own aal claim is authoritative: Auth
+  // issues a new token when the code is verified.
+  res.locals.mfaHasFactor = cached.hasFactor;
+  res.locals.mfaAal = cached.aal;
+  const mfaRequired = await getMfaRequired();
+  if ((mfaRequired || profile.entry?.mfaOnLogin) && !isLoginMfaBootstrapRoute(req)) {
+    if (!cached.hasFactor) {
+      if (mfaRequired) {
+        res.status(403).json({
+          code: "mfa_enrollment_required",
+          detail: "Set up an authenticator app to continue",
+        });
+        return;
+      }
+    } else if (cached.aal !== "aal2") {
       res.status(403).json({
         code: "mfa_verification_required",
         detail: "MFA verification required",
       });
       return;
     }
-    cached.aalOk = true;
   }
   res.locals.authMs = Date.now() - t0;
   next();

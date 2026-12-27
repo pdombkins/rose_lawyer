@@ -27,8 +27,11 @@ import {
   APP_SETTING_KEYS,
   getAppSetting,
   getJadeAccessApproved,
+  getMfaRequired,
+  invalidateMfaRequired,
   setAppSetting,
 } from "../lib/appSettings";
+import { invalidateAuthProfile } from "../middleware/auth";
 import { attachActiveVersionPaths } from "../lib/documentVersions";
 import { linksByDocument, setDocumentLinks } from "../lib/documentLinks";
 import { linksByFolder, setFolderLinks } from "../lib/folderLinks";
@@ -114,6 +117,8 @@ adminRouter.get("/users", async (req, res) => {
       createdAt: u.created_at,
       lastSignIn: u.last_sign_in_at ?? null,
       confirmedAt: u.confirmed_at ?? null,
+      // 27 Dec 2026 — has the user set up an authenticator app?
+      mfaEnrolled: (u.factors ?? []).some((f) => f.status === "verified"),
     };
   });
 
@@ -123,6 +128,35 @@ adminRouter.get("/users", async (req, res) => {
   );
 
   res.json({ users });
+});
+
+// ── POST /admin/users/:userId/reset-mfa ───────────────────────────────────────
+// For a lost or replaced phone (27 Dec 2026): removes the user's authenticator
+// factors, so they set up a new one at their next sign-in. An admin cannot
+// reset their own here (use Account → Security), so a stolen admin session
+// cannot quietly strip the admin's own second factor.
+
+adminRouter.post("/users/:userId/reset-mfa", async (req, res) => {
+  const targetId = req.params.userId;
+  const selfId = res.locals.userId as string;
+  if (targetId === selfId) {
+    return void res.status(400).json({ detail: "Reset your own authenticator from Account → Security." });
+  }
+  const db = createServerSupabase();
+  const { data, error } = await db.auth.admin.mfa.listFactors({ userId: targetId });
+  if (error) return void res.status(500).json({ detail: error.message });
+  const factors = data?.factors ?? [];
+  for (const f of factors) {
+    const { error: delError } = await db.auth.admin.mfa.deleteFactor({ id: f.id, userId: targetId });
+    if (delError) return void res.status(500).json({ detail: delError.message });
+  }
+  invalidateAuthProfile(targetId);
+  recordAudit({
+    actorId: selfId,
+    eventType: "account_change",
+    detail: { action: "reset_mfa", target_user_id: targetId, factors_removed: factors.length },
+  });
+  res.json({ ok: true, removed: factors.length });
 });
 
 // ── DELETE /admin/users/:userId ───────────────────────────────────────────────
@@ -173,7 +207,7 @@ function adminInviteEmailHtml(actionLink: string): string {
   return `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;max-width:520px;color:#111827;line-height:1.5">
   <h2 style="margin:0 0 12px">You're invited to Rose</h2>
   <p>You've been invited to Rose — an AI legal assistant for research and educational use.</p>
-  <p>Click below to set up your account and get started:</p>
+  <p>Click below to choose a password and get started. Rose may then ask you to set up two-step sign-in with an authenticator app, such as Microsoft Authenticator or Google Authenticator.</p>
   <p style="margin:20px 0">
     <a href="${actionLink}" style="display:inline-block;background:#111827;color:#ffffff;padding:11px 20px;border-radius:6px;text-decoration:none;font-weight:600">Accept invitation</a>
   </p>
@@ -318,7 +352,8 @@ adminRouter.get("/settings", async (_req, res) => {
   const orgContext = await getAppSetting<string>("org_context", "");
   const studentAllowedModels = await getStudentAllowedModels();
   const responseDefaults = await getAppSetting(ORG_RESPONSE_DEFAULTS_KEY, null);
-  res.json({ jadeAccessApproved, orgContext, studentAllowedModels, responseDefaults });
+  const mfaRequired = await getMfaRequired();
+  res.json({ jadeAccessApproved, orgContext, studentAllowedModels, responseDefaults, mfaRequired });
 });
 
 // ── PUT /admin/settings ───────────────────────────────────────────────────────
@@ -337,6 +372,24 @@ adminRouter.put("/settings", async (req, res) => {
       res.locals.userId as string,
     );
     updates.jadeAccessApproved = body.jadeAccessApproved;
+  }
+  // Require an authenticator app for every account (27 Dec 2026). Switching
+  // it on needs the admin's own session to have passed MFA — so whoever turns
+  // it on has a working authenticator and cannot lock every admin out.
+  if (typeof body.mfaRequired === "boolean") {
+    if (body.mfaRequired && res.locals.mfaAal !== "aal2") {
+      return void res.status(400).json({
+        detail: "Set up an authenticator app on your own account and sign in with it before requiring MFA for everyone.",
+      });
+    }
+    await setAppSetting(APP_SETTING_KEYS.mfaRequired, body.mfaRequired, res.locals.userId as string);
+    invalidateMfaRequired();
+    recordAudit({
+      actorId: res.locals.userId as string,
+      eventType: "account_change",
+      detail: { action: body.mfaRequired ? "require_mfa_on" : "require_mfa_off" },
+    });
+    updates.mfaRequired = body.mfaRequired;
   }
   // F4 — organisation default for response style and language.
   if ("responseDefaults" in body) {

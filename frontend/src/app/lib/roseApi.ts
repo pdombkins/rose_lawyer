@@ -227,6 +227,8 @@ export interface UserProfile {
     titleModel: string;
     tabularModel: string;
     mfaOnLogin: boolean;
+    /** An admin requires an authenticator app for every account (27 Dec 2026). */
+    mfaRequired?: boolean;
     legalResearchUs: boolean;
     isAdmin: boolean;
     /** Admin-configured student model restriction, resolved for this user.
@@ -240,6 +242,8 @@ export interface UserProfile {
 export interface AdminUser {
     id: string;
     email: string;
+    /** Has set up an authenticator app (27 Dec 2026). */
+    mfaEnrolled?: boolean;
     displayName: string | null;
     isAdmin: boolean;
     createdAt: string;
@@ -326,11 +330,18 @@ export async function adminGetCosts(
 
 export interface AdminSettings {
     jadeAccessApproved: boolean;
+    /** Every account must use an authenticator app (27 Dec 2026). */
+    mfaRequired?: boolean;
     /** Site-wide model allow-list applied to every student-group member.
      * Null (or omitted) = unrestricted. */
     studentAllowedModels?: string[] | null;
     /** F4 — organisation default for response style and language. */
     responseDefaults?: { language?: string | null; style?: Record<string, string> | null } | null;
+}
+
+/** Clears a user's authenticator (lost or replaced phone). */
+export async function adminResetUserMfa(userId: string): Promise<{ ok: boolean; removed: number }> {
+    return apiRequest(`/admin/users/${userId}/reset-mfa`, { method: "POST" });
 }
 
 export async function adminGetSettings(): Promise<AdminSettings> {
