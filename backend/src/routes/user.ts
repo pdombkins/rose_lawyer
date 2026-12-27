@@ -118,13 +118,27 @@ function shortHash(value: string) {
         : null;
 }
 
+/**
+ * The page the provider redirects to (27 Dec 2026). It no longer finishes the
+ * sign-in: it hands state + code back to the Rose page that started it, which
+ * finishes it as the signed-in user (POST /user/mcp-connectors/oauth/complete).
+ * Opened without a Rose window (e.g. a link someone sent), it passes them to
+ * Rose's connectors page in the URL fragment, where the same signed-in check
+ * applies — so a sign-in started by another account is refused.
+ */
 function mcpOAuthPopupHtml(payload: {
     success: boolean;
-    connectorId?: string;
+    state?: string;
+    code?: string;
     detail?: string;
 }, nonce: string) {
     const targetOrigin = new URL(frontendUrl()).origin;
-    const targetUrl = frontendUrl();
+    const fallbackUrl =
+        payload.success && payload.state && payload.code
+            ? `${frontendUrl()}#mcp_oauth=${encodeURIComponent(
+                  JSON.stringify({ state: payload.state, code: payload.code }),
+              )}`
+            : frontendUrl();
     const message = JSON.stringify({
         type: "mcp_oauth_result",
         ...payload,
@@ -134,6 +148,7 @@ function mcpOAuthPopupHtml(payload: {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
     <title>MCP authorization</title>
     <style>
       body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #111827; background: #f9fafb; }
@@ -143,20 +158,16 @@ function mcpOAuthPopupHtml(payload: {
   </head>
   <body>
     <main>
-      <h1>${payload.success ? "Authorization complete" : "Authorization failed"}</h1>
-      <p>${payload.success ? "You can return to Rose." : "Return to Rose and try connecting again."}</p>
+      <h1>${payload.success ? "Finishing in Rose…" : "Authorization failed"}</h1>
+      <p>${payload.success ? "Return to Rose to finish connecting." : "Return to Rose and try connecting again."}</p>
     </main>
     <script nonce="${nonce}">
       const message = ${message};
-      const targetUrl = ${JSON.stringify(targetUrl)};
       if (window.opener && !window.opener.closed) {
         window.opener.postMessage(message, ${JSON.stringify(targetOrigin)});
-      }
-      setTimeout(() => window.close(), ${payload.success ? 600 : 2500});
-      ${
-          payload.success
-              ? "setTimeout(() => window.location.assign(targetUrl), 1000);"
-              : ""
+        setTimeout(() => window.close(), ${payload.success ? 1500 : 2500});
+      } else {
+        window.location.replace(${JSON.stringify(fallbackUrl)});
       }
     </script>
   </body>
@@ -1007,49 +1018,66 @@ userRouter.post(
 );
 
 // GET /user/mcp-connectors/oauth/callback
+// Hands state + code back to Rose; does NOT complete the sign-in (see
+// mcpOAuthPopupHtml). No session reaches this page, so it cannot know who
+// is finishing — that check happens in POST /oauth/complete below.
 userRouter.get("/mcp-connectors/oauth/callback", async (req, res) => {
     const nonce = crypto.randomBytes(16).toString("base64");
     const state = typeof req.query.state === "string" ? req.query.state : "";
     const code = typeof req.query.code === "string" ? req.query.code : "";
     const error =
         typeof req.query.error === "string" ? req.query.error : undefined;
-    const db = createServerSupabase();
-    try {
-        if (error) throw new Error(error);
-        if (!state || !code)
-            throw new Error("OAuth callback is missing state or code.");
-        const result = await completeUserMcpConnectorOAuth(state, code, db);
-        res.set("Content-Security-Policy", mcpOAuthPopupCsp(nonce))
-            .type("html")
+    res.set("Content-Security-Policy", mcpOAuthPopupCsp(nonce))
+        .set("Referrer-Policy", "no-referrer")
+        .set("Cache-Control", "no-store")
+        .type("html");
+    if (error || !state || !code) {
+        console.error("[user/mcp-connectors] oauth callback refused", {
+            stateHash: shortHash(state),
+            hasCode: !!code,
+            error,
+        });
+        return void res
+            .status(400)
             .send(
                 mcpOAuthPopupHtml(
                     {
-                        success: true,
-                        connectorId: result.connectorId,
+                        success: false,
+                        detail: error || "OAuth callback is missing state or code.",
                     },
                     nonce,
                 ),
             );
-    } catch (err) {
-        const detail = errorMessage(err);
-        console.error("[user/mcp-connectors] oauth callback failed", {
-            error: detail,
-            stateHash: shortHash(state),
-            hasCode: !!code,
-            hasError: !!error,
-            issuer:
-                typeof req.query.iss === "string" ? req.query.iss : undefined,
-            scope:
-                typeof req.query.scope === "string"
-                    ? req.query.scope
-                    : undefined,
-        });
-        res.status(400)
-            .set("Content-Security-Policy", mcpOAuthPopupCsp(nonce))
-            .type("html")
-            .send(mcpOAuthPopupHtml({ success: false, detail }, nonce));
     }
+    res.send(mcpOAuthPopupHtml({ success: true, state, code }, nonce));
 });
+
+// POST /user/mcp-connectors/oauth/complete — finishes a connector sign-in as
+// the signed-in user, who must be the one who started it.
+userRouter.post(
+    "/mcp-connectors/oauth/complete",
+    requireAuth,
+    requireMfaIfEnrolled,
+    async (req, res) => {
+        const userId = res.locals.userId as string;
+        const state = typeof req.body?.state === "string" ? req.body.state : "";
+        const code = typeof req.body?.code === "string" ? req.body.code : "";
+        if (!state || !code)
+            return void res.status(400).json({ detail: "state and code are required" });
+        try {
+            const db = createServerSupabase();
+            const result = await completeUserMcpConnectorOAuth(state, code, userId, db);
+            res.json(result.connector);
+        } catch (err) {
+            console.error("[user/mcp-connectors] oauth complete failed", {
+                userId,
+                stateHash: shortHash(state),
+                error: errorMessage(err),
+            });
+            res.status(400).json({ detail: errorMessage(err) });
+        }
+    },
+);
 
 // POST /user/mcp-connectors/:connectorId/refresh-tools
 userRouter.post(

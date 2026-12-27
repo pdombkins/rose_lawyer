@@ -632,6 +632,20 @@ export async function startMcpConnectorOAuth(
     );
 }
 
+/**
+ * Finish a connector sign-in as the signed-in user (27 Dec 2026). The backend
+ * refuses it unless this user started it.
+ */
+export async function completeMcpConnectorOAuth(
+    state: string,
+    code: string,
+): Promise<McpConnectorSummary> {
+    return apiRequest<McpConnectorSummary>(`/user/mcp-connectors/oauth/complete`, {
+        method: "POST",
+        body: JSON.stringify({ state, code }),
+    });
+}
+
 export async function setMcpToolEnabled(
     connectorId: string,
     toolId: string,

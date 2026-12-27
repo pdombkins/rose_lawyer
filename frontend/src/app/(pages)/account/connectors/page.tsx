@@ -27,6 +27,7 @@ import {
     refreshMcpConnectorTools,
     setMcpToolEnabled,
     startMcpConnectorOAuth,
+    completeMcpConnectorOAuth,
     updateMcpConnector,
 } from "@/app/lib/roseApi";
 import {
@@ -74,7 +75,8 @@ const emptyAddDraft: AddDraft = {
 type McpOAuthPopupMessage = {
     type?: string;
     success?: boolean;
-    connectorId?: string;
+    state?: string;
+    code?: string;
     detail?: string;
 };
 
@@ -162,6 +164,27 @@ export default function ConnectorsPage() {
 
     useEffect(() => {
         void loadConnectors();
+    }, [loadConnectors]);
+
+    // A connector sign-in that came back without the original Rose window
+    // (the callback page sends state + code in the URL fragment). Finished as
+    // the signed-in user; refused by the backend if another account started it.
+    useEffect(() => {
+        const hash = window.location.hash;
+        if (!hash.startsWith("#mcp_oauth=")) return;
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        let parsed: { state?: string; code?: string } = {};
+        try {
+            parsed = JSON.parse(decodeURIComponent(hash.slice("#mcp_oauth=".length)));
+        } catch {
+            return;
+        }
+        if (!parsed.state || !parsed.code) return;
+        completeMcpConnectorOAuth(parsed.state, parsed.code)
+            .then(() => loadConnectors())
+            .catch((err) =>
+                setError(err instanceof Error ? err.message : "Connector sign-in failed."),
+            );
     }, [loadConnectors]);
 
     useEffect(() => {
@@ -316,20 +339,19 @@ export default function ConnectorsPage() {
             const onMessage = (event: MessageEvent<McpOAuthPopupMessage>) => {
                 if (event.origin !== mcpOAuthMessageOrigin) return;
                 if (event.data?.type !== "mcp_oauth_result") return;
-                if (
-                    event.data.connectorId &&
-                    event.data.connectorId !== connectorId
-                ) {
-                    return;
-                }
+                if (event.source !== popup) return;
                 const sourceWindow = event.source as Window | null;
                 sourceWindow?.postMessage(
                     { type: "mcp_oauth_result_ack" },
                     event.origin,
                 );
                 cleanup();
-                if (event.data.success) {
-                    resolve();
+                if (event.data.success && event.data.state && event.data.code) {
+                    // Finished here, as the signed-in user — the backend
+                    // refuses a sign-in this account did not start.
+                    completeMcpConnectorOAuth(event.data.state, event.data.code)
+                        .then(() => resolve())
+                        .catch(reject);
                     return;
                 }
                 reject(

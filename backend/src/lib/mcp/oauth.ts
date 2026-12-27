@@ -641,6 +641,13 @@ export async function startUserMcpConnectorOAuth(
 export async function completeMcpConnectorOAuthAuthorization(
     state: string,
     code: string,
+    /**
+     * The signed-in user finishing the sign-in. Must be the user who started
+     * it (Mike OSS 2.2.0 fix 2, 27 Dec 2026): otherwise one user could start a
+     * connector sign-in, send the link to another, and have that person's
+     * approval land on the first user's connector.
+     */
+    expectedUserId: string,
     db: Db = createServerSupabase(),
 ): Promise<{ userId: string; connectorId: string }> {
     const { data, error } = await db
@@ -659,6 +666,14 @@ export async function completeMcpConnectorOAuthAuthorization(
         state_config_iv: string;
         state_config_tag: string;
     };
+    if (!expectedUserId || row.user_id !== expectedUserId) {
+        // Burn the state: a sign-in someone else tried to finish is not
+        // finished by anyone.
+        await db.from("user_mcp_oauth_states").delete().eq("id", row.id);
+        throw new Error(
+            "This connector sign-in was started from a different Rose account, so it was not completed.",
+        );
+    }
     const decrypted = decryptString(
         row.encrypted_state_config,
         row.state_config_iv,
