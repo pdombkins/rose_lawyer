@@ -60,7 +60,7 @@ async function allAuthUsers(db: Db): Promise<Map<string, string>> {
 }
 
 async function dropFromSharedWith(db: Db, table: "projects" | "tabular_reviews", email: string): Promise<number> {
-  const { data, error } = await db.from(table).select("id, shared_with").contains("shared_with", [email]);
+  const { data, error } = await db.from(table).select("id, shared_with").contains("shared_with", JSON.stringify([email]));
   if (error) throw new Error(`${table}.shared_with lookup: ${error.message}`);
   let n = 0;
   for (const row of (data || []) as { id: string; shared_with: string[] }[]) {
@@ -152,7 +152,8 @@ async function main(): Promise<void> {
     }
   }
   console.log(`\nRemoved ${done} of ${remove.length}.${failures.length ? `\nFailed:\n  ${failures.join("\n  ")}` : ""}`);
-  console.log(`The groups themselves are still there, now empty: ${groups.map((g) => g.name).join(", ")}.`);
+  if (failures.length === 0) console.log(`The groups themselves are still there, now empty: ${groups.map((g) => g.name).join(", ")}.`);
+  else console.log(`Nothing has been undone. Fix the cause and re-run: anything already removed is skipped.`);
 }
 
 main().catch((e) => {
