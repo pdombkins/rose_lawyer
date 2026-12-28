@@ -1,6 +1,7 @@
 "use client";
 
 import { OrgResponseDefaults } from "@/app/components/admin/ResponseDefaultsEditor";
+import { SimulationPanel } from "@/app/components/admin/SimulationPanel";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -620,6 +621,9 @@ export default function AdminPage() {
                     </p>
                     {mfaError && <p className="mt-2 text-xs text-red-600">{mfaError}</p>}
                 </div>
+
+                {/* 28 Dec 2026 — simulated case-study email, week by week */}
+                <SimulationPanel />
 
                 {/* Student model access — site-wide model allow-list for
                     every member of any student group */}

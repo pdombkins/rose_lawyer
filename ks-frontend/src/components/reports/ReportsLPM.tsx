@@ -3,6 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { aud } from "@/utils/ksReporting";
 import { differenceInBusinessDays, format, differenceInDays, addDays, startOfMonth, endOfMonth, eachMonthOfInterval } from "date-fns";
 
 interface WorkstreamAnalytics {
@@ -606,6 +608,38 @@ export function ReportsLPM() {
       </Card>
 
       {/* Workstream Analytics Table */}
+      {(workstreamData.length > 0 || phaseData.length > 0) && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {([
+            ["Estimated cost per matter, by workstream", workstreamData.map((w) => ({ name: w.workstream, cost: w.avgEstimatedCostPerMatter, effort: w.avgEstimatedEffortPerTask }))],
+            ["Estimated cost per matter, by phase", phaseData.map((p) => ({ name: p.phase, cost: p.avgEstimatedCostPerMatter, effort: p.avgEstimatedEffortPerTask }))],
+          ] as const).map(([title, rows]) => (
+            <Card key={title}>
+              <CardHeader>
+                <CardTitle className="text-base">{title}</CardTitle>
+                <p className="text-xs text-muted-foreground">Cost to the firm at cost rates, from estimated hours. Hover for effort per task.</p>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={Math.max(200, rows.length * 34)}>
+                  <BarChart data={[...rows].sort((a, b) => b.cost - a.cost)} layout="vertical" margin={{ left: 8, right: 24 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                    <XAxis type="number" tickFormatter={(v: number) => aud(v)} tick={{ fontSize: 11 }} />
+                    <YAxis type="category" dataKey="name" width={170} tick={{ fontSize: 11 }} />
+                    <Tooltip
+                      formatter={(v: number, _n: string, item: { payload?: { effort?: number } }) => [
+                        `${aud(v)} · ${item.payload?.effort ?? 0} h per task`,
+                        "Estimated cost per matter",
+                      ]}
+                    />
+                    <Bar dataKey="cost" fill="hsl(348 45% 25%)" radius={[0, 4, 4, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>Workstream Performance Analytics</CardTitle>

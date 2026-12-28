@@ -32,6 +32,8 @@ import {
   setAppSetting,
 } from "../lib/appSettings";
 import { invalidateAuthProfile } from "../middleware/auth";
+import { allMailboxesForCase } from "../lib/sim/mailbox";
+import { commenceWeek, deliverDue, pauseWeek, resetWeek } from "../lib/sim/engine";
 import { attachActiveVersionPaths } from "../lib/documentVersions";
 import { linksByDocument, setDocumentLinks } from "../lib/documentLinks";
 import { linksByFolder, setFolderLinks } from "../lib/folderLinks";
@@ -128,6 +130,75 @@ adminRouter.get("/users", async (req, res) => {
   );
 
   res.json({ users });
+});
+
+// ── Simulation (28 Dec 2026) ───────────────────────────────────────────────────
+// Week-by-week simulated email. Commencing a week queues that week's opening
+// emails for every group playing the case; pausing holds anything not yet
+// delivered; reset removes what the week produced so it can be run again.
+
+adminRouter.get("/simulation", async (_req, res) => {
+  const db = createServerSupabase();
+  const [{ data: cases }, { data: weeks }, { data: scripts }, { data: sent }] = await Promise.all([
+    db.from("sim_cases").select("id, title, ks_matter_ids, release_fn"),
+    db.from("sim_weeks").select("case_id, week, title, commenced_at, paused").order("week"),
+    db.from("sim_script").select("case_id, week, trigger"),
+    db.from("sim_messages").select("case_id, week, status, direction"),
+  ]);
+  const out = [];
+  for (const c of (cases ?? []) as { id: string; title: string; release_fn: string | null }[]) {
+    const boxes = await allMailboxesForCase(db, c.id);
+    out.push({
+      id: c.id,
+      title: c.title,
+      releases: !!c.release_fn,
+      groups: boxes.length,
+      weeks: ((weeks ?? []) as { case_id: string; week: number; title: string; commenced_at: string | null; paused: boolean }[])
+        .filter((w) => w.case_id === c.id)
+        .map((w) => {
+          const ws = ((scripts ?? []) as { case_id: string; week: number; trigger: string }[]).filter((s) => s.case_id === c.id && s.week === w.week);
+          const ms = ((sent ?? []) as { case_id: string; week: number | null; status: string; direction: string }[]).filter((m) => m.case_id === c.id && m.week === w.week);
+          return {
+            week: w.week,
+            title: w.title,
+            commencedAt: w.commenced_at,
+            paused: w.paused,
+            scripted: ws.length,
+            opening: ws.filter((s) => s.trigger === "commence").length,
+            delivered: ms.filter((m) => m.status === "sent" && m.direction === "in").length,
+            queued: ms.filter((m) => m.status === "scheduled").length,
+            replies: ms.filter((m) => m.status === "sent" && m.direction === "out").length,
+          };
+        }),
+    });
+  }
+  res.json({ cases: out });
+});
+
+adminRouter.post("/simulation/:caseId/weeks/:week/commence", async (req, res) => {
+  const db = createServerSupabase();
+  try {
+    const result = await commenceWeek(db, req.params.caseId, Number(req.params.week), res.locals.userId as string);
+    await deliverDue(db);
+    recordAudit({ actorId: res.locals.userId as string, eventType: "account_change", detail: { action: "sim_commence", case: req.params.caseId, week: Number(req.params.week), ...result } });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    res.status(400).json({ detail: err instanceof Error ? err.message : "Could not commence the week" });
+  }
+});
+
+adminRouter.post("/simulation/:caseId/weeks/:week/pause", async (req, res) => {
+  const db = createServerSupabase();
+  await pauseWeek(db, req.params.caseId, Number(req.params.week));
+  recordAudit({ actorId: res.locals.userId as string, eventType: "account_change", detail: { action: "sim_pause", case: req.params.caseId, week: Number(req.params.week) } });
+  res.json({ ok: true });
+});
+
+adminRouter.post("/simulation/:caseId/weeks/:week/reset", async (req, res) => {
+  const db = createServerSupabase();
+  await resetWeek(db, req.params.caseId, Number(req.params.week));
+  recordAudit({ actorId: res.locals.userId as string, eventType: "account_change", detail: { action: "sim_reset", case: req.params.caseId, week: Number(req.params.week) } });
+  res.json({ ok: true });
 });
 
 // ── POST /admin/users/:userId/reset-mfa ───────────────────────────────────────

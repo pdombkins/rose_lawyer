@@ -9,6 +9,10 @@ for it.
 
 This week you make the argument.
 
+## Your inbox this week
+
+- **Jonathan Wu** asks for the one-paragraph version of your recommendation and the single biggest risk, for Thursday's board. Write it after your pack, not before, and send it to him with James Bentley copied.
+
 ## What you are delivering
 
 A **presentation-ready pack** and a short group presentation. The pack is

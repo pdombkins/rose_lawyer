@@ -25,6 +25,12 @@ You have read access to the K&S data for your own matter and for NexaCare. Use
 it. `03-measuring-change.docx` tells you *how* to pull a baseline; it
 deliberately does not tell you what you will find.
 
+## Your inbox this week
+
+- **James Bentley** has agreed to the pilot and says he won't record time every six minutes. Reply to him: what changes first, and what does he get out of it? He is part of your coalition whether you like it or not (activity 2).
+- **Mia Rossi** asks what happens to her tracker. Her email is a row in your change impact assessment (activity 3). Answer her.
+- **Lily Chen** will sponsor your plan if it has three measurable wins. Send her your 90-day plan from activity 4.
+
 ## The five activities
 
 ### 1. Change urgency — the evidence · ~12 min

@@ -17,6 +17,14 @@ The K&S system now holds the whole matter, from intake to closing.
 
 ---
 
+## Your inbox this week
+
+- **Priya Iyer** asks whether Ostrel supports her Venture Desk case, and for the first three things it would do (activities 2 and 5).
+- **James Bentley** wants the same numbers, "unvarnished". Send both partners the same facts.
+- **Mia Rossi** asks what she would do if Clearpath takes signatures. Her email is a row in activity 3. Reply to her.
+
+---
+
 ## The five activities
 
 ### 1. Guess, then look · ~8 min

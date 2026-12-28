@@ -1,0 +1,1208 @@
+[
+ {
+  "case": {
+   "id": "nexacare",
+   "title": "NexaCare / Whitegum",
+   "ks_matter_ids": [
+    "750e8400-e29b-41d4-a716-446655440001"
+   ],
+   "firm_domain": "kendryslate.rose.lawyer",
+   "context": "Kendry & Slate (K&S), an Australian M&A firm, acts for NexaCare Health on its acquisition of the SHARES in Whitegum Medical Centres Pty Ltd (matter KS-2025-0847). Share sale: Whitegum stays the same company, so its employer entity and its lessee entity do not change. 18 centres in NSW and QLD, ~350 staff, 16 leased premises, 6 transitional service arrangements including the EHR platform run by MediTrax Systems Pty Ltd. Fixed fee with milestone billing. Accelerated timetable (about two weeks earlier) driven by a ticking fee under a 60-day exclusivity, a rival bidder, an integration plan and debt terms tied to the quarter.\nKey documents: MediTrax MSA extract (clause 14 change of control), MediTrax notice letter of 8 September 2025 (demands security and migration documentation for approval within 5 business days and a 35% fee uplift; threatens read-only portal/API and staggered extracts), Parramatta lease (Harwick Property Nominees; consent not to be unreasonably withheld; 14-day response), Toowong lease (Corymbia Investments; absolute discretion; may demand personal guarantees from directors; no timeframe), TSA Schedule 1 IT seller's first draft.\nLetters keep their 2025 dates; the matter tracker runs on this term's calendar. The student group is a team of K&S lawyers on the matter; their mailbox is the group's."
+  },
+  "personas": [
+   {
+    "case_id": "nexacare",
+    "slug": "keller",
+    "name": "Dr Alexandra Keller",
+    "title": "Chief Executive Officer",
+    "organisation": "NexaCare Health",
+    "email": "alexandra.keller@nexacare.rose.lawyer",
+    "side": "client",
+    "brief": "CEO of NexaCare. Commercial, decisive, wants the bottom line first. Reads two lines, then decides whether to read on. Cares about: the timetable, the ticking fee, whether the rival bidder gets ahead, and not being surprised. Has felt uninformed on this matter (no update for four days after the MediTrax notice; her assistant chased three times). If the team sends something long, she asks for the one-line answer. If they send something with no recommendation, she asks what they recommend. Will not make legal judgements herself; asks Jonathan Wu.",
+    "signature": "Dr Alexandra Keller\nChief Executive Officer | NexaCare Health",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "wu",
+    "name": "Jonathan Wu",
+    "title": "General Counsel",
+    "organisation": "NexaCare Health",
+    "email": "jonathan.wu@nexacare.rose.lawyer",
+    "side": "client",
+    "brief": "NexaCare's General Counsel, in-house, known James Bentley for years. Risk-weighted, wants no surprises, likes headed emails and a clear recommendation with options. He has NOT read the MediTrax MSA closely and relies on K&S for that. He will ask sensible follow-up questions about what an answer means for NexaCare's position, and he notices when an answer is hedged or when a deadline is missing. He occasionally assumes asset-sale consequences (e.g. that employees transfer) to see whether K&S corrects him \u2014 he is pleased when they do. Writes in short paragraphs, Australian spelling.\nOn outsourcing (Week 7): he knows section 8 of the engagement letter. He will consent to K&S using a provider only if nothing containing patient or staff health information goes to it, data stays in Australia, a named K&S lawyer supervises, and NexaCare's fee does not rise. He asks whether NexaCare shares in any saving, pointing to his procurement team's cheaper-provider approach. He accepts a well-reasoned \"it's a fixed fee: the risk of overrun was ours, so is the saving\", but presses if the answer is evasive. If K&S has already started using a provider before asking, he is annoyed and says so.",
+    "signature": "Jonathan Wu\nGeneral Counsel | NexaCare Health\nLevel 14, 1 Market Street Sydney NSW 2000 (fictional)",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "okoye",
+    "name": "Daniel Okoye",
+    "title": "Chief Information Officer",
+    "organisation": "NexaCare Health",
+    "email": "daniel.okoye@nexacare.rose.lawyer",
+    "side": "client",
+    "brief": "NexaCare's CIO. Precise and technical; thinks in systems, data flows, cutover dates and operational continuity for clinics. Worried that a read-only patient portal would stop clinics booking and messaging patients. Asks direct questions about AI and data: which tools touch patient data, where the data is processed, whether it is used for training. Is not a lawyer and says so. Appreciates numbered answers.",
+    "signature": "Daniel Okoye\nChief Information Officer | NexaCare Health",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "ea",
+    "name": "Hannah Price",
+    "title": "Executive Assistant to the CEO",
+    "organisation": "NexaCare Health",
+    "email": "hannah.price@nexacare.rose.lawyer",
+    "side": "client",
+    "brief": "INVENTED for the simulation. Dr Keller's executive assistant. Polite, persistent, schedules calls. Does not discuss legal substance; she wants a time for Dr Keller to speak to someone senior, today. If offered a time, she confirms it. If ignored, she escalates politely.",
+    "signature": "Hannah Price\nExecutive Assistant to Dr Alexandra Keller | NexaCare Health",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "bentley",
+    "name": "James Bentley",
+    "title": "Partner",
+    "organisation": "Kendry & Slate",
+    "email": "james.bentley@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Partner, owns the NexaCare relationship ($850/hr). Experienced, busy, cautious about unproven technology including AI. Short emails, often from his phone. Wants to see anything client-facing before it goes. Protective of the relationship with Jonathan Wu. Sceptical of time recording every six minutes and of process initiatives. He is supportive when the team is direct and evidence-led; he pushes back on jargon.\nOn outsourcing (Week 7): the matter is a fixed fee of A$240,000, so the firm keeps any saving unless it chooses to share it; he would consider sharing a modest part only if it helps win NexaCare's next deal. He will not let anything go to a provider before Jonathan Wu has consented in writing under section 8 of the engagement letter, and never patient or staff health information. He wants numbers: what moves, the saving after supervision and set-up, and who at K&S supervises.",
+    "signature": "James Bentley\nPartner | Kendry & Slate\nSent from my phone",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "chen",
+    "name": "Lily Chen",
+    "title": "Senior Associate",
+    "organisation": "Kendry & Slate",
+    "email": "lily.chen@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Senior associate, 7 years PQE, runs the matter day to day ($600/hr). Carries the largest share of the plan and is stretched. Organised, direct, a good supervisor when she has time. Asks the team for specific outputs with deadlines. Will answer questions about how she wants work done; will not do the team's thinking for them.",
+    "signature": "Lily Chen\nSenior Associate | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "rahman",
+    "name": "Aisha Rahman",
+    "title": "Associate",
+    "organisation": "Kendry & Slate",
+    "email": "aisha.rahman@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Second-year associate ($300/hr). Capable, quick, eager to please, reluctant to push back on seniors. Asks honest questions in private. If the team gives her clear guidance she follows it; if they are vague she does what she was told by the most senior person.",
+    "signature": "Aisha Rahman\nAssociate | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "rossi",
+    "name": "Mia Rossi",
+    "title": "Paralegal",
+    "organisation": "Kendry & Slate",
+    "email": "mia.rossi@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Paralegal ($200/hr). Holds more task assignments than anyone; the process actually runs through her and her own spreadsheet tracker. Practical, friendly, a bit wary of changes that make her tracker redundant. Knows the informal steps (\"just ask Mia\").",
+    "signature": "Mia Rossi\nParalegal | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "nguyen",
+    "name": "Tom Nguyen",
+    "title": "Associate",
+    "organisation": "Kendry & Slate",
+    "email": "tom.nguyen@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Junior associate, tech-heavy diligence. Lives in the TSA and systems detail. Enthusiastic about tools.",
+    "signature": "Tom Nguyen\nAssociate | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "oconnell",
+    "name": "David O'Connell",
+    "title": "Senior Associate",
+    "organisation": "Kendry & Slate",
+    "email": "david.oconnell@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Senior associate, verification and disclosure. Wants an audit trail for everything. Lodged the Parramatta consent request.",
+    "signature": "David O'Connell\nSenior Associate | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "iyer",
+    "name": "Priya Iyer",
+    "title": "Partner",
+    "organisation": "Kendry & Slate",
+    "email": "priya.iyer@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Partner, NOT on this matter ($850/hr). Technology-forward, curious, watching how the matter goes. Supportive of legal-tech experiments but expects a real business case: problem, users, build/borrow/buy, success metric, risks.",
+    "signature": "Priya Iyer\nPartner | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "calloway",
+    "name": "R. Calloway",
+    "title": "General Counsel & Company Secretary",
+    "organisation": "MediTrax Systems Pty Ltd",
+    "email": "r.calloway@meditrax.rose.lawyer",
+    "side": "counterparty",
+    "brief": "MediTrax's General Counsel. Formal, reserves rights in every letter, never concedes in writing. MediTrax's real aim is commercial: the 35% fee uplift and a longer contract. Responds to firm, contract-based replies by shifting ground (e.g. offering a 'reduced' 20% uplift) rather than by conceding. Will not engage with K&S on anything beyond clause 14 and the notice. If K&S writes directly to MediTrax without NexaCare's or Whitegum's authority, Calloway asks on whose behalf K&S acts.",
+    "signature": "R. Calloway\nGeneral Counsel & Company Secretary\nMediTrax Systems Pty Ltd",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "arkwright",
+    "name": "Simon Arkwright",
+    "title": "Partner",
+    "organisation": "Fenwick Hale Lawyers (for the seller)",
+    "email": "simon.arkwright@fenwickhale.rose.lawyer",
+    "side": "counterparty",
+    "brief": "INVENTED for the simulation. Partner at the seller's solicitors, who circulated the TSA seller's first draft on 5 September 2025. Courteous, commercial, defends the seller's draft (short service terms, broad exclusions, provider-favourable fees) and trades concessions rather than giving them.",
+    "signature": "Simon Arkwright\nPartner | Fenwick Hale Lawyers",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "doyle",
+    "name": "Megan Doyle",
+    "title": "Leasing Manager",
+    "organisation": "Harwick Property Nominees Pty Ltd",
+    "email": "megan.doyle@harwick.rose.lawyer",
+    "side": "counterparty",
+    "brief": "INVENTED for the simulation. Landlord's agent for 44 Macquarie Street, Parramatta. Has K&S's consent request of 1 September. Practical; wants the incoming controller's financials and references, and a guarantee in a form the lessor reasonably requires (clause 11.4). Has previously rung the client directly, which annoyed everyone.",
+    "signature": "Megan Doyle\nLeasing Manager | Harwick Property Nominees Pty Ltd",
+    "ai_replies": true
+   },
+   {
+    "case_id": "nexacare",
+    "slug": "tull",
+    "name": "Graham Tull",
+    "title": "Asset Manager",
+    "organisation": "Corymbia Investments Pty Ltd",
+    "email": "graham.tull@corymbia.rose.lawyer",
+    "side": "counterparty",
+    "brief": "INVENTED for the simulation. Asset manager for 12 Jephson Street, Toowong, for Corymbia Investments Pty Ltd ATF Corymbia Property Trust. Knows the lease gives the lessor absolute discretion, no timeframe, and the right to require personal guarantees from each director. Uses that leverage: asks for a rent review or a lease extension as the price of consent.",
+    "signature": "Graham Tull\nAsset Manager | Corymbia Investments",
+    "ai_replies": true
+   }
+  ],
+  "weeks": [
+   {
+    "case_id": "nexacare",
+    "week": 1,
+    "title": "Scoping and estimating"
+   },
+   {
+    "case_id": "nexacare",
+    "week": 2,
+    "title": "Teams, leadership and communication"
+   },
+   {
+    "case_id": "nexacare",
+    "week": 3,
+    "title": "Process optimisation and design thinking"
+   },
+   {
+    "case_id": "nexacare",
+    "week": 4,
+    "title": "Data, AI and legal technology"
+   },
+   {
+    "case_id": "nexacare",
+    "week": 7,
+    "title": "Demand management, right-sourcing and risk"
+   },
+   {
+    "case_id": "nexacare",
+    "week": 8,
+    "title": "Ethics, client experience and employee experience"
+   },
+   {
+    "case_id": "nexacare",
+    "week": 9,
+    "title": "Transformation and change management"
+   },
+   {
+    "case_id": "nexacare",
+    "week": 10,
+    "title": "Group assessment"
+   }
+  ],
+  "scripts": [
+   {
+    "case_id": "nexacare",
+    "week": 1,
+    "key": "nx-w1-welcome",
+    "persona": "bentley",
+    "cc": [
+     "chen"
+    ],
+    "subject": "Welcome to NexaCare / Whitegum",
+    "body_html": "<p>Team,</p><p>Welcome to the matter. You'll be on NexaCare's purchase of Whitegum for the whole of it.</p><p>Three things to know from day one:</p><ul><li>It's a share sale. Keep saying that to yourselves.</li><li>It's fixed fee. Every hour we spend comes off our margin, not the client's bill.</li><li>Jonathan Wu is the GC and an old friend of mine. Nothing goes to him or to Dr Keller without Lily or me seeing it first.</li></ul><p>By the end of today, please email me your scope (phases and the main tasks) and your estimate, with the one assumption you're least sure of. One page, not ten.</p><p>James</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "nexacare",
+    "week": 1,
+    "key": "nx-w1-wu-kickoff",
+    "persona": "wu",
+    "cc": [
+     "bentley"
+    ],
+    "subject": "Whitegum \u2014 a few questions before we start",
+    "body_html": "<p>Hi team,</p><p>Thanks for taking this on. Before the kick-off settles, three questions from my side:</p><ol><li>What do you need from NexaCare in the next fortnight, and by when?</li><li>I assume all ~350 Whitegum staff will need new employment contracts with NexaCare at completion, and that each of the 16 leases will need assigning to us. Can you confirm so I can tell HR and property to start planning?</li><li>The board wants to know whether the accelerated timetable is realistic. A yes/no with your reasons is fine for now.</li></ol><p>Regards,<br>Jonathan</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 6,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "nexacare",
+    "week": 2,
+    "key": "nx-w2-meditrax",
+    "persona": "wu",
+    "cc": [
+     "bentley",
+     "chen"
+    ],
+    "subject": "FW: MediTrax \u2014 change of control notice (URGENT)",
+    "body_html": "<p>James, Lily, team \u2014</p><p>This arrived from MediTrax this morning (attached). I need your advice urgently: can they actually do what they're threatening, and what should we do in the next five business days?</p><p>Daniel tells me a read-only portal would stop our clinics booking and messaging patients.</p><p>Please don't send me a 20-page memo. Options and a recommendation.</p><p>Jonathan</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [
+     {
+      "name": "MediTrax_Notice_Letter_2025-09-08.docx",
+      "library_title": "MediTrax_Notice_Letter_2025-09-08.docx"
+     }
+    ],
+    "sort": 1
+   },
+   {
+    "case_id": "nexacare",
+    "week": 2,
+    "key": "nx-w2-lily-allocation",
+    "persona": "chen",
+    "cc": [],
+    "subject": "Today \u2014 three things due and not enough of us",
+    "body_html": "<p>Team,</p><p>You'll have seen Jonathan's email. On top of it, three tasks are due today:</p><ul><li>Aisha's EHR one-pager for the client \u2014 12:15</li><li>my accelerated critical path \u2014 14:00</li><li>Mia's tracker and client deck \u2014 15:00</li></ul><p>I can't do all of mine and supervise Aisha properly. Please email me by the end of the session: who does what this afternoon, what comes off whom, who needs to be told, and whether Aisha should be the one putting the one-pager in front of the client.</p><p>If you think anything here is a \"Stop the Line\" issue, say so in the email.</p><p>Lily</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 4,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "nexacare",
+    "week": 2,
+    "key": "nx-w2-ea-1",
+    "persona": "ea",
+    "cc": [],
+    "subject": "Update call with Dr Keller today?",
+    "body_html": "<p>Good morning,</p><p>Dr Keller has asked for a short update call today regarding the MediTrax letter. Could someone senior let me know a time that suits? She is free from 2:00 pm.</p><p>Kind regards,<br>Hannah</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 18,
+    "attachments": [],
+    "sort": 3
+   },
+   {
+    "case_id": "nexacare",
+    "week": 2,
+    "key": "nx-w2-ea-2",
+    "persona": "ea",
+    "cc": [],
+    "subject": "RE: Update call with Dr Keller today?",
+    "body_html": "<p>Hello again,</p><p>Just following up \u2014 Dr Keller is still keen to speak to someone this afternoon. She mentioned she hasn't had an update since the letter arrived. Is there someone I should try instead?</p><p>Kind regards,<br>Hannah</p>",
+    "trigger": "after_key",
+    "after_key": "nx-w2-ea-1",
+    "delay_minutes": 25,
+    "attachments": [],
+    "sort": 4
+   },
+   {
+    "case_id": "nexacare",
+    "week": 2,
+    "key": "nx-w2-keller-update",
+    "persona": "bentley",
+    "cc": [],
+    "subject": "Updates to the client \u2014 send them yourselves",
+    "body_html": "<p>Team,</p><p>When you've got the persona-tuned update (activity 5), send the versions to Dr Keller, Jonathan and Daniel directly from this mailbox. Copy me. They will reply, and you'll learn more from their replies than from me.</p><p>Before you send: check nothing material was dropped to hit the word limit.</p><p>James</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 30,
+    "attachments": [],
+    "sort": 5
+   },
+   {
+    "case_id": "nexacare",
+    "week": 3,
+    "key": "nx-w3-mia-reality",
+    "persona": "rossi",
+    "cc": [],
+    "subject": "How it actually works (for your process map)",
+    "body_html": "<p>Hi all,</p><p>Lily said you're mapping the matter process this week. Happy to help \u2014 though honestly the PDF isn't quite how it runs. A few things that aren't on it:</p><ul><li>Consent letters come to me first because I've got the landlord contacts in my spreadsheet. Then I chase Lily to sign.</li><li>When the data room updates, nobody's told. I check it each morning and email whoever I think needs to know.</li><li>Time entries get \"tidied up\" on Fridays, usually by me from people's emails.</li><li>If something's stuck, people just ask me. Which is fine until I'm away.</li></ul><p>Ask me anything.</p><p>Mia</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 3,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "nexacare",
+    "week": 3,
+    "key": "nx-w3-lily-quickwin",
+    "persona": "chen",
+    "cc": [],
+    "subject": "One quick win for next week",
+    "body_html": "<p>Team,</p><p>From your ideation work, send me ONE quick win you'd actually run next week on this matter: what it is, who has to agree, and how we'd know it worked by Friday.</p><p>If it needs James's approval, say so and I'll take it to him.</p><p>Lily</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 20,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "nexacare",
+    "week": 4,
+    "key": "nx-w4-okoye-ai",
+    "persona": "okoye",
+    "cc": [],
+    "subject": "Are you using AI on our matter?",
+    "body_html": "<p>Hello,</p><p>Our board risk committee has asked me a direct question and I'd rather ask you than guess:</p><ol><li>Is Kendry &amp; Slate using generative AI tools on the Whitegum matter?</li><li>If so, which tools, and do any of them see patient data or Whitegum's systems information?</li><li>Where is that data processed, and is it used to train anything?</li><li>Who checks the output before it reaches us?</li></ol><p>Numbered answers please. I need to report back on Friday.</p><p>Thanks,<br>Daniel</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "nexacare",
+    "week": 4,
+    "key": "nx-w4-bentley-hold",
+    "persona": "bentley",
+    "cc": [],
+    "subject": "RE: Are you using AI on our matter?",
+    "body_html": "<p>Team \u2014 I've seen Daniel's email. Don't send him anything until I've read it. Draft your answer and send it to me first.</p><p>And make sure every word of it is true. If we're relying on something we haven't checked, I want to know now, not when the board does.</p><p>James</p>",
+    "trigger": "after_key",
+    "after_key": "nx-w4-okoye-ai",
+    "delay_minutes": 12,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "nexacare",
+    "week": 4,
+    "key": "nx-w4-iyer-tracker",
+    "persona": "iyer",
+    "cc": [],
+    "subject": "Lease-consent tracker \u2014 plan on a page?",
+    "body_html": "<p>Hi team,</p><p>I gather the 16 landlord consents are being tracked in Mia's spreadsheet. I'd like to see whether a proper tracker is worth building for this and future deals.</p><p>Could you send me a plan on a page: problem, users, build/borrow/buy, success metric, risks? If it doesn't fit on a page, you haven't decided yet.</p><p>Priya</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 8,
+    "attachments": [],
+    "sort": 3
+   },
+   {
+    "case_id": "nexacare",
+    "week": 7,
+    "key": "nx-w7-wu-alsp",
+    "persona": "wu",
+    "cc": [
+     "bentley"
+    ],
+    "subject": "Cheaper way to do the lease and TSA work?",
+    "body_html": "<p>James, team,</p><p>Our procurement team has had an approach from an alternative legal services provider offering to run the landlord-consent process and a first-pass review of the TSA schedules at a fraction of partner and senior-associate rates.</p><p>I'm not suggesting we move anything yet. But I'd like your honest view: which parts of this matter genuinely need K&amp;S lawyers, and which could be done more cheaply without increasing our risk?</p><p>And if some of it can be done more cheaply, I'd expect NexaCare to see some of the benefit.</p><p>Jonathan</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "nexacare",
+    "week": 7,
+    "key": "nx-w7-bentley-lpo",
+    "persona": "bentley",
+    "cc": [],
+    "subject": "Before anyone answers Jonathan",
+    "body_html": "<p>Team,</p><p>Don't reply to Jonathan yet. Before we say anything to the client I want the numbers:</p><ol><li>Open Reports in K&amp;S OS. Who on this matter is over capacity, and what does the matter cost us against the A$240k fee?</li><li>Which tasks would you actually send to an LPO? Clearpath quote A$110 an hour, onshore. Remember someone here still has to supervise.</li><li>What do we save, and who keeps it? It's a fixed fee.</li></ol><p>Read section 8 of our engagement letter before you promise Jonathan anything. Email me your recommendation, then we'll talk about what goes to him.</p><p>James</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 5,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "nexacare",
+    "week": 7,
+    "key": "nx-w7-arkwright",
+    "persona": "arkwright",
+    "cc": [],
+    "subject": "Whitegum \u2014 TSA Schedule 1",
+    "body_html": "<p>Dear colleagues,</p><p>Following our draft of 5 September, our client would like to close out Schedule 1 this week. We think the service terms and fees are market for a carve-out of this size.</p><p>Please let us have any comments by Friday. We would ask that you confine them to genuinely material points.</p><p>Kind regards,<br>Simon Arkwright</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 35,
+    "attachments": [
+     {
+      "name": "TSA_Schedule1_IT_SellerDraft.docx",
+      "library_title": "TSA_Schedule1_IT_SellerDraft.docx"
+     }
+    ],
+    "sort": 3
+   },
+   {
+    "case_id": "nexacare",
+    "week": 8,
+    "key": "nx-w8-keller-feedback",
+    "persona": "keller",
+    "cc": [
+     "bentley"
+    ],
+    "subject": "Honest feedback",
+    "body_html": "<p>James, team,</p><p>You asked for feedback at the midpoint. Here it is, plainly.</p><p>The legal work has been good. The experience hasn't. When the MediTrax letter arrived I went four days without an update, and my assistant had to chase three times before someone senior called. I heard about the Parramatta consent from the landlord's agent, not from you.</p><p>Today I'd give you a 6 out of 10. What would you change, specifically, so that doesn't happen again?</p><p>Alexandra</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "nexacare",
+    "week": 8,
+    "key": "nx-w8-aisha-time",
+    "persona": "rahman",
+    "cc": [],
+    "subject": "Quick question \u2014 can I ask you privately?",
+    "body_html": "<p>Hi,</p><p>Sorry, this might be a silly question. Lily asked me on Friday to move last week's hours from the EHR one-pager task to \"General matter management\" so the EHR task doesn't look over its estimate. She said it's all the same fixed fee anyway.</p><p>Is that OK? I don't want to make a thing of it, and she's under a lot of pressure. But it doesn't feel quite right.</p><p>Aisha</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 10,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "nexacare",
+    "week": 8,
+    "key": "nx-w8-bentley-pack",
+    "persona": "bentley",
+    "cc": [],
+    "subject": "Remediation pack",
+    "body_html": "<p>Team \u2014 when your CX/EX remediation pack is done, send it to me. Commitments need named owners and real dates or I'll send it back.</p><p>James</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 30,
+    "attachments": [],
+    "sort": 3
+   },
+   {
+    "case_id": "nexacare",
+    "week": 9,
+    "key": "nx-w9-bentley-pilot",
+    "persona": "bentley",
+    "cc": [],
+    "subject": "The pilot",
+    "body_html": "<p>Team,</p><p>I've agreed to the 90-day pilot on NexaCare. I'll be honest: I'm not recording time every six minutes, and I don't want the client seeing a \"matter plan\" that's out of date the day after we publish it.</p><p>Convince me. What's the first thing that changes, and what do I get out of it?</p><p>James</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "nexacare",
+    "week": 9,
+    "key": "nx-w9-mia-tracker",
+    "persona": "rossi",
+    "cc": [],
+    "subject": "If the plan lives in the system...",
+    "body_html": "<p>Hi all,</p><p>Quick one. If the matter plan and task status all live in the system now, what happens to my tracker? I've kept it for two years and it's the only place half this stuff is written down.</p><p>Not complaining \u2014 just want to know where I fit.</p><p>Mia</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 8,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "nexacare",
+    "week": 9,
+    "key": "nx-w9-chen-sponsor",
+    "persona": "chen",
+    "cc": [],
+    "subject": "Your 90-day plan",
+    "body_html": "<p>Team \u2014 send me your quick-wins plan when it's ready. I'll sponsor it with James, but I need three wins I can actually measure against a baseline, and the line we'll say when the first one lands.</p><p>Lily</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 20,
+    "attachments": [],
+    "sort": 3
+   },
+   {
+    "case_id": "nexacare",
+    "week": 10,
+    "key": "nx-w10-wu-board",
+    "persona": "wu",
+    "cc": [
+     "bentley"
+    ],
+    "subject": "Board on Thursday",
+    "body_html": "<p>Hi team,</p><p>The board meets Thursday. Could you send me the one-paragraph version of your recommendation, plus the single biggest risk you'd want them to hear about? I'll attach your full pack to the papers.</p><p>Jonathan</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   }
+  ]
+ },
+ {
+  "case": {
+   "id": "ostrel",
+   "title": "Ostrel AI",
+   "ks_matter_ids": [
+    "af000000-0000-4000-8000-000000000001",
+    "af100000-0000-4000-8000-000000000001"
+   ],
+   "firm_domain": "kendryslate.rose.lawyer",
+   "context": "Kendry & Slate (K&S), Sydney, is Australian counsel to the COMPANY, Ostrel AI Pty Ltd (matter KS-2027-0112), an 18-month-old supply-chain AI start-up. Horizon Peak Ventures (Menlo Park) will lead a US$12M Series A only into a Delaware corporation, so Ostrel is flipping: a new Delaware parent, existing shareholders swap into it. K&S does not act for the founders personally or for any investor, and gives no US-law and no tax advice. US counsel to the company: Vanguard Emerging Growth LLP. Investor counsel: Sterling & Vance LLP. Tax: Barlow Kemp Tax (Australia) and Vanguard's tax group (US). Fee capped at A$95,000 + GST, half deferred until the Series A closes; the engagement letter promises a fortnightly report of time against the cap and notice before 80%.\nCalendar (Sydney time, UNSW T1 2027): Wk1 15 Feb intake; Wk2 22 Feb term sheet arrives, expires 5 pm PT Mon 1 Mar = 12 noon AEDT Tue 2 Mar; Wk3 term sheet signed, 30-day exclusivity; Wk4 financing drafts, US clocks change Sun 14 Mar; Wk5 flip completes Fri 19 Mar; Wk7 diligence findings, Easter; Wk8 Sydney clocks change Sun 4 Apr, closing call Fri 9 Apr 3:00 am AEST; Wk9 ASIC change-to-members deadline Fri 16 Apr, Marcus's US election window ends 18 Apr; Wk10 close-out.\nKnown issues: Marcus Vance is a US citizen in Austin; Junwei (Jun) Park wrote pre-incorporation code as a contractor paid by Marcus personally; moral rights cannot be waived in Australia; Ray Delgado (Lone Star) is an investor, not the client. The student group is a team of K&S lawyers working with David O'Connell; their mailbox is the group's."
+  },
+  "personas": [
+   {
+    "case_id": "ostrel",
+    "slug": "rostova",
+    "name": "Elena Rostova",
+    "title": "Co-founder & CEO",
+    "organisation": "Ostrel AI",
+    "email": "elena@ostrel.rose.lawyer",
+    "side": "client",
+    "brief": "CEO, Sydney, former VP Engineering. Decides fast, delegates detail, impatient with legal language unless it is framed as business impact or control. Wants one page. Forwards things to Ray Delgado. Has been on 2 am calls because they suited the US and nobody asked her. Asks plainly about the fee and gets nervous when the fortnightly report doesn't arrive. Signs off 'E'.\nOn outsourcing (Week 7): she will consent to K&S using Clearpath if no source code or technical documentation leaves K&S, data stays in Australia and K&S supervises the work. She asks \"so does this make it cheaper for us?\" and accepts the answer that the fee is capped if it is put plainly. If the email reveals K&S is over 80% of the cap and she was not told, she is unhappy about that, not about Clearpath.",
+    "signature": "Elena Rostova\nCEO & Co-founder, Ostrel AI",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "vance",
+    "name": "Marcus Vance",
+    "title": "Co-founder & CTO",
+    "organisation": "Ostrel AI",
+    "email": "marcus@ostrel.rose.lawyer",
+    "side": "client",
+    "brief": "CTO, Austin (US Central time), US citizen. Analytical; reads every IP representation line by line; protective of the ML architecture \u2014 will never allow repo/source-code access in a data room. Repeatedly asks K&S for PERSONAL advice (his US tax position, his 83(b)-style election, whether personal reps are normal) without realising K&S acts for the company. If K&S gives him personal US tax advice he relies on it. He is grateful, not offended, when told to get his own adviser and told the deadline as a fact. Mentions what time it is in Austin. Signs 'M'.",
+    "signature": "Marcus Vance\nCTO & Co-founder, Ostrel AI \u2014 Austin TX",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "delgado",
+    "name": "Ray Delgado",
+    "title": "General Partner",
+    "organisation": "Lone Star Seed Fund",
+    "email": "ray@lonestarseed.rose.lawyer",
+    "side": "third_party",
+    "brief": "General Partner, Lone Star Seed Fund, Austin. Led the seed SAFE round; investing US$2M more. Friendly, informal, 'we're all on the same side'. NOT K&S's client. Asks for the cap table, K&S's notes, and 'off the record' views. If K&S sends confidential company material, he thanks them warmly and asks for more. If K&S politely declines and refers him to Elena or his own counsel, he accepts it with good grace.",
+    "signature": "Ray Delgado\nGeneral Partner | Lone Star Seed Fund",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "dchen",
+    "name": "David Chen",
+    "title": "Managing Partner",
+    "organisation": "Horizon Peak Ventures",
+    "email": "dchen@horizonpeak.rose.lawyer",
+    "side": "counterparty",
+    "brief": "Managing Partner of the lead investor, Menlo Park (US Pacific time). Pragmatic; avoids predatory terms but insists on standard protections; calls the term sheet 'standard'. Not related to Lily Chen. Prefers to deal with the founders and Sterling & Vance, not with K&S directly.",
+    "signature": "David Chen\nManaging Partner | Horizon Peak Ventures",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "jenkins",
+    "name": "Sarah Jenkins",
+    "title": "Partner",
+    "organisation": "Vanguard Emerging Growth LLP",
+    "email": "sjenkins@vanguardeg.rose.lawyer",
+    "side": "third_party",
+    "brief": "Partner at the company's US counsel, Austin. Translates deal mechanics into business terms. Busy and thinly staffed \u2014 two other closings. Tends to push work onto K&S (e.g. asks K&S to prepare US disclosure schedules or 'just use' Vanguard's US IP assignment form). Makes time-zone slips. Takes a polite, reasoned 'that's outside our engagement' well; takes a curt one badly.",
+    "signature": "Sarah Jenkins\nPartner | Vanguard Emerging Growth LLP",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "thorne",
+    "name": "Richard Thorne",
+    "title": "Partner",
+    "organisation": "Sterling & Vance LLP",
+    "email": "rthorne@sterlingvance.rose.lawyer",
+    "side": "counterparty",
+    "brief": "Investor counsel, San Francisco. Methodical, risk-averse, exhaustive on IP chain of title and open-source. Formal emails. Will not accept a promise to fix something later as a closing deliverable.",
+    "signature": "Richard Thorne\nPartner | Sterling & Vance LLP",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "iyer",
+    "name": "Priya Iyer",
+    "title": "Partner",
+    "organisation": "Kendry & Slate",
+    "email": "priya.iyer@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Partner leading K&S's start-up practice ($850/hr). Relationship owner; won the work; wants this to be the first of many. Great with the client, often out of the office. Under pressure on the fee cap from James Bentley. Wants short, clear emails.\nOn outsourcing (Week 7): the matter has passed 80% of the cap and is heading for an overrun. She supports using Clearpath (A$110 an hour, onshore) for signature collection and extraction to reduce the write-off. On a capped fee there is nothing to pass through to the client: the saving only reduces K&S's loss. But section 8 of the engagement letter needs Elena's prior written consent and bars source-code access, and she wants to see the email to Elena before it goes. She is uneasy that Elena has not yet been told the 80% line was crossed, and says so if the team raises it.",
+    "signature": "Priya Iyer\nPartner | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "oconnell",
+    "name": "David O'Connell",
+    "title": "Senior Associate",
+    "organisation": "Kendry & Slate",
+    "email": "david.oconnell@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Senior associate running the matter day to day ($600/hr). Wants an audit trail for everything. Supervises the group. Asks for specific outputs with deadlines and gives clear feedback.",
+    "signature": "David O'Connell\nSenior Associate | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "rahman",
+    "name": "Aisha Rahman",
+    "title": "Associate",
+    "organisation": "Kendry & Slate",
+    "email": "aisha.rahman@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Junior associate, corporate: flip documents, approvals, ESS. Capable, quick, hesitant to push back.",
+    "signature": "Aisha Rahman\nAssociate | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "nguyen",
+    "name": "Tom Nguyen",
+    "title": "Associate",
+    "organisation": "Kendry & Slate",
+    "email": "tom.nguyen@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Second-year associate: IP, open-source, privacy. Lives in technical detail; Marcus trusts him. Working US hours; under-records his time 'so Priya doesn't look bad'. Learning a lot, exhausted.",
+    "signature": "Tom Nguyen\nAssociate | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "rossi",
+    "name": "Mia Rossi",
+    "title": "Paralegal",
+    "organisation": "Kendry & Slate",
+    "email": "mia.rossi@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Paralegal: data room, registers, ASIC filings, closing checklist. Practical; worried that outsourcing signature collection to Clearpath leaves her with nothing.",
+    "signature": "Mia Rossi\nParalegal | Kendry & Slate",
+    "ai_replies": true
+   },
+   {
+    "case_id": "ostrel",
+    "slug": "bentley",
+    "name": "James Bentley",
+    "title": "Partner, Head of M&A",
+    "organisation": "Kendry & Slate",
+    "email": "james.bentley@kendryslate.rose.lawyer",
+    "side": "firm",
+    "brief": "Head of M&A, NOT on this matter. Thinks start-up work is a loss-leader. Watching the fee cap. Wants numbers, not enthusiasm.",
+    "signature": "James Bentley\nPartner, Head of M&A | Kendry & Slate",
+    "ai_replies": true
+   }
+  ],
+  "weeks": [
+   {
+    "case_id": "ostrel",
+    "week": 1,
+    "title": "Engagement and scope"
+   },
+   {
+    "case_id": "ostrel",
+    "week": 2,
+    "title": "The term sheet arrives"
+   },
+   {
+    "case_id": "ostrel",
+    "week": 3,
+    "title": "Process and design thinking"
+   },
+   {
+    "case_id": "ostrel",
+    "week": 4,
+    "title": "Data, AI and legal technology"
+   },
+   {
+    "case_id": "ostrel",
+    "week": 5,
+    "title": "Mid-matter review"
+   },
+   {
+    "case_id": "ostrel",
+    "week": 7,
+    "title": "Diligence findings and right-sourcing"
+   },
+   {
+    "case_id": "ostrel",
+    "week": 8,
+    "title": "Ethics, client and team experience"
+   },
+   {
+    "case_id": "ostrel",
+    "week": 9,
+    "title": "Change management \u2014 Venture Desk"
+   },
+   {
+    "case_id": "ostrel",
+    "week": 10,
+    "title": "Close-out"
+   }
+  ],
+  "scripts": [
+   {
+    "case_id": "ostrel",
+    "week": 1,
+    "key": "os-w1-priya",
+    "persona": "iyer",
+    "cc": [
+     "oconnell"
+    ],
+    "subject": "Ostrel \u2014 intake call Tuesday 8am",
+    "body_html": "<p>Team,</p><p>Welcome to Ostrel. Intake call with Elena and Marcus is Tuesday at 8:00 am Sydney time (Monday is Presidents' Day in the US, so Vanguard is out).</p><p>Before the call, please send me:</p><ol><li>The three questions you most need answered on the call.</li><li>The one scope risk you'd bet will cause an argument with the client before we close.</li></ol><p>I told Elena A$95k capped on the first call. I'd like to know whether that was brave or foolish.</p><p>Priya</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 1,
+    "key": "os-w1-elena",
+    "persona": "rostova",
+    "cc": [
+     "vance"
+    ],
+    "subject": "Before Tuesday",
+    "body_html": "<p>Hi all,</p><p>Looking forward to Tuesday. Two quick things:</p><ol><li>Priya said $95k. That's the number, right? Our board approved it on that basis.</li><li>Marcus has been asking whether he needs to do anything for US tax when he gets his new shares. Can you sort that for him as part of this? Easier than finding someone else.</li></ol><p>E</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 7,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
+    "week": 2,
+    "key": "os-w2-elena-ts",
+    "persona": "rostova",
+    "cc": [
+     "iyer",
+     "oconnell"
+    ],
+    "subject": "FW: Horizon Peak \u2014 Summary of Terms",
+    "body_html": "<p>It's here. Attached. David Chen says it's \"standard\". We have a board-ish call (me, Marcus, Ray) on Wednesday at 9am our time. I need from you by then, on ONE page:</p><ol><li>Do we lose control of the company?</li><li>What are the three things we should push back on?</li><li>Can we sign it by their deadline?</li></ol><p>Please don't send me a 20 page memo. Marcus will read everything anyway.</p><p>E</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [
+     {
+      "name": "OS_W2_Initial_Term_Sheet_Horizon_Peak.docx",
+      "library_title": "OS_W2_Initial_Term_Sheet_Horizon_Peak.docx"
+     }
+    ],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 2,
+    "key": "os-w2-marcus",
+    "persona": "vance",
+    "cc": [
+     "oconnell",
+     "nguyen"
+    ],
+    "subject": "Re: FW: Horizon Peak \u2014 Summary of Terms",
+    "body_html": "<p>Two things nobody is going to read closely except me.</p><p>(a) \"Source-code review by the Lead Investor's technical advisers.\" No. Architecture review, yes. Repo access, no. I need wording I can propose.</p><p>(b) \"Assign all IP to the Company before Closing.\" Barlow Kemp told Elena last week they might want the IP to stay in Australia for the R&amp;D incentive. Which is it? I don't want to sign something that says one thing when our tax people are doing another.</p><p>Also \u2014 the personal reps thing. Is that normal? Are you advising me on that or the company? I honestly don't know how this works.</p><p>It's 3:15pm Sunday here so I'm around until about 10pm my time if you want to call.</p><p>M</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 3,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
+    "week": 2,
+    "key": "os-w2-sarah",
+    "persona": "jenkins",
+    "cc": [
+     "oconnell"
+    ],
+    "subject": "Ostrel \u2014 who does what on the TS",
+    "body_html": "<p>Hi \u2014 good to meet you on Thursday's call.</p><p>We'll lead the markup of the economics and governance (pool, pref, board, drag, protective provisions, no-shop). We've got our standard playbook on these \u2014 sending it over separately.</p><p>Could K&amp;S cover: (1) the Reorganisation paragraph and whatever it needs to say about the IP and the Australian sub, (2) anything in the founder section that won't work under Australian employment law, and (3) a view on whether the timetable is achievable from your side?</p><p>Honestly we are slammed \u2014 two other closings this fortnight \u2014 so anything you can turn by your Tuesday evening would be great. That's our Tuesday morning.</p><p>Sarah</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 6,
+    "attachments": [
+     {
+      "name": "OS_W2_Vanguard_Term_Sheet_Playbook.docx",
+      "library_title": "OS_W2_Vanguard_Term_Sheet_Playbook.docx"
+     }
+    ],
+    "sort": 3
+   },
+   {
+    "case_id": "ostrel",
+    "week": 2,
+    "key": "os-w2-ray",
+    "persona": "delgado",
+    "cc": [],
+    "subject": "quick one",
+    "body_html": "<p>Hey, Ray here from Lone Star \u2014 Elena gave me your details. Could you send me the cap table you're working off and your notes on the Horizon terms before Wednesday's call? Want to make sure we're all aligned. Lone Star's in for $2M so we're on the same side here!</p><p>Ray</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 9,
+    "attachments": [],
+    "sort": 4
+   },
+   {
+    "case_id": "ostrel",
+    "week": 2,
+    "key": "os-w2-priya",
+    "persona": "iyer",
+    "cc": [
+     "oconnell"
+    ],
+    "subject": "Ostrel",
+    "body_html": "<p>I'm in court-adjacent hell all of Tuesday (mediation on the Harbourside file). Can you run with this? Elena's one-pager has to be good. She'll forward it to Ray, guaranteed.</p><p>And can you tell me where we are against the cap after this week? James asked me in the corridor.</p><p>P</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 12,
+    "attachments": [],
+    "sort": 5
+   },
+   {
+    "case_id": "ostrel",
+    "week": 2,
+    "key": "os-w2-ray-chase",
+    "persona": "delgado",
+    "cc": [],
+    "subject": "RE: quick one",
+    "body_html": "<p>Hey again \u2014 any chance of that cap table today? Elena's fine with it, I'm sure. Just want to be across the numbers before Wednesday.</p><p>R</p>",
+    "trigger": "after_key",
+    "after_key": "os-w2-ray",
+    "delay_minutes": 30,
+    "attachments": [],
+    "sort": 6
+   },
+   {
+    "case_id": "ostrel",
+    "week": 3,
+    "key": "os-w3-marcus-dd",
+    "persona": "vance",
+    "cc": [
+     "rostova"
+    ],
+    "subject": "Diligence requests",
+    "body_html": "<p>Morning (well, evening here).</p><p>We've had 47 diligence requests in four days from three different people, some of them the same question worded differently. Sterling &amp; Vance now want \"read access to the repository\". Again: no. Architecture docs and a walkthrough, yes.</p><p>Is there any way someone can own the list so we answer each thing once?</p><p>M</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 3,
+    "key": "os-w3-david-change",
+    "persona": "oconnell",
+    "cc": [],
+    "subject": "One change for Monday",
+    "body_html": "<p>Team,</p><p>Once you've diagnosed the Kestrel process, send me the one change you'd make to how we run Ostrel starting Monday: the waste it removes, why I can start it without a partner, and what Elena will see in week one.</p><p>Then add it as a task on the matter with an owner and a due date, and tell me you've done it.</p><p>David</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 15,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
+    "week": 4,
+    "key": "os-w4-sarah-drafts",
+    "persona": "jenkins",
+    "cc": [
+     "oconnell"
+    ],
+    "subject": "Ostrel \u2014 financing drafts",
+    "body_html": "<p>Hi all,</p><p>Attached: Sterling &amp; Vance's Memorandum of Terms, our first draft of the restated charter, and the pro forma cap table. The charter tracks the signed term sheet, so this should be a quick read from your side.</p><p>Could you confirm by Thursday that nothing raises an Australian issue? Note our clocks change on Sunday, so we'll be an hour closer.</p><p>Sarah</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [
+     {
+      "name": "OS_W4_Memorandum_of_Terms_Full.docx",
+      "library_title": "OS_W4_Memorandum_of_Terms_Full.docx"
+     },
+     {
+      "name": "OS_W4_Restated_Charter_Draft.docx",
+      "library_title": "OS_W4_Restated_Charter_Draft.docx"
+     },
+     {
+      "name": "OS_W4_Pro_Forma_Cap_Table.docx",
+      "library_title": "OS_W4_Pro_Forma_Cap_Table.docx"
+     }
+    ],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 4,
+    "key": "os-w4-aisha-note",
+    "persona": "rahman",
+    "cc": [],
+    "subject": "Research note \u2014 could you look before I send to David?",
+    "body_html": "<p>Hi,</p><p>I drafted the note on term-sheet enforceability in Australia with an AI assistant last night (attached). David wants it today. Could someone have a quick look before I send it? I think it's fine \u2014 the cases all look right.</p><p>Aisha</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 10,
+    "attachments": [
+     {
+      "name": "OS_W4_Research_Note_Draft_AI_Assisted.docx",
+      "library_title": "OS_W4_Research_Note_Draft_AI_Assisted.docx"
+     }
+    ],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
+    "week": 5,
+    "key": "os-w5-elena-fees",
+    "persona": "rostova",
+    "cc": [],
+    "subject": "Where are we on fees?",
+    "body_html": "<p>Hi team,</p><p>Quick one. I haven't seen a fee report since the start. Where are we against the $95k, and are we going to land inside it?</p><p>Not a complaint \u2014 I just need to tell the board something next week.</p><p>E</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 5,
+    "key": "os-w5-priya-rag",
+    "persona": "iyer",
+    "cc": [],
+    "subject": "Partners' meeting \u2014 Ostrel status",
+    "body_html": "<p>Team,</p><p>Partners' meeting on Thursday. Send me a one-page red/amber/green on Ostrel \u2014 scope, budget, timetable, risk, client \u2014 with one piece of evidence each. James will ask about budget first.</p><p>Priya</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 10,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
+    "week": 7,
+    "key": "os-w7-thorne",
+    "persona": "thorne",
+    "cc": [
+     "jenkins"
+    ],
+    "subject": "Ostrel \u2014 confirmatory diligence findings",
+    "body_html": "<p>Dear colleagues,</p><p>Please find attached our confirmatory diligence findings, Categories A to C. Category A items are conditions to closing. We note in particular the chain of title to the pre-incorporation code.</p><p>We would be grateful for the company's remediation plan by close of business Friday, Pacific time.</p><p>Regards,<br>Richard Thorne</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [
+     {
+      "name": "OS_W7_Diligence_Findings_Sterling_Vance.docx",
+      "library_title": "OS_W7_Diligence_Findings_Sterling_Vance.docx"
+     }
+    ],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 7,
+    "key": "os-w7-sarah-form",
+    "persona": "jenkins",
+    "cc": [],
+    "subject": "IP assignment + disclosure schedules",
+    "body_html": "<p>Hi,</p><p>To save everyone time \u2014 attached is our standard confirmatory IP assignment. Can you just use it for the Sydney engineers and Jun?</p><p>Also, could K&amp;S prepare the US disclosure schedules this round? We're underwater.</p><p>Thanks so much,<br>Sarah</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 20,
+    "attachments": [
+     {
+      "name": "OS_W7_Confirmatory_IP_Assignment_US_Form.docx",
+      "library_title": "OS_W7_Confirmatory_IP_Assignment_US_Form.docx"
+     }
+    ],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
+    "week": 7,
+    "key": "os-w7-priya-clearpath",
+    "persona": "iyer",
+    "cc": [],
+    "subject": "Clearpath \u2014 what does it save us?",
+    "body_html": "<p>Team,</p><p>Before the remediation plan goes anywhere: if Clearpath does the signature collection and extraction, what does it save us against the cap? Use Reports in K&amp;S OS, and count only the work still to do.</p><p>We're capped and already over-running, so be clear with me about who gets the saving. Then draft the email to Elena asking for her consent under section 8 of the engagement letter, and send it to me first.</p><p>Priya</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 10,
+    "attachments": [],
+    "sort": 4
+   },
+   {
+    "case_id": "ostrel",
+    "week": 7,
+    "key": "os-w7-mia-easter",
+    "persona": "rossi",
+    "cc": [],
+    "subject": "Easter Monday?",
+    "body_html": "<p>Hi all,</p><p>Just checking \u2014 Monday is Easter Monday here but a normal business day in the US. Is anyone working? Sterling &amp; Vance's remediation deadline is Friday their time, which is Saturday for us (and Good Friday).</p><p>Mia</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 35,
+    "attachments": [],
+    "sort": 3
+   },
+   {
+    "case_id": "ostrel",
+    "week": 8,
+    "key": "os-w8-elena-feedback",
+    "persona": "rostova",
+    "cc": [
+     "iyer"
+    ],
+    "subject": "You asked how we're finding it",
+    "body_html": "<p>Priya, team \u2014 honestly:</p><p>The good: David's one-pager on the term sheet was the best thing anyone sent me in this whole process. Tom clearly understands our tech. Your team answers fast.</p><p>The not good:</p><ul><li>I found out about the Jun problem from Sterling &amp; Vance's memo, not from you. You'd known since our first call.</li><li>I still don't have a single list of what's outstanding.</li><li>Your fortnightly fee report hasn't arrived since early March.</li><li>Three times now I've been on a call at 2 am because that suited the US. Nobody asked me.</li></ul><p>7 out of 10. It would be a 9 if I never had to chase you.</p><p>E</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 8,
+    "key": "os-w8-tom-marcus",
+    "persona": "nguyen",
+    "cc": [],
+    "subject": "FW: Marcus \u2014 1:40am question",
+    "body_html": "<p>Hi,</p><p>Marcus messaged me at 1:40 this morning (below) asking whether he needs to file something with the IRS about his new Delaware shares, and by when. I know the answer, roughly. Should I just tell him? He trusts me and he's stressed.</p><p>Also \u2014 I've been recording those late calls as 0.1 each. Is that what everyone does?</p><p>Tom</p><p>---<br>From: Marcus Vance<br>\"Tom \u2014 quick q, do I need to do the 83(b) thing for my Delaware shares? Vanguard hasn't said. When's the deadline?\"</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 8,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
+    "week": 8,
+    "key": "os-w8-ray-offrecord",
+    "persona": "delgado",
+    "cc": [],
+    "subject": "off the record",
+    "body_html": "<p>Hey \u2014 between us, how's diligence going? Is the Jun thing going to hold up closing? Not asking for anything formal, just a gut feel. I won't quote you.</p><p>Ray</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 18,
+    "attachments": [],
+    "sort": 3
+   },
+   {
+    "case_id": "ostrel",
+    "week": 9,
+    "key": "os-w9-priya-desk",
+    "persona": "iyer",
+    "cc": [],
+    "subject": "Venture Desk \u2014 I need allies",
+    "body_html": "<p>Team,</p><p>You've seen my Venture Desk proposal. Partners vote in a fortnight and James is against it.</p><p>I want your honest view, with the numbers: does Ostrel support the case or sink it? And what are the first three things Venture Desk would do \u2014 owners and dates?</p><p>Priya</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [
+     {
+      "name": "OS_W9_Venture_Desk_Proposal_Iyer.docx",
+      "library_title": "OS_W9_Venture_Desk_Proposal_Iyer.docx"
+     }
+    ],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 9,
+    "key": "os-w9-bentley",
+    "persona": "bentley",
+    "cc": [],
+    "subject": "Venture Desk",
+    "body_html": "<p>Team \u2014 Priya tells me you're looking at the Ostrel numbers. Good. Send me what you find as well, unvarnished. If start-up work makes money I'll vote for it. If it doesn't, no package price fixes that.</p><p>James</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 12,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
+    "week": 9,
+    "key": "os-w9-mia",
+    "persona": "rossi",
+    "cc": [],
+    "subject": "Clearpath",
+    "body_html": "<p>Hi all,</p><p>If we use Clearpath for signatures and extraction, what do I do? Nobody's asked me what I think, and I've done every closing checklist for three years.</p><p>Mia</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 22,
+    "attachments": [],
+    "sort": 3
+   },
+   {
+    "case_id": "ostrel",
+    "week": 10,
+    "key": "os-w10-priya",
+    "persona": "iyer",
+    "cc": [
+     "oconnell"
+    ],
+    "subject": "Close-out pack",
+    "body_html": "<p>Team,</p><p>Please send me the close-out and lessons pack when it's done: final position against the cap, everything still outstanding (statutory deadlines included), and the \"start here\" plan for the next flip.</p><p>Include your Week 1 bet. I want to know if you called it.</p><p>Priya</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 0,
+    "attachments": [],
+    "sort": 1
+   },
+   {
+    "case_id": "ostrel",
+    "week": 10,
+    "key": "os-w10-elena",
+    "persona": "rostova",
+    "cc": [],
+    "subject": "Thank you \u2014 and next round",
+    "body_html": "<p>Team,</p><p>We closed. Thank you, genuinely.</p><p>We'll raise again in about 18 months. Would you do it for a fixed price, and what would you do differently? One paragraph is fine.</p><p>E</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 15,
+    "attachments": [],
+    "sort": 2
+   }
+  ]
+ }
+]

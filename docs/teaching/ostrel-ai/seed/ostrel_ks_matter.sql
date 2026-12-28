@@ -1,6 +1,6 @@
 -- Ostrel AI — K&S matter install (generated, compact). Idempotent.
 -- Client, matter, 37 planned tasks + assignments, 14 calendar events. No time entries
--- (those are released weekly by ostrel_release_week.sql). Inserting the matter fires
+-- (those are released weekly when a week is commenced in Admin → Simulation). Inserting the matter fires
 -- ks.sync_matter_project(), which creates the Rose project for it.
 begin;
 insert into ks.clients (id, name, email, address) values ('af000000-0000-4000-8000-000000000002', 'Ostrel AI Pty Ltd', 'elena@ostrel.example', 'Sydney NSW') on conflict (id) do nothing;

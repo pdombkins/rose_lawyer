@@ -639,11 +639,21 @@ const [documents, setDocuments] = useState<Document[]>([]);
         console.error('Error loading task assignments:', error);
         setTaskAssignments([]);
       } else {
+        // Show each person's hours as the ledger records them, so that saving
+        // an unrelated change (a due date, a title) never moves time.
+        const { data: ledgerRows } = await supabase
+          .from('time_entries')
+          .select('user_id, hours')
+          .eq('task_id', task.id);
+        const ledgerByUser = new Map<string, number>();
+        (ledgerRows || []).forEach((r: { user_id: string | null; hours: number | null }) => {
+          if (r.user_id) ledgerByUser.set(r.user_id, (ledgerByUser.get(r.user_id) || 0) + Number(r.hours || 0));
+        });
         const assignments = (existingAssignments || []).map((assignment: any) => ({
           id: assignment.id,
           user_id: assignment.user_id,
           estimated_hours: Number(assignment.estimated_hours) || 0,
-          actual_hours: Number(assignment.actual_hours) || 0,
+          actual_hours: Math.round((ledgerByUser.get(assignment.user_id) ?? (Number(assignment.actual_hours) || 0)) * 100) / 100,
           profile: assignment.profiles
         }));
         setTaskAssignments(assignments);
@@ -740,11 +750,21 @@ const [documents, setDocuments] = useState<Document[]>([]);
           await loadMatterDocuments();
         }
 
-        // Get original assignments to compare changes
-        const { data: originalAssignments } = await supabase
-          .from('task_assignments')
-          .select('user_id, actual_hours')
+        // What is already in the ledger for this task, per fee earner. Hours
+        // changes are measured against the LEDGER, not against the assignment
+        // field: measuring against the field logged the same hours again on
+        // every save whenever the two disagreed (28 Dec 2026 — the NexaCare
+        // "Whitegum lease review" task picked up ~560 phantom hours that way).
+        const { data: ledgerRows } = await supabase
+          .from('time_entries')
+          .select('user_id, hours')
           .eq('task_id', editingTask.id);
+        const ledgerByUser = new Map<string, number>();
+        (ledgerRows || []).forEach((r: { user_id: string | null; hours: number | null }) => {
+          if (r.user_id) ledgerByUser.set(r.user_id, (ledgerByUser.get(r.user_id) || 0) + Number(r.hours || 0));
+        });
+        const currentUserId = (await supabase.auth.getUser()).data.user?.id || null;
+        const hasAssignments = taskAssignments.some(a => !!a.user_id);
 
         // Calculate totals - prioritize form inputs over task assignments
         const formEstimatedHours = parseFloat(editTaskForm.estimatedHours) || 0;
@@ -780,7 +800,11 @@ const [documents, setDocuments] = useState<Document[]>([]);
             due_date: editTaskForm.dueDate || null,
             commencement_date: editTaskForm.commencementDate || null,
             estimated_total_hours: totalEstimatedHours,
-            actual_hours: totalActualHours,
+            // With assignments, the ledger is the only record of time: the
+            // per-person entries below change it and the database recomputes
+            // the task total. Writing the total here as well logged a second
+            // 'adjustment' for the same hours.
+            ...(hasAssignments ? {} : { actual_hours: totalActualHours }),
           })
           .eq('id', editingTask.id);
 
@@ -803,12 +827,11 @@ const [documents, setDocuments] = useState<Document[]>([]);
         const timeEntriesToCreate = [];
         
         for (const assignment of taskAssignments) {
-          if (assignment.user_id && assignment.actual_hours > 0) {
-            const originalAssignment = originalAssignments?.find(orig => orig.user_id === assignment.user_id);
-            const originalHours = originalAssignment?.actual_hours || 0;
-            const hoursDifference = assignment.actual_hours - originalHours;
+          if (assignment.user_id) {
+            const ledgerHours = ledgerByUser.get(assignment.user_id) || 0;
+            const hoursDifference = Math.round(((assignment.actual_hours || 0) - ledgerHours) * 100) / 100;
             const userProfile = profiles.find(p => p.id === assignment.user_id);
-            const userRate = userProfile?.hourly_rate || 850;
+            const userRate = userProfile?.hourly_rate || Number((matter as { hourly_rate?: number | null } | null)?.hourly_rate) || 0;
             
             if (hoursDifference !== 0) {
               const description = hoursDifference > 0 
@@ -824,6 +847,7 @@ const [documents, setDocuments] = useState<Document[]>([]);
                 date: new Date().toISOString().split('T')[0],
                 billable: true,
                 hourly_rate: userRate,
+                performed_by: currentUserId,
                 source: 'task_edit'
               });
             }

@@ -24,6 +24,10 @@
 --   2025-09-08  original in-narrative date (still used by the source documents)
 --   2026-07-20  first live-calendar roll
 --   2026-09-21  T3 2026 — crisis in Week 2 (teaching period 14 Sep – 20 Nov)
+--   2027-02-22  T1 2027 — crisis in Week 2 (Week 1 = 15 Feb). Applied 28 Dec 2026 by SQL
+--               that kept Sydney clock times across the daylight-saving change
+--               (a plain interval shift moves 12:15 AEST to 13:15 AEDT). K&S
+--               NexaCare data (now the ks schema in this project) moved +76 weeks.
 --
 -- THE K&S DATABASE IS SEPARATE AND MUST BE ROLLED SEPARATELY.
 --   `kjjjlawgemmqaxgawaoe` ("Kendry & Slate OS") holds the firm-side evidence

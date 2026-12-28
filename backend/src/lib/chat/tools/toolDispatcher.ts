@@ -1,3 +1,5 @@
+import { MAIL_TOOL_NAMES } from "./mailTools";
+import { runMailTool } from "../../sim/assistant";
 import {
   getCourtlistenerCases,
   searchCourtlistenerCaseLaw,
@@ -862,6 +864,18 @@ export async function runToolCalls(
         content = `Saved to My Clauses: "${clause.title}" (id ${clause.id}).`;
       } catch (err) {
         content = `Could not save clause — ${(err as Error).message}`;
+      }
+      toolResults.push({ role: "tool", tool_call_id: tc.id, content });
+      continue;
+    }
+
+    // Simulated case-study email (28 Dec 2026): read and draft only.
+    if (MAIL_TOOL_NAMES.has(tc.function.name)) {
+      let content: string;
+      try {
+        content = await runMailTool(db, userId, tc.function.name, args);
+      } catch (err) {
+        content = `MAIL: failed — ${(err as Error).message}`;
       }
       toolResults.push({ role: "tool", tool_call_id: tc.id, content });
       continue;

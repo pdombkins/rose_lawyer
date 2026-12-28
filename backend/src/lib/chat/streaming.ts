@@ -26,6 +26,7 @@ import {
 } from "./tools/kbTools";
 import { LIST_TOOLS } from "./tools/listTools";
 import { KS_TOOLS } from "./tools/ksTools";
+import { MAIL_TOOLS } from "./tools/mailTools";
 import { getOrgContextForUser } from "../orgContext";
 import { isKnowledgeBaseConfigured } from "../knowledgeBase";
 import { calculateCostAud } from "../pricing";
@@ -247,6 +248,8 @@ export async function runLLMStream(params: {
     // calendar, matter and document writes are available in the assistant as
     // well as to agents.
     ...KS_TOOLS,
+    // Simulated case-study email: read the group's mailbox, save drafts.
+    ...MAIL_TOOLS,
     // M07 — record citations as the answer is written.
     CITE_SOURCES_TOOL,
   ];

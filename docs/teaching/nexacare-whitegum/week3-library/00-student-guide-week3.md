@@ -15,6 +15,11 @@ In the Library folder **Case file — NexaCare / Whitegum** you will find
 `NexaCare_MSA process.pdf`. That is the process map the firm actually uses.
 Do not open it until activity 2.
 
+## Your inbox this week
+
+- **Mia Rossi** describes how the matter actually runs, which is not how the process map says it runs. Use it in activity 3, and reply with questions: she knows things the document does not.
+- **Lily Chen** asks for the one quick win you would run next week. Email her your answer from activity 4.
+
 ## The five activities
 
 ### 1. Draw it from memory · ~8 min · on paper

@@ -16,6 +16,7 @@ import {
     Building2,
     Globe,
     MessageSquare,
+    Mail as MailIcon,
     Folder,
     Library,
     Table2,
@@ -31,7 +32,7 @@ import { SidebarChatItem } from "@/app/components/shared/SidebarChatItem";
 import {
     ProjectSvgIcon,
 } from "@/app/components/shared/FolderSvgIcon";
-import { listProjects } from "@/app/lib/roseApi";
+import { getMailUnread, listProjects } from "@/app/lib/roseApi";
 import { useNotifications } from "@/app/hooks/useNotifications";
 import type { Project } from "@/app/components/shared/types";
 import { cn } from "@/app/lib/utils";
@@ -52,6 +53,7 @@ const NAV_ITEMS = [
     { href: "/verify", label: "Verify", icon: BadgeCheck },
     { href: "/regwatch", label: "Regulatory", icon: Radar },
     { href: "/playbooks", label: "Playbooks", icon: ScrollText },
+    { href: "/mail", label: "Mail", icon: MailIcon },
     { href: "/notifications", label: "Notifications", icon: Bell },
 ];
 
@@ -88,6 +90,24 @@ export function AppSidebar({ isOpen, onToggle }: AppSidebarProps) {
         null,
     );
     const { unreadCount } = useNotifications(!!user);
+    // Simulated case-study email (28 Dec 2026): unread in the user's group mailbox.
+    const [mailUnread, setMailUnread] = useState(0);
+    useEffect(() => {
+        if (!user) return;
+        let cancelled = false;
+        const load = () =>
+            void getMailUnread()
+                .then((r) => {
+                    if (!cancelled) setMailUnread(r.unread);
+                })
+                .catch(() => undefined);
+        load();
+        const t = window.setInterval(load, 60_000);
+        return () => {
+            cancelled = true;
+            window.clearInterval(t);
+        };
+    }, [user, pathname]);
 
     useEffect(() => {
         if (!user) return;
@@ -272,6 +292,11 @@ export function AppSidebar({ isOpen, onToggle }: AppSidebarProps) {
                                         }`}
                                     >
                                         {label}
+                                    </span>
+                                )}
+                                {href === "/mail" && mailUnread > 0 && isOpen && (
+                                    <span className="ml-auto rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                                        {mailUnread > 99 ? "99+" : mailUnread}
                                     </span>
                                 )}
                                 {href === "/notifications" &&

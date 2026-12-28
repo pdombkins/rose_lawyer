@@ -18,6 +18,12 @@ Note SC Gen 23** (NSW Supreme Court, commenced 3 February 2025) and the joint
 statement on AI in Australian legal practice (Law Society of NSW, VLSB+C and
 LPB WA, 6 December 2024).
 
+## Your inbox this week
+
+- **Daniel Okoye** (CIO) asks whether K&S is using generative AI on the matter, which tools, where the data goes, and who checks the output. Your answer must be true, and you should be able to point to the evidence for each line (activity 4).
+- **James Bentley** then tells you not to reply to Daniel until he has seen your draft. Send it to James first.
+- **Priya Iyer** asks for the plan on a page from activity 2. Email it to her.
+
 ## The five activities
 
 ### 1. Journey-map a stakeholder · ~15 min

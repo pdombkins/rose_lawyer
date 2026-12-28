@@ -29,6 +29,23 @@ Then open **Firm** (Kendry & Slate) and find the matter **Ostrel AI — Delaware
 
 ---
 
+## Your inbox this week
+
+- **Priya Iyer** asks for the three questions you most need answered on the intake call, and the scope risk you would bet on (activity 5). Email them to her.
+- **Elena Rostova** asks two things: whether A$95,000 is "the number", and whether K&S can sort out Marcus's US tax. Reply to her. Check the engagement letter first.
+
+### Your group's mailbox
+
+- **Mail**, in the sidebar, opens your group's mailbox (for example `group-a@kendryslate.rose.lawyer`). Everyone in the group shares it.
+- Clients, the other side and your K&S colleagues email you there as the matter unfolds. Emails arrive when your tutor starts the week, and some arrive during the class, so check Mail more than once.
+- Reply, Reply all, Forward and New mail work as they do in Outlook. You can write only to people in the case study. Nothing leaves Rose, and nothing reaches a real person.
+- People reply in character, usually within a few minutes, and only to emails sent **To** them. Someone you only copy will read it but won't answer.
+- **Draft with Rose** writes a draft reply for you to edit. Rose never sends anything: a person in your group presses Send. You can also ask Rose's assistant to read the mailbox or save a draft.
+- Treat every email as going on the file. Your tutor can read your group's mailbox.
+- The people are played by an AI. They can be wrong, they have their own interests, and they will not do your thinking for you.
+
+---
+
 ## The five activities
 
 ### 1. Scavenger hunt · ~8 min

@@ -20,6 +20,12 @@ Two things worth knowing:
 - Some workflows write things (list items, saved clauses). Those pass through
   an **approval gate**. Read what you are approving before you approve it.
 
+## Your inbox this week
+
+- **Dr Alexandra Keller** gives the firm 6 out of 10 and asks what you will change. Your CX audit (activity 1) and remediation pack (activity 5) are the substance of your reply. Commit only to what you will actually do.
+- **Aisha Rahman** asks you privately whether she should move her hours to a different task, as Lily asked. This is an ethics question and an employee-experience question at once. Reply to her before you finish the class.
+- **James Bentley** asks for the remediation pack. Send it to him.
+
 ## The five activities
 
 ### 1. Client experience (CX) audit & scorecard · ~10 min

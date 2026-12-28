@@ -25,6 +25,12 @@ Rose shows a **Set up your authenticator** page.
 
 The account appears in the app as **Rose**. From now on, each time you sign in Rose asks for the current code from that entry.
 
+## 4. Find your group's mailbox · ~1 min
+
+Select **Mail** in the sidebar. This is your group's shared mailbox for the case study, for example `group-a@kendryslate.rose.lawyer`. It is empty until your tutor starts Week 1. The client, the other side and your Kendry & Slate colleagues will write to you there, and they reply in character when you write back.
+
+It is a simulation: you can write only to people in the case study, and nothing leaves Rose. It is not your UNSW email, and you won't get email notifications from it — check Mail in Rose during class.
+
 ## If something goes wrong
 
 - **"That code didn't match."** Codes change every 30 seconds — use the newest one. If it keeps failing, check your phone's date and time are set automatically.

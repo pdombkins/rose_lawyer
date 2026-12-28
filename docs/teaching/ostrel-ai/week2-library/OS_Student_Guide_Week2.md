@@ -11,7 +11,7 @@ The term sheet arrived at 7:40 this morning, Sydney time. Since then the CEO, th
 New folder: **Ostrel — Week 2 — Teams, leadership & communication**. In it:
 
 - **OS_W2_Initial_Term_Sheet_Horizon_Peak** — Horizon Peak's offer
-- **OS_W2_Inbox_Monday_22_Feb** — five messages, all before 10 am
+- **OS_W2_Inbox_Monday_22_Feb** — five messages, all before 10 am (they also arrive in your **Mail**)
 - **OS_W2_Time_Zone_Card** — who is where, and when the clocks change
 - **OS_W2_Vanguard_Term_Sheet_Playbook** — US counsel's negotiating positions
 
@@ -19,11 +19,19 @@ The playbook you will use in Rose is **Series A term sheet — founder side (OS)
 
 ---
 
+## Your inbox this week
+
+Five emails arrive in your mailbox at the start of class — the same five that were in Monday's inbox. **Activity 1 now uses your mailbox, not the document.** Answer the ones that need answering, decline the one you should not do, and remember that whatever you send Elena she will forward to Ray.
+
+Ray Delgado will chase if you don't answer him. What you send him, or don't, comes back in Week 8.
+
+---
+
 ## The five activities
 
 ### 1. Read the inbox, not the term sheet · ~8 min
 
-Open **OS_W2_Inbox_Monday_22_Feb** only. Do not open the term sheet yet.
+Open **Mail** and read the five emails that have just arrived (the same messages are in **OS_W2_Inbox_Monday_22_Feb** if you need them on paper). Do not open the term sheet yet.
 
 For each of the five messages, write one line: **who wants what, by when, and are they K&S's client?** Then put the five requests in the order you would deal with them, and name the one you would *not* do at all.
 

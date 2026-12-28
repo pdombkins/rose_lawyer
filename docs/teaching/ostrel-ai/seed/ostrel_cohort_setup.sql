@@ -15,8 +15,9 @@
 --      project is pinned to the first group rather than shared by all;
 --   c. shares every "(OS ...)" workflow with every member, read-only.
 --
--- Afterwards: re-run ostrel_release_week.sql for the current week so the
--- new projects receive the Library folder links.
+-- Afterwards: in Admin → Simulation, press Commence again for the current
+-- week. The new projects get the week's Library folder links and the new
+-- groups get the week's emails; nothing is sent twice to existing groups.
 -- Idempotent. Deletes nothing.
 -- =====================================================================
 begin;

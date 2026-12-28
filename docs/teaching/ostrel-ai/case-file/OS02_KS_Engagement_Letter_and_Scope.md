@@ -78,6 +78,15 @@ This letter is also our costs disclosure under the *Legal Profession Uniform Law
 
 Priya Iyer (partner) is responsible for the matter. David O'Connell (senior associate) will run it day to day, with Aisha Rahman, Tom Nguyen and Mia Rossi.
 
+### 8. Using other providers
+
+We will not engage anyone outside Kendry & Slate to work on the Company's matter — including a **legal process outsourcing provider**, an alternative legal services provider or a contract lawyer — **without the Company's prior written consent**. If the Company consents:
+
+- we remain responsible for the work, and a Kendry & Slate lawyer will supervise and review it;
+- the provider must keep the Company's information confidential on terms no less protective than ours;
+- we will not give the provider access to the Company's **source code** or confidential technical documentation, and any personal information will be held and processed in Australia;
+- the cap in section 5 does not change, and the Company will not bear the provider's cost.
+
 We look forward to working with you.
 
 Yours sincerely

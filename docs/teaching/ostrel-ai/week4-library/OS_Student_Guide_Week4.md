@@ -20,6 +20,13 @@ K&S does not advise on Delaware law. You are checking whether the documents are 
 
 ---
 
+## Your inbox this week
+
+- **Sarah Jenkins** sends the financing drafts and says the charter "tracks the signed term sheet". Reply after activity 1 and activity 3: what you found, and the question you need Vanguard to answer.
+- **Aisha Rahman** sends you her AI-assisted research note before it goes to David. Activity 4 is your review. Reply to her with what is wrong and what she should do about it.
+
+---
+
 ## The five activities
 
 ### 1. Predict, then extract · ~15 min

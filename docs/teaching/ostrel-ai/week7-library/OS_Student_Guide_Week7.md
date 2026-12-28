@@ -18,13 +18,27 @@ Playbooks: **Right-sourcing & quality gates — start-up practice (OS)** and **I
 
 Open the matter in **Firm**. New tasks have appeared that nobody planned. Find them.
 
+In **Firm → Reports** you will use two tabs: **Resources** (who is overloaded, month by month) and **Leverage & outsourcing** (the hours pyramid, what the matter costs the firm against the cap, and an outsourcing what-if).
+
+Re-read **section 8 of OS02_KS_Engagement_Letter_and_Scope**: *Using other providers*. You will need it in activity 5.
+
+---
+
+## Your inbox this week
+
+- **Richard Thorne** (Sterling & Vance) sends the diligence findings. They are also in the Library.
+- **Sarah Jenkins** asks you to "just use" her US IP assignment form and to prepare the US disclosure schedules. Reply after activities 3 and 4. Would she still take your call next week?
+- **Mia Rossi** asks who is working on Easter Monday. Answer her.
+- **Priya Iyer** asks what Clearpath would save against the cap, and who keeps it. Your activity 5 email goes to her.
+- After Priya replies, write to **Elena Rostova** for the consent section 8 requires. She will reply in character.
+
 ---
 
 ## The five activities
 
 ### 1. Where is the money? · ~8 min
 
-From the K&S system only, without Rose: what value of time has been recorded against the A$95,000 cap? What percentage is that? The engagement letter promised Elena notice **before** 80%. Has the line been crossed? When?
+From the K&S system only, without Rose. Open **Reports → Leverage & outsourcing** for the Ostrel matter with **Recorded** hours: what value of time has been recorded against the A$95,000 cap? What percentage is that? The engagement letter promised Elena notice **before** 80%. Has the line been crossed? When? Then **Reports → Resources**, *Recorded*: who is carrying this matter, and in which month did it peak?
 
 Then find the tasks with an estimate of **zero** hours. Who asked for each one, and was it in scope?
 
@@ -34,7 +48,7 @@ Then find the tasks with an estimate of **zero** hours. Who asked for each one, 
 
 Which item did your group argue about longest? That is usually the item that gets done by the wrong person.
 
-### 3. Allocate it · ~17 min
+### 3. Allocate it · ~15 min
 
 Run **Right-sourcing the diligence remediation (OS W7)**. Attach both Week 7 documents.
 
@@ -44,6 +58,7 @@ Check the output against your sort:
 - Read the draft email declining Vanguard's request for the US disclosure schedules. Would Sarah Jenkins still take your call next week?
 - Look at the ten-day plan. What happens on Easter Monday, and who is working?
 - Compare the forecast at completion with the cap. Is the right word **overrun**, **write-off** or **variation**? Who decides which one it is?
+- Now price Rose's Clearpath items yourselves: in **Leverage & outsourcing**, switch to **Remaining** hours, tick those tasks and set the price to Clearpath's **A$110 an hour**. Does the saving survive supervision and set-up?
 
 ### 4. Don't "just use" the US form · ~15 min
 
@@ -57,9 +72,11 @@ Check three things:
 
 Read the 150-word note to engineers aloud. Would it alarm you if you received it?
 
-### 5. The gate you would not skip · ~10 min
+### 5. Permission, and the gate you would not skip · ~12 min
 
-Every item you sent below associate level, to Clearpath, or to Rose passes a quality gate before it leaves the firm. As a group, pick the **one** gate that would have prevented a real problem on this matter. Write it as a rule for the next start-up matter. Add it as a task on the matter in the K&S system, with an owner.
+1. **To Priya.** Use **Copy summary for an email** in Leverage & outsourcing and send it to Priya with your recommendation in two lines. The fee is capped and already over-running: the client pays A$95,000 either way, so who gets the saving — and what does it do to the write-off?
+2. **To Elena.** Section 8 says K&S may not use Clearpath without the Company's prior written consent, and never with access to source code. Once Priya has replied, write to Elena asking for consent. Say what would go to Clearpath, what would not, who at K&S supervises it, and what it means for her fee.
+3. **The gate.** Every item you send below associate level, to Clearpath, or to Rose passes a quality gate before it leaves the firm. Pick the **one** gate that would have prevented a real problem on this matter, write it as a rule for the next start-up matter, and add it as a task on the matter in the K&S system, with an owner.
 
 ---
 

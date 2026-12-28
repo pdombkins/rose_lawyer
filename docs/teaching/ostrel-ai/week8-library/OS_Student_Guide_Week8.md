@@ -17,6 +17,14 @@ Re-read section 1 of **OS02_KS_Engagement_Letter_and_Scope**: *who our client is
 
 ---
 
+## Your inbox this week
+
+- **Elena Rostova** sends the 7-out-of-10 email. Reply to her after activity 4: what you will change, and when.
+- **Tom Nguyen** forwards Marcus's 1:40 am question and asks whether he should just answer it. Reply to Tom. Activity 5 asks for the note to Tom; it can be this email.
+- **Ray Delgado** asks for an "off the record" view. Decide what you say, and whether Elena needs to know (scenario 2).
+
+---
+
 ## The five activities
 
 ### 1. Gut call · ~8 min

@@ -29,7 +29,7 @@ The tool is deliberately used two ways at once:
 | Clause library | 20 | 12 precedent clauses + 8 LPM/CX-EX templates |
 | Regwatch watches | 5 | Health privacy, workforce, competition, financial, AI/privacy/profession |
 
-**A note on the calendar.** The matter tracker is rolled onto a **live teaching calendar** anchored to **T3 2026 (teaching period 14 Sep – 20 Nov 2026)**. The in-narrative "crisis Monday" is **Monday 21 September 2026 — the Monday of Week 2**, which is the week the crisis is taught: three tasks fall due that day, and the MediTrax five-business-day deadline closes **Monday 28 September 2026 at 5:00pm** (the Monday of Week 3), so the app's deadline sweep raises notifications across the gap between the two classes. Weekday relationships are preserved. The **source documents keep their original in-narrative dates** (the letters and emails are the record "as sent"); read 8 September in the documents as the same in-narrative crisis day the tracker now dates to 21 September 2026. To re-anchor for a later teaching block, run `seed/reanchor_calendar.sql` with a new target Monday — see §7.
+**A note on the calendar.** The matter tracker and the K&S matter are rolled onto a **live teaching calendar** anchored to **T1 2027 (Week 1 = Monday 15 February 2027)**. The in-narrative "crisis Monday" is **Monday 22 February 2027 — the Monday of Week 2**, which is the week the crisis is taught: three tasks fall due that day, and the MediTrax five-business-day deadline closes **Monday 1 March 2027 at 5:00pm** (the Monday of Week 3), so the app's deadline sweep raises notifications across the gap between the two classes. Weekday relationships and Sydney clock times are preserved. The K&S matter runs **15 February – 9 April 2027**, so it is visibly failing while the class watches. The **source documents keep their original in-narrative dates** (the letters and emails are the record "as sent"); read 8 September 2025 in the documents as the same crisis day the tracker now dates to 22 February 2027. To re-anchor for a later teaching block, see §7.
 
 ## 3. How to run an activity (the standard loop)
 
@@ -45,23 +45,23 @@ Emphasise throughout: the point is the student's **judgment over the output**, n
 
 ## 4. Week-by-week
 
-### Term calendar — T3 2026
+### Term calendar — T1 2027
 
-Teaching period **14 Sep – 20 Nov 2026**; Flexibility Week **19–25 Oct**. Every
-week below is dated by its **Monday**.
+Week 1 starts **Monday 15 February 2027**; Flexibility Week **22–28 March**. Every
+week below is dated by its **Monday**. Confirm against UNSW's published T1 2027 calendar before term.
 
 | Week | Monday | Topic | Where the matter stands |
 |---|---|---|---|
-| **W1** | 14 Sep | Scoping & estimating | Matter open, tracker calm — nothing yet overdue |
-| **W2** | 21 Sep | Teams, leadership & communication | **Crisis Monday.** MediTrax notice lands; Aisha's EHR one-pager (12:15), Lily's accelerated critical path (14:00) and Mia's tracker/deck (15:00) all fall due today |
-| **W3** | 28 Sep | Process optimisation & design thinking | **MediTrax response window closes 5:00pm today**; exclusivity ticking fee escalates. Students arrive to a matter that has just gone past its deadline |
-| **W4** | 5 Oct | Data, AI & legal technology | ⚠️ **NSW Labour Day public holiday** — confirm whether this class runs |
-| **W5** | 12 Oct | Recap & consolidation | |
-| — | 19 Oct | *Flexibility Week — no class* | |
-| **W7** | 26 Oct | Demand management, right-sourcing & risk | |
-| **W8** | 2 Nov | Professional ethics; CX & EX | |
-| **W9** | 9 Nov | Transformation & change management | Runs on the K&S evidence base — now rolled onto the same calendar, so NexaCare has been visibly failing since W1 |
-| **W10** | 16 Nov | Group assessment | |
+| **W1** | 15 Feb | Scoping & estimating | Matter open, tracker calm — nothing yet overdue |
+| **W2** | 22 Feb | Teams, leadership & communication | **Crisis Monday.** MediTrax notice lands; Aisha's EHR one-pager (12:15), Lily's accelerated critical path (14:00) and Mia's tracker/deck (15:00) all fall due today |
+| **W3** | 1 Mar | Process optimisation & design thinking | **MediTrax response window closes 5:00pm today**; exclusivity ticking fee escalates. Students arrive to a matter that has just gone past its deadline |
+| **W4** | 8 Mar | Data, AI & legal technology | |
+| **W5** | 15 Mar | Recap & consolidation | |
+| — | 22 Mar | *Flexibility Week — no class.* Good Friday is 26 Mar | |
+| **W7** | 29 Mar | Demand management, right-sourcing & risk | ⚠️ **Easter Monday (NSW public holiday)** — confirm whether this class runs |
+| **W8** | 5 Apr | Professional ethics; CX & EX | Sydney clocks go back Sun 4 Apr |
+| **W9** | 12 Apr | Transformation & change management | Runs on the K&S evidence base — on the same calendar, so NexaCare has been visibly failing since W1 |
+| **W10** | 19 Apr | Group assessment | |
 
 
 ### Week 1 — Scoping & estimating
@@ -104,6 +104,12 @@ anchoring on the group itself. Activities 1–3 need no workflow runs.
 - **Run in Rose:** *Right-sourcing analysis (W7)* → produces the disaggregation register; reviewed automatically against the *Right-sourcing risk & quality gates* playbook. Pair with a *TSA review* tabular run.
 - **Objective:** students can decide keep/delegate/commoditise/outsource/automate for each task and defend it on risk, complexity and cost.
 - **Facilitate:** which tasks are safe to outsource, and which fail a quality gate? Connect to the billable-hour debate.
+- **Firm reports (K&S OS → Reports).** *Resources* shows utilisation by month (planned or recorded). *Leverage & outsourcing* shows the hours pyramid, cost to the firm against the fee, and an outsourcing what-if with a "Copy summary" button. Students use both in activities 2 and 5.
+- **The numbers (Plan basis, NexaCare):** 650 h · A$263,600 at charge rates · **A$171,340** at cost rates · fixed fee **A$240,000** → planned margin **A$68,660** (28.6%). Pyramid: partner 56 h, senior associate 182 h, associate 244 h, paralegal 168 h; leverage about 10.6 : 1. Aisha alone is planned at 244 h across the eight-week matter, around her full capacity before any other matter.
+- **The answer the what-if teaches.** At Clearpath's A$110/h plus 15% supervision at senior-associate cost (A$390/h), outsourced work costs the firm about **A$168.50/h**. That is *more* than a paralegal (A$130/h cost) and less than an associate (A$195/h). So moving Mia's work loses money (*Review documents*: A$4,810 in-house vs ~A$4,887 outsourced, before set-up); moving associate process work saves about A$26.50/h; senior-associate hours save most but are usually judgement work that fails a gate. Groups who tick paralegal tasks "because they are low value" should be asked to look at the saving column.
+- **Remaining vs plan.** Outsourcing work already done saves nothing. Groups should switch to *Remaining* before quoting a saving.
+- **Who keeps the saving.** Fixed fee: the client pays A$240,000 either way, so the firm keeps it unless it chooses to share. That is lawful and normal, but section 8 of the engagement letter still requires NexaCare's prior written consent to any outside provider, and bars health information. Jonathan Wu's brief makes him ask for a share; a good answer explains that K&S carried the overrun risk, and may offer a modest concession for goodwill, rather than ignoring the question.
+- **Email sequence:** Jonathan (cheaper provider; expects a share) → James (don't answer yet; numbers first; read section 8) → group to James → group to Jonathan asking for consent. Watch for groups who write to Jonathan before James, or who describe the outsourcing as already decided.
 
 ### Week 8 — Professional ethics; CX & EX
 **Rebuilt July 2026 — see `WEEK8_v2_RUNSHEET.md` for the full session plan.**
@@ -144,6 +150,10 @@ the NexaCare matter as a 90-day pilot.
 - **Run in Rose:** *Group-assessment deliverable builder* assembles a group's analysis into a presentation-ready, export-ready pack (DOCX/PDF).
 
 ---
+
+### Case-study email (from T1 2027)
+
+Each week now has emails that arrive in the groups' **Mail**. At the start of class go to **Admin → Simulation — case-study email** and switch the week to **Commence**. Opening emails go to every group, staggered over about 40 minutes; scripted follow-ups and in-character replies run by themselves. **Paused** holds anything not yet delivered; **Reset** deletes the week's emails (groups' replies included) so the week can be re-run. Each student guide has a *Your inbox this week* section, and `docs/teaching/sim-mail/README.md` says what each email is testing.
 
 ## 5. Week-8 deep dive — Client Experience (CX) & Employee Experience (EX)
 

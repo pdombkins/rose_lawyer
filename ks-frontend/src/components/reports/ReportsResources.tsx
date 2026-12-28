@@ -1,756 +1,373 @@
-import { useState, useEffect } from "react";
+/**
+ * Reports → Resources (rewritten 28 Dec 2026).
+ *
+ * Utilisation = billable hours ÷ (business days × billable target), per fee
+ * earner per month. "Recorded" uses the time ledger; "Planned" spreads each
+ * task assignment's estimated hours across the business days between the
+ * task's start and due dates.
+ *
+ * Fixed from the previous version:
+ *  - months were compared as 'MMM yyyy' strings ("Apr 2027" < "Dec 2026"),
+ *    which mixed up past and future months;
+ *  - the window was ±6 months from today's date, so a matter running in a
+ *    different term showed nothing; it now follows the data;
+ *  - non-billable time counted towards utilisation;
+ *  - there was no way to look at one matter.
+ */
+
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { 
-  Users, 
-  Clock, 
-  TrendingUp,
-  Filter
-} from "lucide-react";
-import { 
-  getBillableTarget, 
-  UtilizationData
-} from "@/utils/utilizationCalculator";
+import { Clock, Users, BarChart3, Info } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
-import { format, subMonths, addMonths } from "date-fns";
-import { 
-  LineChart, 
-  Line, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Legend, 
-  ResponsiveContainer
-} from 'recharts';
+import { getBillableTarget } from "@/utils/utilizationCalculator";
+import {
+  LEVELS,
+  LEVEL_COLOURS,
+  type Level,
+  aud,
+  businessDaysInMonth,
+  isFeeEarner,
+  levelOf,
+  monthKey,
+  monthLabel,
+  monthsBetween,
+  spreadByMonth,
+  utilisationBand,
+} from "@/utils/ksReporting";
 
-// Import staff headshot images
-import aishaRahmanHeadshot from '@/assets/staff/aisha-rahman-headshot.jpg';
-import danielParkHeadshot from '@/assets/staff/daniel-park-headshot.jpg';
-import davidOconnellHeadshot from '@/assets/staff/david-oconnell-headshot.jpg';
-import jamesBentleyHeadshot from '@/assets/staff/james-bentley-headshot.jpg';
-import lilyChenHeadshot from '@/assets/staff/lily-chen-headshot.jpg';
-import miaRossiHeadshot from '@/assets/staff/mia-rossi-headshot.jpg';
-import priyaIyerHeadshot from '@/assets/staff/priya-iyer-headshot.jpg';
-import tomNguyenHeadshot from '@/assets/staff/tom-nguyen-headshot.jpg';
+type Person = { id: string; name: string; level: Level; charge: number; cost: number };
+type Matter = { id: string; title: string };
+type Entry = { user_id: string | null; matter_id: string; date: string; hours: number; billable: boolean | null };
+type Assignment = {
+  user_id: string | null;
+  estimated_hours: number | null;
+  task: { matter_id: string; commencement_date: string | null; due_date: string | null } | null;
+};
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: 'Partner' | 'Senior Associate' | 'Junior Associate' | 'Legal Assistant';
-  chargeRate: number;
-  costRate: number;
-  avatar: string;
-  isActive: boolean;
-}
-
-interface PivotRow {
-  userId: string;
-  userName: string;
-  role: string;
-  months: { [monthKey: string]: { historical: number; projected: number; type: 'historical' | 'projected' | 'mixed' } };
-}
-
-interface ChartData {
-  month: string;
-  [key: string]: string | number;
-}
+type Basis = "recorded" | "planned";
 
 export function ReportsResources() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [billableTarget, setBillableTarget] = useState(6);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [matters, setMatters] = useState<Matter[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [target, setTarget] = useState(6);
   const [loading, setLoading] = useState(true);
-  
-  // Filtering state - only role filter
-  const [roleFilter, setRoleFilter] = useState<string>('all');
-  
-  // Utilization type state
-  const [utilizationType, setUtilizationType] = useState<'actual' | 'projected'>('actual');
+  const [error, setError] = useState<string | null>(null);
+  const [basis, setBasis] = useState<Basis>("recorded");
+  const [matterFilter, setMatterFilter] = useState<string>("all");
+  const [levelFilter, setLevelFilter] = useState<string>("all");
 
   useEffect(() => {
-    loadResourceData();
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoading(true);
+        const [t, prof, mat, te, ta] = await Promise.all([
+          getBillableTarget(),
+          supabase.from("profiles").select("id, full_name, role, hourly_rate, cost_rate").order("full_name"),
+          supabase.from("matters").select("id, title").order("title"),
+          supabase.from("time_entries").select("user_id, matter_id, date, hours, billable"),
+          supabase
+            .from("task_assignments")
+            .select("user_id, estimated_hours, task:tasks!inner(matter_id, commencement_date, due_date)"),
+        ]);
+        if (cancelled) return;
+        if (prof.error) throw prof.error;
+        setTarget(t);
+        setPeople(
+          (prof.data || [])
+            .filter((p: { role: string | null }) => isFeeEarner(p.role))
+            .map((p: { id: string; full_name: string | null; role: string | null; hourly_rate: number | null; cost_rate: number | null }) => ({
+              id: p.id,
+              name: p.full_name || "Unknown",
+              level: levelOf(p.role),
+              charge: Number(p.hourly_rate) || 0,
+              cost: Number(p.cost_rate) || 0,
+            })),
+        );
+        setMatters((mat.data || []) as Matter[]);
+        setEntries(((te.data || []) as Entry[]).map((e) => ({ ...e, hours: Number(e.hours) || 0 })));
+        setAssignments((ta.data || []) as unknown as Assignment[]);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Could not load resource data.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const loadResourceData = async () => {
-    try {
-      setLoading(true);
-      
-      // Load billable target
-      const target = await getBillableTarget();
-      setBillableTarget(target);
-      
-      // Load user data from Supabase profiles table (filter out Peter Dombkins)
-      console.log('Fetching profiles...');
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('id, full_name, email, role, hourly_rate, cost_rate, avatar_url')
-        .neq('role', 'inactive')
-        .neq('id', '8bba6096-1be7-4cc9-bccd-98b5da79e41a') // Hide Peter Dombkins
-        .order('full_name');
+  const visiblePeople = useMemo(
+    () => people.filter((p) => levelFilter === "all" || p.level === levelFilter).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || a.name.localeCompare(b.name)),
+    [people, levelFilter],
+  );
 
-      if (profilesError) {
-        console.error('Error fetching profiles:', profilesError);
-        throw profilesError;
-      }
-
-      console.log('Profiles fetched successfully:', profilesData?.length, 'profiles');
-
-      const formattedUsers: User[] = (profilesData || []).map(profile => {
-        // Fix role mapping to handle database role formats
-        let mappedRole: 'Partner' | 'Senior Associate' | 'Junior Associate' | 'Legal Assistant' = 'Legal Assistant';
-        const roleStr = (profile.role || '').toString().toLowerCase().trim();
-        
-        if (roleStr === 'partner') mappedRole = 'Partner';
-        else if (roleStr === 'senior_associate') mappedRole = 'Senior Associate';
-        else if (roleStr === 'junior_associate' || roleStr === 'associate') mappedRole = 'Junior Associate';
-        else if (roleStr === 'paralegal' || roleStr === 'legal_assistant') mappedRole = 'Legal Assistant';
-        
-        console.log('Mapping user:', profile.full_name, 'role:', profile.role, '->', mappedRole);
-        
-        // Map names to their headshot images
-        const getAvatarUrl = (fullName: string) => {
-          const nameMap: { [key: string]: string } = {
-            'Aisha Rahman': aishaRahmanHeadshot,
-            'Daniel Park': danielParkHeadshot,
-            'David O\'Connell': davidOconnellHeadshot,
-            'James Bentley': jamesBentleyHeadshot,
-            'Lily Chen': lilyChenHeadshot,
-            'Mia Rossi': miaRossiHeadshot,
-            'Priya Iyer': priyaIyerHeadshot,
-            'Tom Nguyen': tomNguyenHeadshot
-          };
-          return nameMap[fullName] || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=150&q=80';
-        };
-        
-        return {
-          id: profile.id,
-          name: profile.full_name || 'Unknown User',
-          email: profile.email || '',
-          role: mappedRole,
-          chargeRate: profile.hourly_rate || 0,
-          costRate: profile.cost_rate || 0,
-          avatar: getAvatarUrl(profile.full_name || ''),
-          isActive: true
-        };
+  // hours[personId][month]
+  const { hours, months } = useMemo(() => {
+    const h = new Map<string, Map<string, number>>();
+    const add = (pid: string, mk: string, n: number) => {
+      if (!h.has(pid)) h.set(pid, new Map());
+      const row = h.get(pid)!;
+      row.set(mk, (row.get(mk) || 0) + n);
+    };
+    const keys: string[] = [];
+    if (basis === "recorded") {
+      entries.forEach((e) => {
+        if (!e.user_id || e.billable === false) return;
+        if (matterFilter !== "all" && e.matter_id !== matterFilter) return;
+        const mk = monthKey(e.date);
+        keys.push(mk);
+        add(e.user_id, mk, e.hours);
       });
-
-      console.log('Users formatted:', formattedUsers.length, 'users processed');
-      setUsers(formattedUsers);
-      
-    } catch (error) {
-      console.error('Error loading resource data:', error);
-      // Don't set fallback users - let the error state show
-      setUsers([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getRoleColor = (role: string) => {
-    switch (role) {
-      case 'Partner':
-        return 'bg-primary-burgundy text-primary-foreground';
-      case 'Senior Associate':
-        return 'bg-gold/20 text-gold-foreground';
-      case 'Junior Associate':
-        return 'bg-blue-500/20 text-blue-700';
-      case 'Legal Assistant':
-        return 'bg-green-500/20 text-green-700';
-      default:
-        return 'bg-muted text-muted-foreground';
-    }
-  };
-
-  const getUtilizationColor = (utilization: number) => {
-    if (utilization >= 90) return 'text-green-600';
-    if (utilization >= 70) return 'text-yellow-600';
-    return 'text-red-600';
-  };
-
-  // Create pivot data based on utilization type selection
-  const createPivotData = async (): Promise<{ pivotData: PivotRow[], monthColumns: string[] }> => {
-      console.log('Creating pivot data for utilization type:', utilizationType);
-      const userMap = new Map<string, PivotRow>();
-      const monthsSet = new Set<string>();
-
-      // Initialize user rows with correct roles
-      users.forEach(user => {
-        console.log('Initializing user:', user.name, 'with role:', user.role);
-        userMap.set(user.id, {
-          userId: user.id,
-          userName: user.name,
-          role: user.role,
-          months: {}
+    } else {
+      assignments.forEach((a) => {
+        if (!a.user_id || !a.task) return;
+        if (matterFilter !== "all" && a.task.matter_id !== matterFilter) return;
+        const est = Number(a.estimated_hours) || 0;
+        const start = a.task.commencement_date ? new Date(a.task.commencement_date) : a.task.due_date ? new Date(a.task.due_date) : null;
+        if (!start || est <= 0) return;
+        const end = a.task.due_date ? new Date(a.task.due_date) : start;
+        spreadByMonth(est, start, end).forEach((n, mk) => {
+          keys.push(mk);
+          add(a.user_id!, mk, n);
         });
       });
-
-      console.log('Initialized user map with', userMap.size, 'users');
-
-    // Generate month columns for 6 months before and 6 months after current date
-    const currentDate = new Date();
-    for (let i = -6; i <= 6; i++) {
-      const monthDate = addMonths(currentDate, i);
-      const monthKey = format(monthDate, 'MMM yyyy');
-      monthsSet.add(monthKey);
     }
+    if (keys.length === 0) return { hours: h, months: [] as string[] };
+    keys.sort();
+    return { hours: h, months: monthsBetween(keys[0], keys[keys.length - 1], 18) };
+  }, [entries, assignments, basis, matterFilter]);
 
-    console.log('Generated months:', Array.from(monthsSet));
+  const nowKey = monthKey(new Date());
 
-    try {
-      const startDate = subMonths(new Date(), 6);
-      const endDate = addMonths(new Date(), 6);
-      const currentMonth = format(new Date(), 'MMM yyyy');
+  const utilisation = (pid: string, mk: string) => {
+    const n = hours.get(pid)?.get(mk) || 0;
+    const cap = businessDaysInMonth(mk) * target;
+    return { n, pct: cap > 0 ? (n / cap) * 100 : 0 };
+  };
 
-      if (utilizationType === 'actual') {
-        // Actual utilization: use recorded time for historical months only
-        const { data: timeEntries, error: timeError } = await supabase
-          .from('time_entries')
-          .select('user_id, date, hours')
-          .gte('date', startDate.toISOString().split('T')[0])
-          .lte('date', endDate.toISOString().split('T')[0]);
-
-        console.log('Time entries query result:', {
-          timeEntriesCount: timeEntries?.length || 0,
-          error: timeError,
-          dateRange: {
-            start: startDate.toISOString().split('T')[0],
-            end: endDate.toISOString().split('T')[0]
-          },
-          sampleEntries: timeEntries?.slice(0, 3)
+  const levelChart = useMemo(
+    () =>
+      months.map((mk) => {
+        const row: Record<string, string | number> = { month: monthLabel(mk) };
+        LEVELS.forEach((l) => (row[l] = 0));
+        people.forEach((p) => {
+          const n = hours.get(p.id)?.get(mk) || 0;
+          if (n > 0) row[p.level] = Math.round(((row[p.level] as number) + n) * 10) / 10;
         });
+        return row;
+      }),
+    [months, people, hours],
+  );
 
-        if (!timeError && timeEntries) {
-          const userMonthlyHours = new Map<string, Map<string, number>>();
-          
-          console.log('Processing time entries...');
-          timeEntries.forEach(entry => {
-            if (entry.user_id) {
-              const entryDate = new Date(entry.date);
-              const monthKey = format(entryDate, 'MMM yyyy');
-              console.log('Processing entry:', { user_id: entry.user_id, date: entry.date, hours: entry.hours, monthKey });
-              
-              if (!userMonthlyHours.has(entry.user_id)) {
-                userMonthlyHours.set(entry.user_id, new Map());
-              }
-              
-              const userMonthMap = userMonthlyHours.get(entry.user_id)!;
-              const currentHours = userMonthMap.get(monthKey) || 0;
-              userMonthMap.set(monthKey, currentHours + (entry.hours || 0));
-            }
-          });
-
-          console.log('User monthly hours aggregated:', Array.from(userMonthlyHours.entries()).map(([userId, monthMap]) => 
-            [userId, Array.from(monthMap.entries())]
-          ));
-
-          // Calculate utilization for historical months only
-          userMonthlyHours.forEach((monthHours, userId) => {
-            const userRow = userMap.get(userId);
-            if (userRow) {
-              monthHours.forEach((totalHours, monthKey) => {
-                // Only show data for historical months (up to and including current month)
-                if (monthKey <= currentMonth) {
-                  const [monthName, yearStr] = monthKey.split(' ');
-                  const year = parseInt(yearStr);
-                  const month = new Date(`${monthName} 1, ${year}`).getMonth() + 1;
-                  const businessDays = getBusinessDaysInMonth(year, month);
-                  const targetHours = businessDays * billableTarget;
-                  
-                  const utilizationPercent = (totalHours / targetHours) * 100;
-                  
-                  userRow.months[monthKey] = {
-                    historical: utilizationPercent,
-                    projected: 0,
-                    type: 'historical'
-                  };
-                }
-              });
-            }
-          });
-        }
-      } else {
-        // Projected utilization: use estimated hours for all months
-        const { data: taskAssignments, error: taskError } = await supabase
-          .from('task_assignments')
-          .select(`
-            user_id,
-            estimated_hours,
-            task:tasks!inner(
-              title,
-              commencement_date,
-              due_date,
-              matter:matters!inner(status)
-            )
-          `)
-          .eq('tasks.matters.status', 'active');
-
-        console.log('Task assignments query result:', {
-          taskAssignmentsCount: taskAssignments?.length || 0,
-          error: taskError
-        });
-
-        if (!taskError && taskAssignments) {
-          taskAssignments.forEach(assignment => {
-            const { user_id, estimated_hours, task } = assignment;
-            if (user_id && task.commencement_date && estimated_hours > 0) {
-              const taskStart = new Date(task.commencement_date);
-              const taskEnd = task.due_date ? new Date(task.due_date) : addMonths(taskStart, 1);
-              
-              // Distribute hours across months between task start and end
-              let currentTaskDate = new Date(taskStart);
-              while (currentTaskDate <= taskEnd && currentTaskDate <= endDate) {
-                const monthKey = format(currentTaskDate, 'MMM yyyy');
-                const userRow = userMap.get(user_id);
-                
-                if (userRow) {
-                  if (!userRow.months[monthKey]) {
-                    userRow.months[monthKey] = { 
-                      historical: 0, 
-                      projected: 0, 
-                      type: monthKey <= currentMonth ? 'historical' : 'projected' 
-                    };
-                  }
-                  
-                  // Estimate monthly hours (divide by number of months)
-                  const totalMonths = Math.max(1, Math.ceil((taskEnd.getTime() - taskStart.getTime()) / (1000 * 60 * 60 * 24 * 30)));
-                  const monthlyHours = estimated_hours / totalMonths;
-                  
-                  const year = currentTaskDate.getFullYear();
-                  const month = currentTaskDate.getMonth() + 1;
-                  const businessDays = getBusinessDaysInMonth(year, month);
-                  const targetHours = businessDays * billableTarget;
-                  
-                  const estimatedUtilization = (monthlyHours / targetHours) * 100;
-                  
-                  if (monthKey <= currentMonth) {
-                    userRow.months[monthKey].historical += estimatedUtilization;
-                  } else {
-                    userRow.months[monthKey].projected += estimatedUtilization;
-                  }
-                }
-                
-                currentTaskDate = addMonths(currentTaskDate, 1);
-              }
-            }
-          });
-        }
-      }
-    } catch (error) {
-      console.error('Error creating pivot data:', error);
-    }
-
-    const monthColumns = Array.from(monthsSet).sort((a, b) => {
-      const [monthA, yearA] = a.split(' ');
-      const [monthB, yearB] = b.split(' ');
-      const monthOrder = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      
-      if (yearA !== yearB) {
-        return parseInt(yearA) - parseInt(yearB);
-      }
-      return monthOrder.indexOf(monthA) - monthOrder.indexOf(monthB);
-    });
-
-    const pivotData = Array.from(userMap.values());
-    return { pivotData, monthColumns };
-  };
-
-  // Helper function to calculate business days in a month
-  const getBusinessDaysInMonth = (year: number, month: number): number => {
-    const startDate = new Date(year, month - 1, 1);
-    const endDate = new Date(year, month, 0);
-    let businessDays = 0;
-    
-    for (let date = new Date(startDate); date <= endDate; date.setDate(date.getDate() + 1)) {
-      const dayOfWeek = date.getDay();
-      if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Not Sunday (0) or Saturday (6)
-        businessDays++;
-      }
-    }
-    
-    return businessDays;
-  };
-
-  // Filter pivot data by role only
-  const filterPivotData = (data: PivotRow[]): PivotRow[] => {
-    return data.filter(row => {
-      const matchesRole = roleFilter === 'all' || row.role === roleFilter;
-      return matchesRole;
-    });
-  };
-
-  // State for pivot data
-  const [pivotData, setPivotData] = useState<PivotRow[]>([]);
-  const [monthColumns, setMonthColumns] = useState<string[]>([]);
-
-  // Load pivot data
-  const loadPivotData = async () => {
-    console.log('Loading pivot data...');
-    const { pivotData: newPivotData, monthColumns: newMonthColumns } = await createPivotData();
-    console.log('Pivot data loaded:', { 
-      pivotDataLength: newPivotData.length, 
-      monthColumnsLength: newMonthColumns.length,
-      monthColumns: newMonthColumns,
-      utilizationType 
-    });
-    setPivotData(newPivotData);
-    setMonthColumns(newMonthColumns);
-  };
-
-  // Load pivot data when users, billable target, or utilization type changes
-  useEffect(() => {
-    if (users.length > 0) {
-      loadPivotData();
-    }
-  }, [users, billableTarget, utilizationType]);
-
-  const filteredPivotData = filterPivotData(pivotData);
-
-  // Create chart data based on pivot data and utilization type
-  const createChartData = (): ChartData[] => {
-    const monthsData = new Map<string, ChartData>();
-    
-    // Initialize months data from pivot data
-    filteredPivotData.forEach(row => {
-      monthColumns.forEach(month => {
-        if (!monthsData.has(month)) {
-          monthsData.set(month, { month });
-        }
-        
-        const monthData = monthsData.get(month)!;
-        const rowData = row.months[month];
-        
-        if (rowData) {
-          let utilization = 0;
-          if (utilizationType === 'actual') {
-            utilization = rowData.type === 'historical' ? rowData.historical : 0;
-          } else {
-            utilization = rowData.type === 'historical' ? rowData.historical : rowData.projected;
-          }
-          
-          if (utilization > 0) {
-            monthData[row.userName] = utilization;
-          }
-        }
-      });
-    });
-
-    // Convert to array and filter to only include months with data + buffer
-    const allChartData = Array.from(monthsData.values()).sort((a, b) => {
-      const monthOrder = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const [monthA, yearA] = a.month.split(' ');
-      const [monthB, yearB] = b.month.split(' ');
-      
-      if (yearA !== yearB) {
-        return parseInt(yearA) - parseInt(yearB);
-      }
-      
-      return monthOrder.indexOf(monthA) - monthOrder.indexOf(monthB);
-    });
-
-    // Find months with non-zero utilization data
-    const nonZeroMonths = allChartData.filter(monthData => 
-      users.some(user => {
-        const value = monthData[user.name];
-        return value && typeof value === 'number' && value > 0;
-      })
-    );
-
-    if (nonZeroMonths.length === 0) {
-      return [];
-    }
-
-    // Find the date range of non-zero months
-    const nonZeroIndices = nonZeroMonths.map(nonZeroRow => 
-      allChartData.findIndex(row => row.month === nonZeroRow.month)
-    );
-    
-    const minIndex = Math.min(...nonZeroIndices);
-    const maxIndex = Math.max(...nonZeroIndices);
-    
-    // Add buffer months (one before and after)
-    const startIndex = Math.max(0, minIndex - 1);
-    const endIndex = Math.min(allChartData.length - 1, maxIndex + 1);
-    
-    // Return the filtered data with buffer months
-    return allChartData.slice(startIndex, endIndex + 1);
-  };
-
-  const chartData = createChartData();
-
-  // Generate colors for each lawyer
-  const generateLawyerColors = () => {
-    const colors = [
-      'hsl(var(--primary-burgundy))',
-      'hsl(var(--gold))', 
-      '#8B5CF6',
-      '#10B981',
-      '#F59E0B',
-      '#EF4444',
-      '#3B82F6',
-      '#84CC16',
-      '#F97316',
-      '#06B6D4'
-    ];
-    
-    const lawyerColors: { [key: string]: string } = {};
-    users.forEach((user, index) => {
-      lawyerColors[user.name] = colors[index % colors.length];
-    });
-    
-    return lawyerColors;
-  };
-
-  const lawyerColors = generateLawyerColors();
+  if (loading) return <div className="py-12 text-center text-muted-foreground">Loading resource data…</div>;
+  if (error) return <div className="py-12 text-center text-red-600">{error}</div>;
 
   return (
     <div className="space-y-6">
-      {/* Billable Target Display - Read Only */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Clock className="w-5 h-5 mr-2" />
-            Current Billable Target
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold text-primary-burgundy">
-            {billableTarget} hours per day
-          </div>
-          <p className="text-sm text-muted-foreground mt-2">
-            This target is used for all utilization calculations.
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Team Members Display - Read Only */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <Users className="w-5 h-5 mr-2" />
-            Team Members & Rates
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {users.map((user) => (
-              <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg">
-                <div className="flex items-center space-x-4">
-                  <img 
-                    src={user.avatar} 
-                    alt={user.name}
-                    className="w-10 h-10 rounded-full object-cover"
-                  />
-                  <div>
-                    <div className="font-medium">{user.name}</div>
-                    <div className="text-sm text-muted-foreground">{user.email}</div>
-                  </div>
-                  <Badge className={getRoleColor(user.role)}>
-                    {user.role}
-                  </Badge>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm font-medium">
-                    Charge: ${user.chargeRate.toFixed(2)}/hr
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    Cost: ${user.costRate.toFixed(2)}/hr
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Utilization Overview - Read Only Pivot Table */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center">
-              <Clock className="w-5 h-5 mr-2" />
-              Resource Utilization Matrix
-            </CardTitle>
-            <div className="flex items-center space-x-2">
-              <Select value={utilizationType} onValueChange={(value: 'actual' | 'projected') => setUtilizationType(value)}>
-                <SelectTrigger className="w-64">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="actual">Actual utilisation (based on recorded time)</SelectItem>
-                  <SelectItem value="projected">Projected utilisation (based on estimated time)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {/* Filter - Role only */}
-          <div className="flex items-center space-x-4 mb-6">
-            <div className="flex items-center space-x-2">
-              <Filter className="w-4 h-4" />
-              <Label>Filter by role:</Label>
-            </div>
-            <div className="w-48">
-              <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Filter by role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Roles</SelectItem>
-                  <SelectItem value="Partner">Partner</SelectItem>
-                  <SelectItem value="Senior Associate">Senior Associate</SelectItem>
-                  <SelectItem value="Junior Associate">Junior Associate</SelectItem>
-                  <SelectItem value="Legal Assistant">Legal Assistant</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="text-center py-8">Loading utilization data...</div>
-          ) : filteredPivotData.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              No utilization data found for the selected filters.
-              <div className="text-xs mt-2">
-                Debug: {pivotData.length} total users, {monthColumns.length} months, filter: {roleFilter}
-              </div>
-            </div>
-          ) : (
-            <div className="overflow-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="sticky left-0 bg-background min-w-48">Resource</TableHead>
-                    <TableHead className="sticky left-48 bg-background min-w-32">Role</TableHead>
-                    {monthColumns.map(month => (
-                      <TableHead key={month} className="text-center min-w-24">
-                        {month}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredPivotData.map((row) => (
-                    <TableRow key={row.userId}>
-                      <TableCell className="sticky left-0 bg-background font-medium border-r">
-                        {row.userName}
-                      </TableCell>
-                      <TableCell className="sticky left-48 bg-background border-r">
-                        <Badge className={getRoleColor(row.role)} variant="secondary">
-                          {row.role}
-                        </Badge>
-                      </TableCell>
-                      {monthColumns.map(month => {
-                        const monthData = row.months[month];
-                        return (
-                          <TableCell key={month} className="text-center">
-                            {monthData ? (
-                              <div className="space-y-1">
-                                {monthData.type === 'mixed' ? (
-                                  <>
-                                    <div className={`text-xs ${getUtilizationColor(monthData.historical)}`}>
-                                      H: {monthData.historical.toFixed(1)}%
-                                    </div>
-                                    <div className={`text-xs ${getUtilizationColor(monthData.projected)}`}>
-                                      P: {monthData.projected.toFixed(1)}%
-                                    </div>
-                                  </>
-                                ) : (
-                                  <div className={`text-sm ${getUtilizationColor(
-                                    monthData.type === 'historical' ? monthData.historical : monthData.projected
-                                  )}`}>
-                                    {monthData.type === 'historical' 
-                                      ? monthData.historical.toFixed(1) 
-                                      : monthData.projected.toFixed(1)
-                                    }%
-                                    <div className="text-xs text-muted-foreground">
-                                      {monthData.type === 'historical' ? '(H)' : '(P)'}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="text-muted-foreground">-</span>
-                            )}
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-          
-          <div className="mt-4 text-sm text-muted-foreground">
-            <div className="flex items-center space-x-4">
-              <span>(H) = Historical</span>
-              <span>(P) = Projected</span>
-              <span className="text-green-600">≥90% = Excellent</span>
-              <span className="text-yellow-600">70-89% = Good</span>
-              <span className="text-red-600">&lt;70% = Below Target</span>
-              {utilizationType === 'actual' && <span className="font-medium">Showing only historical data for current calculation type</span>}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Monthly Utilization Line Graph - Read Only */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="flex items-center">
-              <TrendingUp className="w-5 h-5 mr-2" />
-              Monthly Utilization Trends
-            </CardTitle>
-            <Select value={utilizationType} onValueChange={(value: 'actual' | 'projected') => setUtilizationType(value)}>
+        <CardContent className="flex flex-wrap items-end gap-6 pt-6">
+          <div className="space-y-1">
+            <Label>Hours</Label>
+            <Select value={basis} onValueChange={(v: Basis) => setBasis(v)}>
               <SelectTrigger className="w-64">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="actual">Actual utilisation (based on recorded time)</SelectItem>
-                <SelectItem value="projected">Projected utilisation (based on estimated time)</SelectItem>
+                <SelectItem value="recorded">Recorded (billable time in the ledger)</SelectItem>
+                <SelectItem value="planned">Planned (estimates spread over task dates)</SelectItem>
               </SelectContent>
             </Select>
           </div>
+          <div className="space-y-1">
+            <Label>Matter</Label>
+            <Select value={matterFilter} onValueChange={setMatterFilter}>
+              <SelectTrigger className="w-80">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All matters you can see</SelectItem>
+                {matters.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label>Level</Label>
+            <Select value={levelFilter} onValueChange={setLevelFilter}>
+              <SelectTrigger className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All levels</SelectItem>
+                {LEVELS.map((l) => (
+                  <SelectItem key={l} value={l}>
+                    {l}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <p className="ml-auto max-w-md text-xs text-muted-foreground">
+            <Info className="mr-1 inline h-3.5 w-3.5" />
+            Target: <strong>{target} billable hours a day</strong>. Only matters you can see are counted, so firm-wide utilisation is
+            understated — read these figures as one matter's share of each person's capacity.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Clock className="mr-2 h-5 w-5" />
+            Utilisation by month
+          </CardTitle>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="text-center py-8">Loading chart data...</div>
-          ) : chartData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={400}>
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis 
-                  label={{ value: 'Utilization %', angle: -90, position: 'insideLeft' }}
-                />
-                <Tooltip 
-                  formatter={(value, name) => [`${value}%`, name]}
-                />
-                <Legend />
-                {users.map((user) => (
-                  <Line 
-                    key={user.id}
-                    type="monotone" 
-                    dataKey={user.name} 
-                    stroke={lawyerColors[user.name]}
-                    strokeWidth={2}
-                    connectNulls={false}
-                    dot={{ r: 4 }}
-                  />
-                ))}
-              </LineChart>
-            </ResponsiveContainer>
+          {months.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              No {basis === "recorded" ? "billable time has been recorded" : "estimated hours are planned"} for this selection.
+            </p>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              No utilization data available for chart
+            <div className="overflow-x-auto">
+              <table className="w-full border-separate border-spacing-1 text-sm">
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 bg-background px-2 text-left font-medium">Fee earner</th>
+                    {months.map((mk) => (
+                      <th key={mk} className={`min-w-20 px-1 text-center text-xs font-medium ${mk === nowKey ? "text-primary-burgundy" : "text-muted-foreground"}`}>
+                        {monthLabel(mk)}
+                        {mk === nowKey && <div className="text-[10px]">this month</div>}
+                      </th>
+                    ))}
+                    <th className="px-2 text-right text-xs font-medium text-muted-foreground">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visiblePeople.map((p) => {
+                    const total = months.reduce((s, mk) => s + (hours.get(p.id)?.get(mk) || 0), 0);
+                    return (
+                      <tr key={p.id}>
+                        <td className="sticky left-0 bg-background px-2 py-1">
+                          <div className="font-medium">{p.name}</div>
+                          <div className="text-xs text-muted-foreground">{p.level}</div>
+                        </td>
+                        {months.map((mk) => {
+                          const { n, pct } = utilisation(p.id, mk);
+                          const band = utilisationBand(pct);
+                          return (
+                            <td
+                              key={mk}
+                              className="rounded px-1 py-1.5 text-center"
+                              style={{ background: band.bg, color: band.fg }}
+                              title={`${p.name}, ${monthLabel(mk)}: ${n.toFixed(1)} h of ${(businessDaysInMonth(mk) * target).toFixed(0)} h capacity`}
+                            >
+                              {n > 0 ? (
+                                <>
+                                  <div className="font-semibold">{Math.round(pct)}%</div>
+                                  <div className="text-[10px] opacity-80">{n.toFixed(1)} h</div>
+                                </>
+                              ) : (
+                                "–"
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="px-2 text-right font-medium">{total.toFixed(1)} h</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                {[30, 65, 95, 120].map((v) => {
+                  const b = utilisationBand(v);
+                  return (
+                    <span key={v} className="flex items-center gap-1.5">
+                      <span className="inline-block h-3 w-5 rounded" style={{ background: b.bg, border: "1px solid hsl(0 0% 85%)" }} />
+                      {b.label}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {months.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <BarChart3 className="mr-2 h-5 w-5" />
+              Hours by level, by month
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">Who is doing the work. A healthy pyramid has most hours at the bottom.</p>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={320}>
+              <BarChart data={levelChart} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 12 }} label={{ value: "Hours", angle: -90, position: "insideLeft", fontSize: 12 }} />
+                <Tooltip formatter={(v: number, name: string) => [`${v} h`, name]} />
+                <Legend />
+                {LEVELS.map((l) => (
+                  <Bar key={l} dataKey={l} stackId="h" fill={LEVEL_COLOURS[l]} />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center">
+            <Users className="mr-2 h-5 w-5" />
+            Team and rates
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Charge rate is what the client is billed per hour. Cost rate is what an hour costs the firm (salary and overheads).
+          </p>
+        </CardHeader>
+        <CardContent>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="py-2">Fee earner</th>
+                <th>Level</th>
+                <th className="text-right">Charge rate</th>
+                <th className="text-right">Cost rate</th>
+                <th className="text-right">Margin per hour</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visiblePeople.map((p) => (
+                <tr key={p.id} className="border-b last:border-0">
+                  <td className="py-2 font-medium">{p.name}</td>
+                  <td>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: LEVEL_COLOURS[p.level] }} />
+                      {p.level}
+                    </span>
+                  </td>
+                  <td className="text-right">{aud(p.charge)}</td>
+                  <td className="text-right">{aud(p.cost)}</td>
+                  <td className="text-right">{aud(p.charge - p.cost)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </CardContent>
       </Card>
     </div>

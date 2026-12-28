@@ -6,6 +6,13 @@ This week's guide is an assessment brief rather than a set of timed activities. 
 
 ---
 
+## Your inbox this week
+
+- **Priya Iyer** asks for the close-out pack. Send it to her when it is done.
+- **Elena Rostova** asks whether K&S would run the next round for a fixed price, and what you would do differently. Reply in one paragraph. It should agree with the "next matter" plan in your pack.
+
+---
+
 ## The task
 
 Produce a **matter close-out and lessons-learned pack** for the Ostrel AI flip and Series A, addressed to Priya Iyer and the K&S partners. It must contain:

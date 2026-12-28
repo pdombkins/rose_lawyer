@@ -2954,3 +2954,135 @@ export async function setAllGroupsResponseDefaults(
         body: JSON.stringify({ defaults, locked }),
     });
 }
+
+// ---------------------------------------------------------------------------
+// Simulated case-study email (28 Dec 2026) — the Mail page
+// ---------------------------------------------------------------------------
+
+export type MailAddr = { name: string; email: string };
+
+export type MailMailbox = {
+    groupId: string;
+    groupName: string;
+    caseId: string;
+    caseTitle: string;
+    address: string;
+    displayName: string;
+    unread: number;
+};
+
+export type MailFolder = "inbox" | "sent" | "drafts" | "flagged";
+
+export type MailListItem = {
+    id: string;
+    threadId: string;
+    direction: "in" | "out";
+    fromName: string;
+    fromEmail: string;
+    to: MailAddr[];
+    subject: string;
+    preview: string;
+    date: string;
+    read: boolean;
+    flagged: boolean;
+    hasAttachments: boolean;
+    status: "draft" | "sent";
+    draftedByAssistant: boolean;
+};
+
+export type MailMessage = {
+    id: string;
+    direction: "in" | "out";
+    fromName: string;
+    fromEmail: string;
+    to: MailAddr[];
+    cc: MailAddr[];
+    subject: string;
+    bodyHtml: string;
+    status: "draft" | "sent";
+    date: string;
+    flagged: boolean;
+    attachments: { name: string; library_title?: string }[];
+    draftedByAssistant: boolean;
+    inReplyTo: string | null;
+};
+
+export type MailPerson = { name: string; email: string; title: string; organisation: string; side: string };
+
+const mb = (box: { groupId: string; caseId: string }) => `/mail/${box.groupId}/${box.caseId}`;
+
+export async function listMailboxesApi(): Promise<{ mailboxes: MailMailbox[] }> {
+    return apiRequest(`/mail/mailboxes`);
+}
+
+export async function getMailUnread(): Promise<{ unread: number }> {
+    return apiRequest(`/mail/unread`);
+}
+
+export async function getMailDirectory(box: MailMailbox): Promise<{ people: MailPerson[] }> {
+    return apiRequest(`${mb(box)}/directory`);
+}
+
+export async function listMailMessages(box: MailMailbox, folder: MailFolder, q = ""): Promise<{ messages: MailListItem[] }> {
+    return apiRequest(`${mb(box)}/messages?folder=${folder}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+}
+
+export async function getMailThread(box: MailMailbox, threadId: string): Promise<{ thread: { id: string; subject: string }; messages: MailMessage[] }> {
+    return apiRequest(`${mb(box)}/threads/${threadId}`);
+}
+
+export type MailOutgoing = {
+    to: MailAddr[];
+    cc: MailAddr[];
+    subject: string;
+    bodyText: string;
+    threadId?: string | null;
+    inReplyTo?: string | null;
+    draftId?: string | null;
+};
+
+export async function sendMail(box: MailMailbox, m: MailOutgoing): Promise<{ ok: boolean; messageId: string; threadId: string }> {
+    return apiRequest(`${mb(box)}/send`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m) });
+}
+
+export async function saveMailDraft(box: MailMailbox, m: MailOutgoing): Promise<{ ok: boolean; messageId: string; threadId: string }> {
+    return apiRequest(`${mb(box)}/drafts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m) });
+}
+
+export async function discardMailDraft(box: MailMailbox, id: string): Promise<void> {
+    await apiRequest(`${mb(box)}/drafts/${id}`, { method: "DELETE" });
+}
+
+export async function flagMail(box: MailMailbox, id: string, flagged: boolean): Promise<void> {
+    await apiRequest(`${mb(box)}/messages/${id}/flag`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ flagged }) });
+}
+
+export async function markMailRead(box: MailMailbox, id: string, read: boolean): Promise<void> {
+    await apiRequest(`${mb(box)}/messages/${id}/read`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ read }) });
+}
+
+export async function draftMailWithRose(box: MailMailbox, threadId: string, instructions?: string): Promise<{ text: string }> {
+    return apiRequest(`${mb(box)}/threads/${threadId}/draft-with-rose`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ instructions }) });
+}
+
+// Admin — simulation weeks
+export type SimWeekStatus = {
+    week: number;
+    title: string;
+    commencedAt: string | null;
+    paused: boolean;
+    scripted: number;
+    opening: number;
+    delivered: number;
+    queued: number;
+    replies: number;
+};
+export type SimCaseStatus = { id: string; title: string; groups: number; releases?: boolean; weeks: SimWeekStatus[] };
+export type SimRelease = { folders_linked?: number; tasks_created?: number; assignments_created?: number; time_entries_released?: number; task_statuses_set?: number };
+
+export async function adminGetSimulation(): Promise<{ cases: SimCaseStatus[] }> {
+    return apiRequest(`/admin/simulation`);
+}
+export async function adminSimulationAction(caseId: string, week: number, action: "commence" | "pause" | "reset"): Promise<{ ok: boolean; groups?: number; queued?: number; release?: SimRelease | null }> {
+    return apiRequest(`/admin/simulation/${caseId}/weeks/${week}/${action}`, { method: "POST" });
+}

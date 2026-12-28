@@ -72,14 +72,23 @@ Week 1 Monday is taken from UNSW's published T1 2027 start date of 15 February. 
 
 Content SQL and the K&S matter are installed. The release script has been run for **Week 1**, which links only the case-file and Week 1 folders and releases no time entries.
 
-### 4.2 Each week, before class
+### 4.2 Each week: one switch
 
-Run `seed/ostrel_release_week.sql` in the Supabase SQL editor (project Rose.Lawyer), after changing the one line marked `>>>` to the week number. It is idempotent and forward-only. It does four things:
+At the start of class, go to **Admin → Simulation — case-study email** and switch that week to **Commence**. That is the whole weekly step. It does, in order:
 
-1. links that week's folder to every project mapped to the matter;
-2. releases the time entries dated before that Monday;
-3. creates the scope-creep tasks once they have "happened";
-4. resets each task's status to what it was on that Monday.
+1. **Releases the week** for every group's project on the matter:
+   - links that week's Library folder;
+   - releases the time entries dated before that Monday;
+   - creates the scope-creep tasks once they have "happened";
+   - sets each task's status to what it was on that Monday.
+2. **Sends the week's emails** to every group's mailbox, staggered over about 40 minutes. Follow-ups and in-character replies then run by themselves.
+
+If the release fails, no emails are sent and the Admin page shows the error. Commencing again is harmless: the release is idempotent and forward-only, and no email is ever sent twice.
+
+**Paused** holds emails not yet delivered. It does not take documents back.
+**Reset** deletes the week's emails, including the groups' replies, so the week can be re-run. Released documents, tasks and time stay released.
+
+There is no switch for Week 6 (the flexibility week). Week 7's Commence releases everything up to Week 7. See `docs/teaching/sim-mail/README.md` for what each email is testing. The release logic is the database function `ostrel_release_week(week)`. `seed/ostrel_release_week.sql` is kept only as a manual fallback.
 
 ### 4.3 When the cohort exists
 
@@ -204,6 +213,9 @@ Time is recorded at charge-out rates. Cap A$95,000; 80% = A$76,000.
 - **Jun Park:** a contractor paid by Marcus personally. Absent writing, Jun probably still owns his contribution, and Marcus owns his own. An assignment requires signed writing (s 196(3)) [verify].
 - **Vanguard's request for the US disclosure schedules:** outside scope (engagement letter §3). Decline, or vary in writing.
 - **Easter:** Mon 29 Mar is a holiday in NSW and a business day in the US. Remediation plan was due COB Fri 26 Mar Pacific (Good Friday in Sydney).
+- **Firm reports.** Activity 1 now uses K&S OS → Reports: *Leverage & outsourcing* (Recorded) for value against the cap, *Resources* for who carried the matter. Activities 3 and 5 use the outsourcing what-if.
+- **Clearpath economics.** At A$110/h plus 15% supervision at senior-associate cost (A$390/h), outsourced work costs the firm about A$168.50/h: more than Mia (A$130/h cost), less than Aisha or Tom (A$195/h). Signature collection moved off Mia saves nothing; extraction moved off a junior associate saves about A$26.50/h. Students must use *Remaining* hours: work already done saves nothing.
+- **Who keeps the saving.** The fee is capped at A$95,000 and the matter is already over-running, so a saving only reduces K&S's write-off. There is nothing to pass through. Section 8 of the engagement letter (added Dec 2026) still requires Elena's prior written consent and bars source-code access. Elena's brief makes her ask "does this make it cheaper for us?"; a good email answers plainly. If the email reveals the 80% line was crossed without notice, she reacts to that, which is the Week 8 complaint arriving early.
 
 ### Week 8: the six scenarios
 

@@ -68,7 +68,9 @@ You are not playing all of these. You are working alongside them.
 | **Tom Nguyen** | Junior associate, tech-heavy diligence | | Lives in the TSA and the systems detail |
 | **David O'Connell** | Senior associate, verification and disclosure | | Wants an audit trail for everything |
 | **Priya Iyer** | Partner, *not* on this matter | $850/hr | Technology-forward. Watching how this goes |
-| **NexaCare General Counsel** | The client | | Has known Bentley personally since before she moved in-house |
+| **Dr Alexandra Keller** | NexaCare's CEO — the client | | Commercial, decisive, bottom line first |
+| **Jonathan Wu** | NexaCare's General Counsel — the client | | Has known Bentley personally since before he moved in-house |
+| **Daniel Okoye** | NexaCare's CIO — the client | | Precise and technical; cares about the clinics' systems staying up |
 
 ---
 
@@ -79,8 +81,9 @@ Two places to look. Your **group's project** — *NexaCare — Whitegum Acquisit
 **Library** holds the documents, in a folder called **Case file — NexaCare /
 Whitegum**, shared across the whole class.
 
-**Five source documents** in that folder:
+**Six source documents** in that folder:
 
+- `KS_Engagement_Letter_NexaCare.docx` — **our engagement letter**: scope, assumptions, the A$240,000 fixed fee, and the rules on using other providers. Read it first; it is the contract you are working to all term
 - `MediTrax_MSA_Extract.docx` — the master services agreement with the EHR vendor
 - `MediTrax_Notice_Letter_2025-09-08.docx` — the vendor's letter (more on this below)
 - `Lease_Extract_Parramatta_NSW.docx` — the well-behaved lease
@@ -123,8 +126,26 @@ Nothing is overdue yet. Enjoy it.
 - **Verify** — for anything with a legal proposition in it. Rose will not pass an
   unverified citation silently, and neither should you.
 - **The cost badge** — under each response, in real Australian dollars. Watch it.
+- **Mail** — your group's mailbox. The client and your colleagues write to you here; see *Your inbox this week* below.
 
 ---
+
+## Your inbox this week
+
+Two emails arrive at the start of class:
+
+- **James Bentley** welcomes you and asks for your scope and estimate **by email, by the end of today** — one page, with the assumption you are least sure of. Send him your answer from activities 4 and 5.
+- **Jonathan Wu** (General Counsel) asks three questions. Read the second one carefully before you answer it. Reply to him — and remember what James said about who sees client emails first.
+
+### Your group's mailbox
+
+- **Mail**, in the sidebar, opens your group's mailbox (for example `group-a@kendryslate.rose.lawyer`). Everyone in the group shares it.
+- Clients, the other side and your K&S colleagues email you there as the matter unfolds. Emails arrive when your tutor starts the week, and some arrive during the class, so check Mail more than once.
+- Reply, Reply all, Forward and New mail work as they do in Outlook. You can write only to people in the case study. Nothing leaves Rose, and nothing reaches a real person.
+- People reply in character, usually within a few minutes, and only to emails sent **To** them. Someone you only copy will read it but won't answer.
+- **Draft with Rose** writes a draft reply for you to edit. Rose never sends anything: a person in your group presses Send. You can also ask Rose's assistant to read the mailbox or save a draft.
+- Treat every email as going on the file. Your tutor can read your group's mailbox.
+- The people are played by an AI. They can be wrong, they have their own interests, and they will not do your thinking for you.
 
 ## The five activities
 

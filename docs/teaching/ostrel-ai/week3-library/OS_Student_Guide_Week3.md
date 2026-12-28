@@ -16,6 +16,13 @@ New folder: **Ostrel — Week 3 — Process & design thinking**:
 
 ---
 
+## Your inbox this week
+
+- **Marcus Vance** counts 47 diligence requests in four days and still won't allow repository access. Use his email in activity 4, and reply to him.
+- **David O'Connell** asks for your one change for Monday (activity 5). Email it to him, then add the task to the matter.
+
+---
+
 ## The five activities
 
 ### 1. Spot the missing lane · ~7 min

@@ -1,4 +1,6 @@
 import { sseKeepalive } from "./lib/sseKeepalive";
+import { mailRouter } from "./routes/mail";
+import { deliverDue } from "./lib/sim/engine";
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -218,6 +220,7 @@ app.use("/agents", agentsRouter);
 app.use("/clauses", clausesRouter);
 app.use("/verify", verifyRouter);
 app.use("/regwatch", regwatchRouter);
+app.use("/mail", mailRouter);
 app.use("/mcp-server", mcpServerRouter);
 app.use("/pats", patsRouter);
 app.use("/groups", groupsRouter);
@@ -277,6 +280,8 @@ setTimeout(
 if (process.env.REGWATCH_DISABLED !== "1") {
   setTimeout(() => void runRegwatchScan().catch(() => {}), 60_000);
   setInterval(() => void runRegwatchScan().catch(() => {}), 6 * 60 * 60 * 1000);
+  // Simulated email (28 Dec 2026): deliver queued case-study emails.
+  setInterval(() => void deliverDue().catch((err) => console.error("[sim] delivery failed", err)), 60_000);
 }
 
 // C077 — soft-budget sweep: shortly after boot, then daily. Warnings only

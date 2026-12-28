@@ -12,6 +12,13 @@ Open the matter in **Firm** (Kendry & Slate). The ledger now has four weeks of t
 
 ---
 
+## Your inbox this week
+
+- **Elena Rostova** asks where you are against the cap. Activity 3 asks whether you would send the fortnightly report. Now she has asked, so decide, and reply.
+- **Priya Iyer** asks for the red/amber/green from activity 1 for the partners' meeting. Email it to her.
+
+---
+
 ## The four activities
 
 ### 1. Red, amber, green — the whole matter · ~15 min

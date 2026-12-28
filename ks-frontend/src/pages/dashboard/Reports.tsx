@@ -3,10 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, BarChart3, Users, Scale } from "lucide-react";
+import { ArrowLeft, BarChart3, Users, Scale, Truck } from "lucide-react";
 import { ReportsFinancialPerformance } from "@/components/reports/ReportsFinancialPerformance";
 import { ReportsResources } from "@/components/reports/ReportsResources";
 import { ReportsLPM } from "@/components/reports/ReportsLPM";
+import { ReportsOutsourcing } from "@/components/reports/ReportsOutsourcing";
 
 export default function Reports() {
   const navigate = useNavigate();
@@ -26,14 +27,14 @@ export default function Reports() {
           </Button>
           <h1 className="text-3xl font-bold">Reports</h1>
           <p className="text-muted-foreground mt-2">
-            View financial performance, resource utilization, and legal practice management reports
+            Financial performance, utilisation, legal practice management, and leverage and outsourcing
           </p>
         </div>
       </div>
 
       {/* Reports Content */}
       <Tabs defaultValue="financial" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="financial" className="flex items-center">
             <BarChart3 className="w-4 h-4 mr-2" />
             Financial Performance
@@ -45,6 +46,10 @@ export default function Reports() {
           <TabsTrigger value="lpm" className="flex items-center">
             <Scale className="w-4 h-4 mr-2" />
             LPM
+          </TabsTrigger>
+          <TabsTrigger value="outsourcing" className="flex items-center">
+            <Truck className="w-4 h-4 mr-2" />
+            Leverage &amp; outsourcing
           </TabsTrigger>
         </TabsList>
 
@@ -58,6 +63,10 @@ export default function Reports() {
 
         <TabsContent value="lpm">
           <ReportsLPM />
+        </TabsContent>
+
+        <TabsContent value="outsourcing">
+          <ReportsOutsourcing />
         </TabsContent>
       </Tabs>
     </div>

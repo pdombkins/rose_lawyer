@@ -19,6 +19,15 @@ One thing worth knowing: the crisis workflow **writes to your matter list** —
 it adds the deadlines it finds. That write passes through an approval gate.
 Read what you are approving before you approve it.
 
+## Your inbox this week
+
+This is the week the matter stops being calm, and you will see it in your inbox:
+
+- **Jonathan Wu** forwards the MediTrax notice and wants options and a recommendation. Your answer to him is the output of activity 2, in an email he can act on.
+- **Lily Chen** asks how you will cover the three tasks due today. Email her your allocation from activity 4.
+- **Hannah Price**, Dr Keller's assistant, asks for a call. If nobody answers, she will chase. What you do here comes back in Week 8.
+- **James Bentley** tells you to send the three persona-tuned updates from activity 5 yourselves. Send each version **To** the person it was written for, copy James, and read their replies.
+
 ## The five activities
 
 ### 1. Predict, before you look · ~10 min
