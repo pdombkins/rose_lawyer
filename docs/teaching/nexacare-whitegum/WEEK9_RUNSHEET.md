@@ -37,14 +37,10 @@ real time instead of reading a post-mortem, and by Week 9 every task is overdue:
 - Matter team assignments: Rossi (paralegal, 27) · Chen (SA, 24) ·
   Rahman (JA, 24) · Bentley (partner, 17)
 
-> **These are as at 28 Dec 2026, before term.** The T1 2027 cohort will add time
-> and change task status from Week 1, so **re-derive every figure from the live
-> data the week before class** rather than quoting this list. Two older figures
-> are still in circulation and are wrong: "27 hours recorded" (the T3 2026 count —
-> 40 is current after the clean-up) and "2 completed" (those were test edits,
-> since reset). Quote the **NexaCare** ledger, not the firm-wide one: other
-> matters now carry earlier cohorts' contemporaneous entries, so the firm-wide
-> mix no longer shows "0 contemporaneous".
+> These are the start-of-term figures (28 Dec 2026). Earlier versions of this
+> run sheet said "27 hours recorded" and "2 completed"; those were T3 2026
+> figures and are superseded. Quote the **NexaCare** ledger, not the firm-wide
+> one, which includes other matters' contemporaneous entries.
 
 The matter is planned but not tracked, and time is reconstructed rather than
 recorded. That is the burning platform, and it is genuine — nothing was
@@ -56,26 +52,32 @@ when a partner pushes back, and being pushed back on is the entire skill.
 
 ### Anchoring — read before re-dating anything
 
-The NexaCare matter is anchored to the same in-narrative crisis day as the Rose
+Every K&S matter is anchored to the same in-narrative crisis day as the Rose
 matter tracker: **Mon 8 Sep 2025 (original) → Mon 22 Feb 2027 (T1 2027, Week 2)**,
-a shift by whole weeks, so every weekday survives (the 28 Dec 2026 move re-anchored
-clock times in Sydney local time, so tasks keep their times across the April DST
-change).
+a shift of exactly 76 weeks, so every weekday survives (timestamps were
+re-anchored in Sydney local time, so clock times hold across the April DST
+change). That single shift is what makes the firm's book of work read as
+*current* during term:
 
 | Matter | Runs | During T1 2027 |
 |---|---|---|
+| Group B — Barangaroo West Tower | 15 Nov – 20 Dec 2026 | recently closed out |
+| Group C — Meridian Property | 15 Dec 2026 – 22 Jan 2027 | recently closed out |
+| Group A — CloudTech | 15 Oct 2026 – 23 Feb 2027 | wrapping up in W2 |
+| Group D — Australian Mining | 15 Jan – 1 Mar 2027 | live, closing W3 |
+| Group E — Global Logistics | 15 Feb – 1 Apr 2027 | live across W1–W7 |
 | **NexaCare — Whitegum** | **15 Feb – 9 Apr 2027** | **live, failing, W1–W8** |
-| Ostrel AI — Delaware Flip & Series A | 15 Feb – 21 Apr 2027 | live (the other case study's cohort) |
-| Groups A–F (CloudTech, Barangaroo, Meridian, Mining, Logistics, TechFlow) | 2025 dates | **not moved** — read as closed history |
+| Group F — TechFlow | 17 Mar – 1 May 2027 | live from W5, runs past term |
+| Ostrel AI — Delaware Flip & Series A | 15 Feb – 21 Apr 2027 | the other case study's cohort |
 
-**Changed from T3 2026:** the six group matters were *not* rolled forward this
-time, so NexaCare no longer fails "against colleagues who are delivering" in the
-same weeks. If you want that contrast back, shift those six matters by whole weeks
-as well (two have odd end dates to fix first: Group A ends 7 Aug 2026 and Group F
-25 Dec 2081). To re-anchor any matter, shift **every** date column by a whole
-number of weeks — `matters.start_date/end_date`,
-`tasks.due_date/completed_at/commencement_date`, `time_entries.date`,
-`calendar_events.start_time/end_time`. `matter_time_ledger` is a **view** over
+Five matters are live while the course runs, which is the point: NexaCare's
+failure only reads as failure against colleagues who are delivering. To re-anchor
+for a future term, shift **every** date column by a whole number of weeks —
+`matters.start_date/end_date`, `tasks.due_date/completed_at/commencement_date`,
+`time_entries.date`, `calendar_events.start_time/end_time`. Shift the tasks
+first and then check `matters.start_date/end_date`: the task triggers reset the
+matter dates, so adding the shift to the matter as well moves it twice.
+`matter_time_ledger` is a **view** over
 `time_entries`, so do not try to update it; and note that triggers on `tasks` and
 `time_entries` recompute matter dates and `actual_hours` after the shift.
 
