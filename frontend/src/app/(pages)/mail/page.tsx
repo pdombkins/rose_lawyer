@@ -293,7 +293,7 @@ export default function MailPage() {
 
             <div className="flex min-h-0 flex-1">
                 {/* Folder pane */}
-                <nav className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-[#E0E0E0] bg-[#FAFAFA] py-2 md:flex">
+                <nav className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-[#E0E0E0] bg-[#FAFAFA] py-2 xl:flex">
                     <div className="relative px-3 pb-2">
                         <button
                             onClick={() => setBoxMenu((v) => !v)}
@@ -349,9 +349,47 @@ export default function MailPage() {
                 </nav>
 
                 {/* Message list */}
-                <section className={`${thread || compose ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-r border-[#E0E0E0] bg-white md:w-[340px]`}>
-                    <div className="flex items-center justify-between border-b border-[#EDEBE9] px-4 py-2.5">
-                        <h2 className="text-[15px] font-semibold">{FOLDERS.find((f) => f.id === folder)?.label}</h2>
+                <section className={`${thread || compose ? "hidden lg:flex" : "flex"} w-full shrink-0 flex-col border-r border-[#E0E0E0] bg-white lg:w-[320px]`}>
+                    <div className="flex items-center justify-between gap-2 border-b border-[#EDEBE9] px-4 py-2.5">
+                        <h2 className="hidden text-[15px] font-semibold xl:block">{FOLDERS.find((f) => f.id === folder)?.label}</h2>
+                        <div className="flex min-w-0 flex-1 items-center gap-2 xl:hidden">
+                            <select
+                                value={folder}
+                                onChange={(e) => {
+                                    setFolder(e.target.value as MailFolder);
+                                    setSelected(null);
+                                    setThread(null);
+                                    setCompose(null);
+                                }}
+                                className="rounded border border-[#D1D1D1] bg-white px-2 py-1 text-[13px] font-semibold"
+                                aria-label="Folder"
+                            >
+                                {FOLDERS.map((f) => (
+                                    <option key={f.id} value={f.id}>
+                                        {f.label}
+                                        {f.id === "inbox" && box.unread ? ` (${box.unread})` : ""}
+                                    </option>
+                                ))}
+                            </select>
+                            {mailboxes.length > 1 && (
+                                <select
+                                    value={`${box.groupId}:${box.caseId}`}
+                                    onChange={(e) => {
+                                        const m = mailboxes.find((x) => `${x.groupId}:${x.caseId}` === e.target.value);
+                                        if (m) setBox(m);
+                                    }}
+                                    className="min-w-0 flex-1 truncate rounded border border-[#D1D1D1] bg-white px-2 py-1 text-[12px]"
+                                    aria-label="Mailbox"
+                                >
+                                    {mailboxes.map((m) => (
+                                        <option key={`${m.groupId}:${m.caseId}`} value={`${m.groupId}:${m.caseId}`}>
+                                            {m.groupName}
+                                            {m.unread ? ` · ${m.unread}` : ""}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                        </div>
                         {loadingList && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#8A8886]" />}
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -397,7 +435,7 @@ export default function MailPage() {
                 </section>
 
                 {/* Reading pane */}
-                <section className={`${thread || compose ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col overflow-y-auto bg-[#F5F5F5]`}>
+                <section className={`${thread || compose ? "flex" : "hidden lg:flex"} min-w-0 flex-1 flex-col overflow-y-auto bg-[#F5F5F5]`}>
                     {(thread || compose) && (
                         <button
                             onClick={() => {
@@ -405,7 +443,7 @@ export default function MailPage() {
                                 setThread(null);
                                 setCompose(null);
                             }}
-                            className="px-4 pt-3 text-left text-[13px] md:hidden"
+                            className="px-4 pt-3 text-left text-[13px] lg:hidden"
                             style={{ color: BLUE }}
                         >
                             ‹ Back to {FOLDERS.find((f) => f.id === folder)?.label}
@@ -523,6 +561,7 @@ function RecipientField({ label, value, onChange, people }: { label: string; val
     const add = (p: MailPerson) => {
         onChange([...value, { name: p.name, email: p.email }]);
         setText("");
+        setOpen(false);
     };
     return (
         <div className="relative flex items-center gap-2 border-b border-[#EDEBE9] px-1 py-1.5">
@@ -540,12 +579,13 @@ function RecipientField({ label, value, onChange, people }: { label: string; val
                     value={text}
                     onChange={(e) => {
                         setText(e.target.value);
-                        setOpen(true);
+                        setOpen(e.target.value.trim().length > 0);
                     }}
-                    onFocus={() => setOpen(true)}
+                    onFocus={() => setOpen(text.trim().length > 0)}
                     onBlur={() => window.setTimeout(() => setOpen(false), 150)}
                     onKeyDown={(e) => {
-                        if (e.key === "Enter" && matches[0]) {
+                        if (e.key === "Escape") setOpen(false);
+                        if (e.key === "Enter" && open && matches[0]) {
                             e.preventDefault();
                             add(matches[0]);
                         }
