@@ -1,7 +1,7 @@
 # LAWS3850 Week 8 (v2) — run sheet
 
 Professional ethics · Client experience · Employee experience
-**Runs Monday 2 November 2026 (Week 8, T3 2026).**
+**Runs Monday 5 April 2027 (Week 8, T1 2027).** Sydney clocks go back the day before (Sun 4 Apr), so check the class time.
 
 
 ## What this week is

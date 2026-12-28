@@ -21,8 +21,8 @@ in-narrative crisis to land on (the Monday of the week you teach the crisis —
 Week 2 in the standard running order), then run it in the Supabase SQL editor
 against the Rose project `vmdswdlkaxlklgvsvuqi`. The shift is always a whole
 number of weeks, so weekdays, times of day and the MediTrax five-business-day
-gap survive. Current anchor: **Mon 21 Sep 2026** (T3 2026, Week 2), deadline
-**Mon 28 Sep 2026 5:00pm** (Week 3).
+gap survive. Current anchor: **Mon 22 Feb 2027** (T1 2027, Week 2), deadline
+**Mon 1 Mar 2027 5:00pm** (Week 3).
 
 The Kendry & Slate database (`kjjjlawgemmqaxgawaoe`) is a **separate roll** —
 this script does not reach it. It was shifted +54 weeks on 2026-08-28 onto the

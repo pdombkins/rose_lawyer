@@ -112,7 +112,7 @@ anchoring on the group itself. Activities 1–3 need no workflow runs.
 - **Email sequence:** Jonathan (cheaper provider; expects a share) → James (don't answer yet; numbers first; read section 8) → group to James → group to Jonathan asking for consent. Watch for groups who write to Jonathan before James, or who describe the outsourcing as already decided.
 
 ### Week 8 — Professional ethics; CX & EX
-**Rebuilt July 2026 — see `WEEK8_v2_RUNSHEET.md` for the full session plan.**
+**Rebuilt July 2026 — see `WEEK8_RUNSHEET.md` for the full session plan.**
 Twelve workflows now, not eight, with prompts carrying the actual frameworks
 (ASCR rr 4/7/9/17/19/37, LPUL ss 3/172/173, the OLSC complaint drivers, the CX
 lifecycle, NPS, Green on culture, Legg on ethical fading and practical wisdom).
@@ -163,7 +163,7 @@ ethics references, an NPS verbatim set, the K&S values/EVP artefacts and eight
 ethics scenarios.
 
 The session plan, setup steps, facilitation prompts and assessment artefacts
-are in **`WEEK8_v2_RUNSHEET.md`**. One open item is flagged there: six of the
+are in **`WEEK8_RUNSHEET.md`**. One open item is flagged there: six of the
 twelve workflows use the K&S practice-management MCP connector, which is
 registered per user and is not reachable by students now that Settings is
 admin-only.
@@ -176,9 +176,9 @@ admin-only.
 
 ## 7. Setup, logistics & the two optional extras
 
-- **Live now:** the MediTrax deadline is **Mon 28 Sep 2026, 5:00pm** (Week 3). The app's deadline sweep raises notifications in the days before it, i.e. across the gap between the Week-2 and Week-3 classes, so notifications are demonstrable live.
+- **Live now:** the MediTrax deadline is **Mon 1 Mar 2027, 5:00pm** (Week 3). The app's deadline sweep raises notifications in the days before it, i.e. across the gap between the Week-2 and Week-3 classes, so notifications are demonstrable live.
 - **Optional — weekly scheduled status report:** now that dates are live, a recurring "matter status report" can be scheduled (RAG health, CP tracker, deadlines, spend vs milestones). Ask and it can be set up in minutes.
 - **Optional — live dashboard artefact:** a re-openable matter dashboard (deadlines, list items, spend) for the Week-4 metrics discussion. Available on request.
 - **Regwatch caveat:** the AI-guidance watch uses the closest official government feeds (OAIC, Federal Register of Legislation); SC Gen 23 and Law Society protocol updates are a manual-tracking item because those bodies are not government-RSS sources (consistent with the no-scrape rule).
 - **Per-cohort reset:** the hybrid model shares one instructor-owned project with students as editors; students create their own runs and tabular reviews inside it. To re-anchor dates for a later block, run **`seed/reanchor_calendar.sql`** — set `target_monday` to the Monday you want the crisis to land on and run it in the Supabase SQL editor. It shifts every dated matter item by whole weeks, so weekdays and the five-business-day gap are preserved.
-- **The K&S database is anchored to the same crisis day.** `Kendry & Slate OS` was rolled forward 54 weeks on 28 Aug 2026 so its NexaCare matter now runs **14 Sep – 6 Nov 2026** — Week 1 to Week 8. The Week-9 evidence survives the move (49 tasks, 2 completed, all overdue by Week 9, 650 estimated hours against 27 recorded), and it now accumulates *while the class watches*. Five of the seven matters are live during term, so the failing one stands out against colleagues who are delivering. Re-anchor with the same whole-week rule — see `WEEK9_RUNSHEET.md` for the column list and the trigger caveats.
+- **The K&S database is anchored to the same crisis day.** The NexaCare matter in `Kendry & Slate OS` was moved onto T1 2027 on 28 Dec 2026 and now runs **15 Feb – 9 Apr 2027** — Week 1 to Week 8. As at 28 Dec 2026 it holds 49 tasks, none completed, 650 estimated hours against 40 recorded, and every task is overdue by Week 9; the failure accumulates *while the class watches*. **Only NexaCare (and Ostrel) were moved:** the six group matters still carry their 2025 dates, so they read as closed history rather than as colleagues delivering alongside. Re-anchor with the same whole-week rule — see `WEEK9_RUNSHEET.md` for the column list and the trigger caveats.
