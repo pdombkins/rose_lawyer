@@ -63,7 +63,7 @@ change). That single shift is what makes the firm's book of work read as
 |---|---|---|
 | Group B — Barangaroo West Tower | 15 Nov – 20 Dec 2026 | recently closed out |
 | Group C — Meridian Property | 15 Dec 2026 – 22 Jan 2027 | recently closed out |
-| Group A — CloudTech | 15 Oct 2026 – 23 Feb 2027 | wrapping up in W2 |
+| Group A — CloudTech | 15 Oct 2026 – 22 Feb 2027 | wrapping up in W2 |
 | Group D — Australian Mining | 15 Jan – 1 Mar 2027 | live, closing W3 |
 | Group E — Global Logistics | 15 Feb – 1 Apr 2027 | live across W1–W7 |
 | **NexaCare — Whitegum** | **15 Feb – 9 Apr 2027** | **live, failing, W1–W8** |
