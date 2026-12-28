@@ -106,6 +106,16 @@ adminRouter.get("/users", async (req, res) => {
     keyUse.set(k.user_id, cur);
   }
 
+  // listUsers() does not return MFA factors, so every account looked
+  // un-enrolled ("0 of 3 set up"). Ask for each user's factors instead.
+  const enrolled = new Set<string>();
+  await Promise.all(
+    authData.users.map(async (u) => {
+      const { data: f } = await db.auth.admin.mfa.listFactors({ userId: u.id });
+      if ((f?.factors ?? []).some((x) => x.status === "verified")) enrolled.add(u.id);
+    }),
+  );
+
   const users = authData.users.map((u) => {
     const prof = profileMap.get(u.id);
     const ku = keyUse.get(u.id);
@@ -120,7 +130,7 @@ adminRouter.get("/users", async (req, res) => {
       lastSignIn: u.last_sign_in_at ?? null,
       confirmedAt: u.confirmed_at ?? null,
       // 27 Dec 2026 — has the user set up an authenticator app?
-      mfaEnrolled: (u.factors ?? []).some((f) => f.status === "verified"),
+      mfaEnrolled: enrolled.has(u.id) || (u.factors ?? []).some((f) => f.status === "verified"),
     };
   });
 

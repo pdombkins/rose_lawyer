@@ -10,6 +10,8 @@
  *   cd ~/mike-OSS/backend
  *   npx tsx scripts/upload_ostrel_library.ts
  *
+ * Optional: --only=A.docx,B.docx uploads just those files.
+ *
  * Optional: add --index to also chunk + embed every document into the knowledge
  * base. OFF by default on purpose: the KB is not week-gated, so indexing would
  * let students search Week 7 findings in Week 2.
@@ -35,6 +37,9 @@ import { ingestDocument } from "../src/lib/knowledgeBase";
 
 const OWNER = "a3e483e5-0e15-4eec-9bac-a41e364a7e30"; // pdombkins@gmail.com
 const INDEX = process.argv.includes("--index");
+// --only=a.docx,b.docx uploads just those files (new versions), so unchanged
+// documents don't collect needless versions.
+const ONLY = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").map((x) => x.trim()).filter(Boolean);
 
 const ROOT = resolve(__dirname, "..", "..", "docs", "teaching", "ostrel-ai");
 
@@ -195,7 +200,10 @@ async function main(): Promise<void> {
   let n = 0;
   for (const [dir, folderName] of FOLDERS) {
     console.log(`${folderName}`);
-    const files = (await readdir(resolve(ROOT, dir, "docx"))).filter((f) => f.endsWith(".docx")).sort();
+    const files = (await readdir(resolve(ROOT, dir, "docx")))
+      .filter((f) => f.endsWith(".docx"))
+      .filter((f) => ONLY.length === 0 || ONLY.includes(f))
+      .sort();
     for (const f of files) {
       await putDoc(dir, folderName, basename(f));
       n++;
