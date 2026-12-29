@@ -1,6 +1,7 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { requireAuth } from "../middleware/auth";
 import { createServerSupabase } from "../lib/supabase";
+import { listTeachingOwnerIds } from "../lib/teachingContent";
 import {
   SYSTEM_WORKFLOW_IDS,
   SYSTEM_WORKFLOWS,
@@ -238,9 +239,19 @@ async function resolveWorkflowAccess(
     .eq("workflow_id", workflowId)
     .eq("shared_with_email", normalizedUserEmail)
     .maybeSingle();
-  if (!share) return null;
+  if (share) {
+    return { workflow: workflowRecord, allowEdit: !!share.allow_edit, isOwner: false };
+  }
 
-  return { workflow: workflowRecord, allowEdit: !!share.allow_edit, isOwner: false };
+  // Cohort teaching content: a student may READ (not edit) a workflow owned by
+  // the creator of a group they belong to — the same rule as playbooks,
+  // clauses and the knowledge base (lib/teachingContent.ts). This is why the
+  // cohort needs no per-workflow share rows.
+  const teachingOwners = await listTeachingOwnerIds(userId, userEmail, db);
+  if (teachingOwners.includes(workflowRecord.user_id as unknown as string)) {
+    return { workflow: workflowRecord, allowEdit: false, isOwner: false };
+  }
+  return null;
 }
 
 function toOpenSourceSubmissionSummary(
