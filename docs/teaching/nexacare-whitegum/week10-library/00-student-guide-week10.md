@@ -1,53 +1,57 @@
-# Week 10 — Group Assessment
+# Week 10 — Close-out class & Group Assessment
 
-**Your brief. Read it before you build anything.**
+**A short close-out class, then your group presentations.**
 
 Nine weeks ago you were handed a matter you knew nothing about. You have
 scoped it, watched it go into crisis, mapped it, governed the tool you used on
 it, re-sourced it, tested it against the ethics rules, and built a change plan
 for it.
 
-This week you make the argument.
+This week you close the matter out and make the argument. The timed activities
+below run in the short Week-10 class; the pack and the presentation are the
+assessment.
 
 ## Your inbox this week
 
 - **Jonathan Wu** asks for the one-paragraph version of your recommendation and the single biggest risk, for Thursday's board. Write it after your pack, not before, and send it to him with James Bentley copied.
 
-## What you are delivering
+## In the class — close out and build (~55 min)
 
-A **presentation-ready pack** and a short group presentation. The pack is
-assembled with the **Group-assessment deliverable builder** workflow, which
-produces:
+Four timed activities, then you present. The first produces the facts your
+argument rests on; the rest turn them into the pack.
 
-- An executive summary
-- The analysis, under headings
-- A clear recommendation
-- An appendix of supporting detail
+### 1. Reconcile the matter for the board · ~15 min
 
-Export it as DOCX or PDF from Rose.
+The matter has run its course over the term. Confirm its **final state**: the
+gap between planned and recorded time and why it opened (your Week-9 finding),
+the tasks still open or overdue at completion, the outstanding post-completion
+items, and the cost and ethics issues you identified. The board will ask where
+each number comes from, so note the source of each.
 
-## Before you build
+### 2. Settle your argument · ~10 min
 
 Decide, as a group, what your **argument** is — in one sentence, out loud,
 before anyone opens the app. If you cannot say it in a sentence, you do not
 have one yet, and the workflow will happily assemble a pack around its absence.
-
 Then gather your evidence: the outputs, tabular reviews, registers and maps you
-have produced since Week 1. The builder works from what you attach. Attach the
-working documents, not just the conclusions.
+have produced since Week 1. Attach the working documents, not just the
+conclusions.
 
-## Building the pack
+### 3. Build the pack · ~20 min
 
 Run **Group-assessment deliverable builder** with your chosen analysis and
-working documents attached.
+working documents attached. It produces an executive summary, the analysis
+under headings, a clear recommendation and an appendix; export it as DOCX or
+PDF from Rose. Read the plan before approving, then read the review step — it
+checks whether there is a clear line of argument running through the pack and
+is the closest thing you get to a marker's first pass. Assembly is not the
+work: the pack is a **draft with your name on it**, and the difference between
+a credit and a distinction is entirely in what you do to it afterwards.
 
-Read the plan before approving. Then read the review step — it checks whether
-there is a clear line of argument running through the pack, and it is the
-closest thing you get to a marker's first pass.
+### 4. The board note · ~10 min
 
-Assembly is not the work. The pack the builder gives you is a **draft with your
-name on it**, and the difference between a credit and a distinction is entirely
-in what you do to it afterwards.
+Write Jonathan Wu's one-paragraph recommendation and the single biggest risk —
+**after** the pack, not before — and send it to him with James Bentley copied.
 
 ## What good looks like
 

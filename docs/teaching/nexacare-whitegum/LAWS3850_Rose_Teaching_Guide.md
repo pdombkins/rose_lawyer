@@ -61,7 +61,7 @@ week below is dated by its **Monday**. Confirm against UNSW's published T1 2027 
 | **W7** | 29 Mar | Demand management, right-sourcing & risk | ⚠️ **Easter Monday (NSW public holiday)** — confirm whether this class runs |
 | **W8** | 5 Apr | Professional ethics; CX & EX | Sydney clocks go back Sun 4 Apr |
 | **W9** | 12 Apr | Transformation & change management | Runs on the K&S evidence base — on the same calendar, so NexaCare has been visibly failing since W1 |
-| **W10** | 19 Apr | Group assessment | |
+| **W10** | 19 Apr | Group assessment | **Short close-out class, then presentations.** Commence Week 10 at class start, run the four timed close-out activities (reconcile the matter · settle the argument · build the pack · the board note), then groups present |
 
 
 ### Week 1 — Scoping & estimating
@@ -147,6 +147,7 @@ the NexaCare matter as a 90-day pilot.
   persona documents in `week9-library/docx/personas/`.
 
 ### Week 10 — Group assessment
+- **Shape of the week:** a short close-out class, then the group presentations. Commence Week 10 at the start of class (releases Jonathan Wu's board-request email; the matter is already at its final state from Week 8–9). Students run four timed activities from the student guide — reconcile the matter for the board, settle the one-sentence argument, build the pack, write the board note — then present.
 - **Run in Rose:** *Group-assessment deliverable builder* assembles a group's analysis into a presentation-ready, export-ready pack (DOCX/PDF).
 
 ---
