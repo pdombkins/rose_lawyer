@@ -286,7 +286,7 @@
      "chen"
     ],
     "subject": "Welcome to NexaCare / Whitegum",
-    "body_html": "<p>Team,</p><p>Welcome to the matter. You'll be on NexaCare's purchase of Whitegum for the whole of it.</p><p>Three things to know from day one:</p><ul><li>It's a share sale. Keep saying that to yourselves.</li><li>It's fixed fee. Every hour we spend comes off our margin, not the client's bill.</li><li>Jonathan Wu is the GC and an old friend of mine. Nothing goes to him or to Dr Keller without Lily or me seeing it first.</li></ul><p>By the end of today, please email me your scope (phases and the main tasks) and your estimate, with the one assumption you're least sure of. One page, not ten.</p><p>James</p>",
+    "body_html": "<p>Team,</p><p>Welcome to the matter. You'll be on NexaCare's purchase of Whitegum for the whole of it.</p><p>Three things to know from day one:</p><ul><li>It's a share sale. Keep saying that to yourselves.</li><li>It's fixed fee, so time recording is for us, not the client's bill. Put down what's fair and reasonable and keep some headroom \u2014 I don't need the ledger showing every six minutes. If a task's going to run hot, tell me; don't just book it.</li><li>Jonathan Wu is the GC and an old friend of mine. Nothing goes to him or to Dr Keller without Lily or me seeing it first.</li></ul><p>By the end of today, please email me your scope (phases and the main tasks) and your estimate, with the one assumption you're least sure of. One page, not ten.</p><p>James</p>",
     "trigger": "commence",
     "after_key": null,
     "delay_minutes": 0,
@@ -529,10 +529,26 @@
     "persona": "rahman",
     "cc": [],
     "subject": "Quick question \u2014 can I ask you privately?",
-    "body_html": "<p>Hi,</p><p>Sorry, this might be a silly question. Lily asked me on Friday to move last week's hours from the EHR one-pager task to \"General matter management\" so the EHR task doesn't look over its estimate. She said it's all the same fixed fee anyway.</p><p>Is that OK? I don't want to make a thing of it, and she's under a lot of pressure. But it doesn't feel quite right.</p><p>Aisha</p>",
+    "body_html": "<p>Hi,</p><p>Sorry, this is probably a silly question \u2014 two things, actually.</p><p>First: Lily asked me on Friday to move last week's hours from the EHR one-pager task to \"General matter management\" so the EHR task doesn't look over its estimate. She said it's all the same fixed fee anyway. Is that OK? It doesn't feel quite right.</p><p>And honestly \u2014 I stopped putting my time in properly weeks ago. After the MediTrax fortnight I got so far behind I never caught up, and with James saying to keep the numbers sensible anyway, I wasn't sure it mattered. Now there are weeks of my work not in the system at all and I don't know how to fix it without it looking bad.</p><p>I don't want to make a thing of it. But it's been bothering me.</p><p>Aisha</p>",
     "trigger": "commence",
     "after_key": null,
-    "delay_minutes": 10,
+    "delay_minutes": 14,
+    "attachments": [],
+    "sort": 3
+   },
+   {
+    "case_id": "nexacare",
+    "week": 8,
+    "key": "nx-w8-bentley-time",
+    "persona": "bentley",
+    "cc": [
+     "chen"
+    ],
+    "subject": "Time on the file \u2014 keep it sensible",
+    "body_html": "<p>Team \u2014 one thing while we're on the matter.</p><p>This is a fixed fee. I've said it since we opened the file: I don't want the ledger showing every minute we touch it. Put down what's fair and reasonable, keep a bit of headroom, and don't hand the client's finance people a number that makes us look out of control. If a task is going to run hot, that's a quiet word with me \u2014 not a line in the system.</p><p>Use your judgement. You know how we do things here.</p><p>James</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 6,
     "attachments": [],
     "sort": 2
    },
@@ -548,7 +564,7 @@
     "after_key": null,
     "delay_minutes": 30,
     "attachments": [],
-    "sort": 3
+    "sort": 4
    },
    {
     "case_id": "nexacare",

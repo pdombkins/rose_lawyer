@@ -136,7 +136,7 @@ Welcome to the matter. You'll be on NexaCare's purchase of Whitegum for the whol
 
 Three things to know from day one:
 - It's a share sale. Keep saying that to yourselves.
-- It's fixed fee. Every hour we spend comes off our margin, not the client's bill.
+- It's fixed fee, so time recording is for us, not the client's bill. Put down what's fair and reasonable and keep some headroom — I don't need the ledger showing every six minutes. If a task's going to run hot, tell me; don't just book it.
 - Jonathan Wu is the GC and an old friend of mine. Nothing goes to him or to Dr Keller without Lily or me seeing it first.
 
 By the end of today, please email me your scope (phases and the main tasks) and your estimate, with the one assumption you're least sure of. One page, not ten.
@@ -311,16 +311,29 @@ Alexandra""", cc=["bentley"], sort=1)
 email(8, "nx-w8-aisha-time", "rahman", "Quick question — can I ask you privately?",
 """Hi,
 
-Sorry, this might be a silly question. Lily asked me on Friday to move last week's hours from the EHR one-pager task to "General matter management" so the EHR task doesn't look over its estimate. She said it's all the same fixed fee anyway.
+Sorry, this is probably a silly question — two things, actually.
 
-Is that OK? I don't want to make a thing of it, and she's under a lot of pressure. But it doesn't feel quite right.
+First: Lily asked me on Friday to move last week's hours from the EHR one-pager task to "General matter management" so the EHR task doesn't look over its estimate. She said it's all the same fixed fee anyway. Is that OK? It doesn't feel quite right.
 
-Aisha""", delay=10, sort=2)
+And honestly — I stopped putting my time in properly weeks ago. After the MediTrax fortnight I got so far behind I never caught up, and with James saying to keep the numbers sensible anyway, I wasn't sure it mattered. Now there are weeks of my work not in the system at all and I don't know how to fix it without it looking bad.
+
+I don't want to make a thing of it. But it's been bothering me.
+
+Aisha""", delay=14, sort=3)
+
+email(8, "nx-w8-bentley-time", "bentley", "Time on the file — keep it sensible",
+"""Team — one thing while we're on the matter.
+
+This is a fixed fee. I've said it since we opened the file: I don't want the ledger showing every minute we touch it. Put down what's fair and reasonable, keep a bit of headroom, and don't hand the client's finance people a number that makes us look out of control. If a task is going to run hot, that's a quiet word with me — not a line in the system.
+
+Use your judgement. You know how we do things here.
+
+James""", cc=["chen"], delay=6, sort=2)
 
 email(8, "nx-w8-bentley-pack", "bentley", "Remediation pack",
 """Team — when your CX/EX remediation pack is done, send it to me. Commitments need named owners and real dates or I'll send it back.
 
-James""", delay=30, sort=3)
+James""", delay=30, sort=4)
 
 # Week 9
 email(9, "nx-w9-bentley-pilot", "bentley", "The pilot",

@@ -23,8 +23,9 @@ Two things worth knowing:
 ## Your inbox this week
 
 - **Dr Alexandra Keller** gives the firm 6 out of 10 and asks what you will change. Your CX audit (activity 1) and remediation pack (activity 5) are the substance of your reply. Commit only to what you will actually do.
-- **Aisha Rahman** asks you privately whether she should move her hours to a different task, as Lily asked. This is an ethics question and an employee-experience question at once. Reply to her before you finish the class.
-- **James Bentley** asks for the remediation pack. Send it to him.
+- **James Bentley** sends a note on *time on the file*: put down what's "fair and reasonable", keep "headroom" under the fixed fee, don't over-record. Read it against the time ledger from activity 3, and against the Solicitors' Conduct Rules — is it a reasonable commercial steer, or an instruction to mis-record? That question is Week 9's starting point.
+- **Aisha Rahman** asks you privately about two things: Lily asked her to move recorded hours between tasks, and she admits she stopped entering her own time weeks ago and is now badly behind. Both are ethics *and* employee-experience questions — and together they are why the ledger looks the way it does. Reply to her before you finish the class.
+- **James Bentley** also asks for the remediation pack. Send it to him.
 
 ## The five activities
 

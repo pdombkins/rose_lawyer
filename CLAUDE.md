@@ -1162,3 +1162,12 @@ Peter: 40h recorded vs 650 planned was implausibly extreme. Redesigned the recor
 - Cumulative recorded/planned by week: W1 41/58 · W2 131/187 · W3 143/244 · W4 163/279 · W5 242/447 · W7 281/546 · W8–9 334/650.
 - Two findable signals: (1) a timekeeper who flatlines mid-matter; (2) systematic ~30% under-recording across the rest. `WEEK9_RUNSHEET.md` evidence section rewritten to match; old "40h / 45-of-49-zero / 0-contemporaneous" figures removed.
 - To change the parameters later: edit the regeneration (70% factor; Rahman as the one who stops; stops-after-week-2) and rebuild `ks.nx_stage_time` + the `kind='time'` rows of `ks.nx_release`. Live matter stays empty; Commence releases the new pattern.
+
+## 2026-12-29 (later) — Week-8 ethics thread aligned to the new time data
+The realistic recording pattern needed its "why" to be discoverable, so the Week-8 sim now documents both causes:
+- **New email `nx-w8-bentley-time`** ("Time on the file — keep it sensible", cc Chen): the partner's standing instruction to under-record and keep "headroom" under the fixed fee. This is the documented cause of the ~70% pattern. Sort 2, delay 6.
+- **`nx-w8-aisha-time` extended**: keeps Lily's move-hours-between-tasks ask, and adds that Rahman stopped recording after the MediTrax fortnight (≈ Week 2) and is badly behind — the documented cause of her flatline. Sort 3, delay 14.
+- Week-8 student guide "Your inbox" rewritten to surface both (and point to activity 3's ledger read + the Conduct Rules); Week-9 runsheet now names Bentley's email + Rahman's note explicitly instead of asserting a thread that didn't exist. Applied to prod (3 sim_script upserts); seed rebuilt (NexaCare 28 emails); week8 guide docx rebuilt.
+
+## 2026-12-29 (later) — fixed the under-recording timeline
+The ~70% under-recording runs from Week 1 in the data, but the explicit instruction was only in Bentley's Week-8 email — cause after effect. Fixed by planting the standing instruction in **Bentley's Week-1 welcome** (`nx-w1-welcome`): the fixed-fee bullet now reads "time recording is for us… keep some headroom… don't just book it." So the instruction is on the record from matter open (consistent with 70%-from-Week-1), Week 8 restates it, Rahman's Week-8 note explains her Week-2 flatline, Week 9 analyses the gap. Applied to prod (welcome upsert); seed rebuilt; Week-9 runsheet updated to say the instruction is set in Week 1 and restated in Week 8.

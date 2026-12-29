@@ -42,8 +42,14 @@ Week 8 on):
   2. **The whole team under-records.** Everyone else sits at ~**70%** of their
      assigned effort (Chen 127/182, Rossi 118/168, Bentley 39/56). That is not
      forgetfulness — it was done **on the partner's instruction, to keep
-     "breathing room" under the fixed fee**. That instruction is the Week-8
-     ethics thread, and it is the professional-conduct heart of this week.
+     "breathing room" under the fixed fee**. That instruction is on
+     the record from the start — Bentley's Week-1 welcome ("time recording is
+     for us… keep some headroom… don't just book it") — and restated in his
+     Week-8 email *"Time on the file — keep it sensible"*, which is why the
+     ~70% pattern runs from Week 1. Rahman's Week-8 private note admits she
+     stopped recording after the MediTrax fortnight (≈ Week 2), which is her
+     flatline. Both halves of the gap are documented. This is the
+     professional-conduct heart of the week.
 - Recorded-vs-planned by week (cumulative): W1 41/58 · W2 131/187 · W3 143/244
   · W4 163/279 · W5 242/447 · W7 281/546 · **W8–9 334/650**. Rahman's line
   freezes at ~50 h from Week 2.
