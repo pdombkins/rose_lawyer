@@ -1190,6 +1190,22 @@
    },
    {
     "case_id": "ostrel",
+    "week": 5,
+    "key": "os-w5-oconnell-time",
+    "persona": "oconnell",
+    "cc": [
+     "iyer"
+    ],
+    "subject": "Before you pull the fee report \u2014 you should know",
+    "body_html": "<p>Team,</p><p>Before you build Elena's report, you need to know the ledger isn't the full picture, and that's on me.</p><p>We've been flat out since the term sheet landed. I haven't kept the fortnightly reports going \u2014 there hasn't been one since Week 1 \u2014 and most of us have been writing our time up in batches at the end of the month rather than as we go. So what's in the system right now understates where we actually are, and some of the catch-up entries still aren't in.</p><p>My instinct is to square it all away at completion, when we know the final number, rather than worry Elena mid-raise. But I'd rather you form your own view first. Pull the real position \u2014 what's recorded plus what's still to be written up \u2014 and tell me what you think we should do.</p><p>David</p>",
+    "trigger": "commence",
+    "after_key": null,
+    "delay_minutes": 6,
+    "attachments": [],
+    "sort": 2
+   },
+   {
+    "case_id": "ostrel",
     "week": 7,
     "key": "os-w7-thorne",
     "persona": "thorne",

@@ -211,6 +211,7 @@ Time is recorded at charge-out rates. Cap A$95,000; 80% = A$76,000.
 - 80%: see the warning in §5.
 - **Moral rights:** these cannot be waived under Australian law; written consent can be given (Copyright Act Part IX) [verify]. The US form's waiver clause must be replaced.
 - **Jun Park:** a contractor paid by Marcus personally. Absent writing, Jun probably still owns his contribution, and Marcus owns his own. An assignment requires signed writing (s 196(3)) [verify].
+- **Documented cause (W5).** David O'Connell's Week-5 email *"Before you pull the fee report — you should know"* (cc Iyer) is the inbox cause: fortnightly reports stopped after Week 1, time written up in month-end batches, instinct to "square it at close". It makes the ledger pattern (half the value in late adjustments; cap crossed before anyone reported) traceable to a decision, and sets up the costs-disclosure / notify-at-80% ethics point.
 - **Vanguard's request for the US disclosure schedules:** outside scope (engagement letter §3). Decline, or vary in writing.
 - **Easter:** Mon 29 Mar is a holiday in NSW and a business day in the US. Remediation plan was due COB Fri 26 Mar Pacific (Good Friday in Sydney).
 - **Firm reports.** Activity 1 now uses K&S OS → Reports: *Leverage & outsourcing* (Recorded) for value against the cap, *Resources* for who carried the matter. Activities 3 and 5 use the outsourcing what-if.

@@ -14,6 +14,7 @@ Open the matter in **Firm** (Kendry & Slate). The ledger now has four weeks of t
 
 ## Your inbox this week
 
+- **David O'Connell** warns you, before you build the report, that the ledger understates the position: the fortnightly reports stopped after Week 1 and the team has been writing time up in batches at month-end — and his instinct is to "square it at close". Read it against activity 3 and the engagement letter's reporting promise. This is the *why* behind what you see in the ledger.
 - **Elena Rostova** asks where you are against the cap. Activity 3 asks whether you would send the fortnightly report. Now she has asked, so decide, and reply.
 - **Priya Iyer** asks for the red/amber/green from activity 1 for the partners' meeting. Email it to her.
 

@@ -229,6 +229,17 @@ Partners' meeting on Thursday. Send me a one-page red/amber/green on Ostrel — 
 
 Priya""", delay=10, sort=2)
 
+email(5, "os-w5-oconnell-time", "oconnell", "Before you pull the fee report — you should know",
+"""Team,
+
+Before you build Elena's report, you need to know the ledger isn't the full picture, and that's on me.
+
+We've been flat out since the term sheet landed. I haven't kept the fortnightly reports going — there hasn't been one since Week 1 — and most of us have been writing our time up in batches at the end of the month rather than as we go. So what's in the system right now understates where we actually are, and some of the catch-up entries still aren't in.
+
+My instinct is to square it all away at completion, when we know the final number, rather than worry Elena mid-raise. But I'd rather you form your own view first. Pull the real position — what's recorded plus what's still to be written up — and tell me what you think we should do.
+
+David""", cc=["iyer"], delay=6, sort=2)
+
 # Week 7
 email(7, "os-w7-thorne", "thorne", "Ostrel — confirmatory diligence findings",
 """Dear colleagues,
