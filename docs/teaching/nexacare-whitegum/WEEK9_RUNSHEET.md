@@ -24,31 +24,34 @@ firm's own data rather than with adjectives.
 
 ## The evidence this week runs on
 
-Verified against the live database on 28 December 2026, after the NexaCare
-matter was moved onto T1 2027 (see *Anchoring* below). The matter runs
-**15 Feb – 9 Apr 2027** — Week 1 to Week 8 of term — so students watch it fail in
-real time instead of reading a post-mortem, and by Week 9 every task is overdue:
+The matter is **live and released week by week** (each NexaCare week's tasks,
+assignments, time and documents appear when that week is commenced in Admin →
+Simulation): each week its tasks, assignments and time entries appear as they would
+in a real system. The discrepancy is not dumped on day one — it accumulates,
+and no one flags it until Week 9. End-state figures (fully released, i.e. from
+Week 8 on):
 
 - NexaCare: **49 tasks, 0 completed, all 49 past their due date** by Week 9
-- **650 estimated hours** in the task plan against **40 hours ever recorded**
-- **45 of 49 tasks carry zero recorded time**
-- NexaCare time ledger by source: **0 contemporaneous (`manual`)**, 8
-  adjustments, 7 imports, 2 auto-sync — 17 entries in all
-- Matter team assignments: Rossi (paralegal, 27) · Chen (SA, 24) ·
-  Rahman (JA, 24) · Bentley (partner, 17)
+- **650 estimated hours** in the task plan against **~334 hours recorded** —
+  roughly half the planned effort is missing from the ledger
+- The gap has **two distinct causes**, both findable in the data:
+  1. **One fee earner stopped.** Aisha Rahman (junior associate) records
+     through Weeks 1–2 (~50 h) and then **nothing** — her cumulative line is
+     flat from Week 2 while she is still assigned 244 h of work. Too busy, and
+     no one chased her.
+  2. **The whole team under-records.** Everyone else sits at ~**70%** of their
+     assigned effort (Chen 127/182, Rossi 118/168, Bentley 39/56). That is not
+     forgetfulness — it was done **on the partner's instruction, to keep
+     "breathing room" under the fixed fee**. That instruction is the Week-8
+     ethics thread, and it is the professional-conduct heart of this week.
+- Recorded-vs-planned by week (cumulative): W1 41/58 · W2 131/187 · W3 143/244
+  · W4 163/279 · W5 242/447 · W7 281/546 · **W8–9 334/650**. Rahman's line
+  freezes at ~50 h from Week 2.
 
-> These are the start-of-term figures (28 Dec 2026). Earlier versions of this
-> run sheet said "27 hours recorded" and "2 completed"; those were T3 2026
-> figures and are superseded. Quote the **NexaCare** ledger, not the firm-wide
-> one, which includes other matters' contemporaneous entries.
-
-The matter is planned but not tracked, and time is reconstructed rather than
-recorded. That is the burning platform, and it is genuine — nothing was
-staged for this week.
-
-**Do not give students these numbers.** Workflow 1 makes them find them. A
-case for change someone handed you is not a case for change you can defend
-when a partner pushes back, and being pushed back on is the entire skill.
+The matter is genuinely worked and genuinely mis-recorded — nothing is staged;
+the data is generated from the real assignments. **Do not hand students these
+figures** — Workflow 1 makes them find the gap, and the skill is defending the
+case for change when the partner pushes back.
 
 ### Anchoring — read before re-dating anything
 
@@ -148,7 +151,7 @@ Resistance and motivation are now covered inside the impact assessment's
   defect. Let the workflow deliver that criticism rather than delivering it
   yourself.
 - **Time recording is a genuine ethical thread, not just an efficiency one.**
-  A ledger of 0 contemporaneous entries and 275 adjustments raises questions
+  A ledger where one timekeeper flatlines mid-matter and everyone else sits at ~70% raises questions
   under ASCR r 4 and the costs-disclosure obligations they covered earlier. If
   a group reaches that on their own, follow it.
 

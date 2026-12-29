@@ -1153,3 +1153,12 @@ Peter: the matter is live and should build week by week; the planned-vs-recorded
 - Then clears the live matter so it starts empty and rebuilds on Commence. **Stage tables hold the only copy of the pre-release data — do not drop them, and do not re-run `_05` (it would snapshot the now-empty matter).**
 - Verified: replay to week 10 reconstructs exactly (49 tasks, 92 assignments, 17 time entries, 650 planned h, 40 recorded h, 0 completed); live matter now 0/0/0; `total_fees` still 240000 (fixed fee, not time-derived). Cumulative by week: W1 8t/58h-planned/27h-rec · W2 13/187/27 · W3 15/244/40 · W4 18/279/40 · W5 28/447/40 · W7 37/546/40 · W8–9 49/650/40.
 - **The matter is EMPTY until Week 1 is commenced.** Commence each week to release that week's docs+emails+tasks+time together. New groups backfill folders (not K&S data — that's shared on the one matter and released by Commence for all).
+
+## 2026-12-29 (later) — NexaCare time-recording made realistic (supersedes the 40h end-state)
+Peter: 40h recorded vs 650 planned was implausibly extreme. Redesigned the recorded-time story (the staged data `ks.nx_stage_time` + its `ks.nx_release` rows were regenerated; the progressive-release function and the empty live matter are unchanged):
+- **Everyone records ~70% of their assigned effort** from the start — the partner's "keep breathing room under the fixed fee" instruction. This is the Week-8 ethics thread and the professional-conduct core of Week 9 (deliberate under-recording).
+- **Aisha Rahman (JA) stops after Week 2** — records ~50h of her 244 planned, then nothing (too busy, unchased). Her cumulative line is flat from Week 2.
+- One `manual` entry per assignment, dated in the task's week, generated from the real assignments. **New end state: 49 tasks, 650 planned h, ~334 h recorded, 0 completed** (was 40h). Per person: Chen 127/182, Rossi 118/168, Bentley 39/56, Rahman 50/244.
+- Cumulative recorded/planned by week: W1 41/58 · W2 131/187 · W3 143/244 · W4 163/279 · W5 242/447 · W7 281/546 · W8–9 334/650.
+- Two findable signals: (1) a timekeeper who flatlines mid-matter; (2) systematic ~30% under-recording across the rest. `WEEK9_RUNSHEET.md` evidence section rewritten to match; old "40h / 45-of-49-zero / 0-contemporaneous" figures removed.
+- To change the parameters later: edit the regeneration (70% factor; Rahman as the one who stops; stops-after-week-2) and rebuild `ks.nx_stage_time` + the `kind='time'` rows of `ks.nx_release`. Live matter stays empty; Commence releases the new pattern.
