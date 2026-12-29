@@ -42,11 +42,11 @@ returns int language plpgsql security definer set search_path = public, ks as $f
 declare v_n int;
 begin
   insert into public.library_folder_project_links (folder_id, project_id, linked_by)
-  select distinct f.id, p_project_id, f.user_id
+  select distinct f.id, p_project_id, c.ks_content_owner
   from ks.matter_projects mp
   join public.sim_cases c on mp.matter_id = any(c.ks_matter_ids)
   join public.sim_week_folders wf on wf.case_id = c.id
-  join public.library_folders f on f.name = wf.folder_name and f.user_id = c.ks_content_owner
+  join public.library_folders f on f.name = wf.folder_name and f.user_id = c.ks_content_owner::text
   where mp.project_id = p_project_id
     and (
       wf.week = 0
