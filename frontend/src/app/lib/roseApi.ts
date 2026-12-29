@@ -3148,3 +3148,82 @@ export async function getProjectForKsMatter(
         return null;
     }
 }
+
+// ---------------------------------------------------------------------------
+// Scorecard (gamified group scoring — Ostrel)
+// ---------------------------------------------------------------------------
+export type ScorecardWeek = { week: number; label: string | null; starts_on: string; ends_on: string };
+export type ScorecardActivityDef = {
+    id: string; case_id: string; week: number; activity_key: string; label: string;
+    detect_type: string; detect_ref: string | null; criteria: string | null;
+    points_attempt: number; points_standard: number; points_bonus: number; sort: number; active: boolean;
+};
+export type ScorecardEvidence = {
+    id: string; activity_key: string; kind: string; file_name: string | null;
+    transcript_text?: string | null; created_at: string;
+};
+export type ScorecardCell = {
+    key: string; auto_points: number; ai_points: number | null; ai_reasoning: string | null;
+    manual_points: number | null; manual_note: string | null; final_points: number; evidence: ScorecardEvidence[];
+};
+export type ScorecardGridActivity = {
+    key: string; label: string; detect_type: string; criteria: string | null;
+    max: number; points: { attempt: number; standard: number; bonus: number };
+};
+export type ScorecardGroupRow = { group: { id: string; name: string }; total: number; activities: ScorecardCell[] };
+export type ScorecardGrid = {
+    case_id: string; week: number; activities: ScorecardGridActivity[];
+    groups: ScorecardGroupRow[]; maxPerGroup: number;
+};
+export type ScorecardLeaderboard = {
+    case_id: string; weeks: number[]; maxTotal: number;
+    rows: { group: { id: string; name: string }; total: number; byWeek: Record<number, number> }[];
+};
+export type ScorecardMyWeek = {
+    case_id: string; week: number; group_id: string;
+    activities: { activity_key: string; label: string; detect_type: string; criteria: string | null }[];
+    evidence: ScorecardEvidence[];
+};
+
+export async function scorecardWeeks(caseId = "ostrel") {
+    return apiRequest<{ weeks: ScorecardWeek[] }>(`/scorecard/weeks?case=${caseId}`);
+}
+export async function scorecardGetGrid(caseId: string, week: number) {
+    return apiRequest<ScorecardGrid>(`/scorecard/grid?case=${caseId}&week=${week}`);
+}
+export async function scorecardRecompute(caseId: string, week?: number) {
+    return apiRequest<{ ok: boolean; cells: number }>(
+        `/scorecard/recompute?case=${caseId}${week ? `&week=${week}` : ""}`,
+        { method: "POST" },
+    );
+}
+export async function scorecardGrade(body: { case_id: string; week: number; group_id?: string; activity_key?: string }) {
+    return apiRequest<{ ok: boolean; points?: number; reasoning?: string; graded?: number }>(`/scorecard/grade`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+}
+export async function scorecardSetScore(body: {
+    case_id: string; group_id: string; week: number; activity_key: string;
+    manual_points: number | null; manual_note?: string;
+}) {
+    return apiRequest<{ score: unknown }>(`/scorecard/score`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+}
+export async function scorecardGetLeaderboard(caseId = "ostrel") {
+    return apiRequest<ScorecardLeaderboard>(`/scorecard/leaderboard?case=${caseId}`);
+}
+export async function scorecardGetActivities(caseId = "ostrel", week?: number) {
+    return apiRequest<{ activities: ScorecardActivityDef[] }>(
+        `/scorecard/activities?case=${caseId}${week ? `&week=${week}` : ""}`,
+    );
+}
+export async function scorecardMyWeek(caseId: string, week: number) {
+    return apiRequest<ScorecardMyWeek>(`/scorecard/my-week?case=${caseId}&week=${week}`);
+}
+export async function scorecardUploadEvidence(form: FormData) {
+    return apiRequest<{ evidence: ScorecardEvidence }>(`/scorecard/evidence`, { method: "POST", body: form });
+}
+export async function scorecardDeleteEvidence(id: string) {
+    return apiRequest<{ ok: boolean }>(`/scorecard/evidence/${id}`, { method: "DELETE" });
+}

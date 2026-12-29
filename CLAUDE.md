@@ -1195,3 +1195,11 @@ Design: docs/design/2026-12-30_scorecard_design.md. Ostrel only (NexaCare rubric
 - be-check tsc clean (0 errors). Engine SQL verified live (Group A W4 joins resolve). **Groups = the 6 "LAWS3850 T1 2027 - Group A..F" (Demo excluded).**
 - **Still to build**: frontend — Admin→Scorecard (projectable grid), Admin→Leaderboard, group evidence upload with in-browser Whisper transcription.
 - **Note for Peter**: trap_avoided scores full (4) unless a group breaches — i.e. default "safe" state is rewarded; tell me if you'd rather it only count once a group has engaged that week. New optional env: `SCORECARD_MODEL`.
+
+## 2026-12-30 — Scorecard frontend (Ostrel)
+- **roseApi.ts**: scorecard helpers (weeks, grid, recompute, grade, setScore, leaderboard, activities, my-week, upload/delete evidence).
+- **Admin → Scorecard** `(pages)/admin/scorecard/page.tsx`: week tabs, groups×activities grid (cell colour = source: green auto / blue AI / purple override), group totals, **Present** fullscreen mode for end of class, Recompute + AI-grade-week buttons, and a per-cell panel (auto/AI/final breakdown, AI reasoning, evidence list, AI-grade-this-cell, manual override + note).
+- **Admin → Leaderboard** `(pages)/admin/leaderboard/page.tsx`: ranked groups, medal + progress bar, per-week breakdown, out of maxTotal.
+- **Group evidence upload** `(pages)/scorecard/page.tsx` (non-admins): week tabs; per evidence-activity card with existing evidence (+delete), photo upload, transcript textarea, and **Transcribe audio** = free in-browser Whisper (transformers.js `Xenova/whisper-tiny.en` loaded from jsDelivr via `new Function` import; audio decoded to 16k mono on-device, only the transcript text is saved — no audio uploaded). Falls back to manual paste if the browser blocks it.
+- **Sidebar**: non-admins get a "Scorecard" link (→ /scorecard); admins get "Scorecard" (→ /admin/scorecard) + "Leaderboard".
+- fe-check: tsc 0 errors, eslint 0 problems. **Frontend needs `npm run deploy` (Cloudflare Worker); backend auto-deploys on push.**

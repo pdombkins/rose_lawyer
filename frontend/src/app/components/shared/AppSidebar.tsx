@@ -21,6 +21,8 @@ import {
     Library,
     Table2,
     Workflow,
+    Trophy,
+    ClipboardCheck,
 } from "lucide-react";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { useUserProfile } from "@/app/contexts/UserProfileContext";
@@ -245,8 +247,15 @@ export function AppSidebar({ isOpen, onToggle }: AppSidebarProps) {
                     // Services, Client intake) — the K&S app's public pages,
                     // opened standalone in a new tab with their own header.
                     { href: "/firm/", label: "Kendry & Slate website", icon: Globe, newTab: true },
+                    ...(!profile?.isAdmin
+                        ? [{ href: "/scorecard", label: "Scorecard", icon: Trophy }]
+                        : []),
                     ...(profile?.isAdmin
-                        ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
+                        ? [
+                              { href: "/admin", label: "Admin", icon: ShieldCheck },
+                              { href: "/admin/scorecard", label: "Scorecard", icon: ClipboardCheck },
+                              { href: "/admin/leaderboard", label: "Leaderboard", icon: Trophy },
+                          ]
                         : []),
                 ].map(({ href, label, icon: Icon, newTab }: { href: string; label: string; icon: typeof Globe; newTab?: boolean }) => {
                     const isActive =
