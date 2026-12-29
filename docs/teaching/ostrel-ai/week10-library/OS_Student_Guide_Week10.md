@@ -1,8 +1,8 @@
-# Week 10 — Group Assessment: Close-out and Lessons Pack
+# Week 10 — Close-out class & Group Assessment
 
-**Ostrel AI · Assessment brief**
+**Ostrel AI · A short close-out class, then your group presentations**
 
-This week's guide is an assessment brief rather than a set of timed activities. Your group closes out the Ostrel matter and tells K&S how to run the next one.
+Week 10 is a brief close-out class followed by the group presentations. The matter completes this week and its final data is released today: in the class you reconcile it to its end state and assemble your close-out pack, then you present. The timed activities below run in the class; the pack and presentation are the assessment.
 
 ---
 
@@ -13,7 +13,29 @@ This week's guide is an assessment brief rather than a set of timed activities. 
 
 ---
 
-## The task
+## In the class — close out the matter (~55 min)
+
+Four timed activities. They produce the material your assessment pack is built from, so do them before you draft the pack.
+
+### 1. Reconcile to the cap · ~15 min
+
+The matter has now completed and today's release brings the ledger to its final state. Pull the **final recorded hours and value against the A$95,000 cap**: what is the write-off, and how much of that value went in as late "adjustment" catch-ups rather than contemporaneously? That gap — and when it became visible — is the number Elena should have seen weeks ago.
+
+### 2. Late and outstanding · ~10 min
+
+Find every task **completed after its due date** — including the ASIC change-to-members **statutory deadline** — and every post-closing item still open. Anything date-bound goes in the pack.
+
+### 3. Assemble the close-out pack · ~20 min
+
+Run **Matter close-out & lessons pack (OS W10)** for a first draft and attach your group's outputs from earlier weeks. **Then rewrite it as a group** — a pack that reads like an unedited Rose output will not score well. Export **both** the Output and the **Process report**.
+
+### 4. Clear the inbox · ~10 min
+
+Reply to Priya (the pack) and to Elena (your one paragraph on a fixed price for the next round and what you would do differently — it must agree with the "next matter" plan in your pack).
+
+---
+
+## The assessment — what your pack must contain
 
 Produce a **matter close-out and lessons-learned pack** for the Ostrel AI flip and Series A, addressed to Priya Iyer and the K&S partners. It must contain:
 
@@ -22,12 +44,6 @@ Produce a **matter close-out and lessons-learned pack** for the Ostrel AI flip a
 3. **The next matter.** A one-page "start here" plan for K&S's next start-up flip: week-1 actions, intake-call questions, the fee approach, and three risks to raise with the client before they become findings.
 4. **Your Week 1 bet.** The scope risk you wrote down in Week 1. Did it happen? What did you miss?
 5. **Self-assessment.** Every claim in the pack that relies on inference rather than retrieved data, with your confidence in each.
-
-## How to build it
-
-Use **Matter close-out & lessons pack (OS W10)** for a first draft. Attach your group's outputs from earlier weeks; the workflow will say which ones it used. **Then rewrite it as a group.** A pack that reads like an unedited Rose output will not score well, however accurate it is.
-
-Export **both** the Output and the **Process report**. The process report shows how the pack was built: the plan, the reviews, and where Rose inferred rather than retrieved.
 
 ## Length
 

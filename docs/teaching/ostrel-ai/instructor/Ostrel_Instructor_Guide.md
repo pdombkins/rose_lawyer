@@ -62,7 +62,7 @@ The nine source documents you supplied are used **verbatim**. Each one has a sho
 | 7 | 29 Mar | **Easter Monday (NSW public holiday)**: check whether a Monday class runs. Exclusivity ends **5 pm PDT Wed 31 Mar = 11:00 am AEDT Thu 1 Apr**. |
 | 8 | 5 Apr | Sydney clocks change **Sun 4 Apr**. Closing call Thu 8 Apr, 10:00 PDT = **Fri 9 Apr, 3:00 am AEST**. |
 | 9 | 12 Apr | ASIC change-to-members deadline Fri 16 Apr (28 days from 19 Mar). Marcus's US election window ends 18 Apr. |
-| 10 | 19 Apr | Close-out. |
+| 10 | 19 Apr | **Short close-out class, then group presentations.** Commence Week 10 at the start of class to push the final data release (see §time), then run the four timed close-out activities in the student guide (reconcile to the cap · late/outstanding · assemble the pack · clear the inbox) before groups present. |
 
 Week 1 Monday is taken from UNSW's published T1 2027 start date of 15 February. **Confirm against the official academic calendar** before term. If the dates move, the release script is anchored to `date '2027-02-15'` in one place.
 
