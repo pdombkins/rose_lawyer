@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { use } from "react";
+import { useRouter } from "next/navigation";
+import { getProjectForKsMatter } from "@/app/lib/roseApi";
 
 /**
  * Kendry & Slate, inside Rose's app shell.
@@ -31,6 +33,17 @@ import { use } from "react";
  * (see ks-frontend RouteBridge) and we mirror it into the address bar with
  * replaceState — no reload, no history spam, and a refresh lands where you
  * were.
+ *
+ * OPENING ROSE FROM K&S (29 Dec 2026)
+ * K&S posts `{type: "ks:open", target, matterId, taskId?, taskTitle?}` from
+ * its "Rose project", "Ask Rose" and "Mail" buttons. We resolve the caller's
+ * Rose project for the matter (their own group's, for the shared NexaCare
+ * matter) and navigate Rose itself — the frame cannot, because the sandbox
+ * deliberately withholds allow-top-navigation.
+ *   project → the project's Documents
+ *   ask     → a new project chat with a pre-typed (unsent) message naming
+ *             the task, so "this task" is unambiguous to the assistant
+ *   mail    → the group's mailbox for the matter
  */
 
 const DEFAULT_ROUTE = "dashboard";
@@ -60,12 +73,46 @@ export default function WorkspacePage({
     // own navigation and we only mirror the URL.
     const [src] = useState(() => `/firm/${initialRoute}`);
     const frameRef = useRef<HTMLIFrameElement | null>(null);
+    const router = useRouter();
+    const [notice, setNotice] = useState<string | null>(null);
+
+    const openFromKs = useCallback(
+        async (msg: { target?: unknown; matterId?: unknown; taskId?: unknown; taskTitle?: unknown }) => {
+            const matterId = typeof msg.matterId === "string" ? msg.matterId : "";
+            if (!/^[0-9a-f-]{36}$/i.test(matterId)) return;
+            if (msg.target === "mail") {
+                router.push(`/mail?matter=${matterId}`);
+                return;
+            }
+            const link = await getProjectForKsMatter(matterId);
+            if (!link) {
+                setNotice("This matter has no Rose project you can open yet. Ask your instructor to link your group to it.");
+                window.setTimeout(() => setNotice(null), 6000);
+                return;
+            }
+            if (msg.target === "ask") {
+                const taskId = typeof msg.taskId === "string" && /^[0-9a-f-]{36}$/i.test(msg.taskId) ? msg.taskId : null;
+                const taskTitle = typeof msg.taskTitle === "string" ? msg.taskTitle.slice(0, 300) : "";
+                const draft = taskId
+                    ? `About the task "${taskTitle}" (task_id ${taskId}) on this matter: `
+                    : "About this matter: ";
+                router.push(`/projects/${link.project_id}/assistant?new=1&draft=${encodeURIComponent(draft)}`);
+                return;
+            }
+            router.push(`/projects/${link.project_id}`);
+        },
+        [router],
+    );
 
     const onMessage = useCallback((event: MessageEvent) => {
         // Same-origin only. K&S is served from this origin; anything else is
         // not ours to trust.
         if (event.origin !== window.location.origin) return;
         const data = event.data as { type?: string; path?: string } | null;
+        if (data?.type === "ks:open") {
+            void openFromKs(event.data as Record<string, unknown>);
+            return;
+        }
         if (!data || data.type !== "ks:route") return;
         const route = safeRoute(data.path);
         if (!route) return;
@@ -73,7 +120,7 @@ export default function WorkspacePage({
         if (window.location.pathname !== next) {
             window.history.replaceState(null, "", next);
         }
-    }, []);
+    }, [openFromKs]);
 
     useEffect(() => {
         window.addEventListener("message", onMessage);
@@ -81,7 +128,12 @@ export default function WorkspacePage({
     }, [onMessage]);
 
     return (
-        <div className="h-full w-full min-h-0">
+        <div className="relative h-full w-full min-h-0">
+            {notice && (
+                <div className="absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900 shadow">
+                    {notice}
+                </div>
+            )}
             <iframe
                 ref={frameRef}
                 src={src}

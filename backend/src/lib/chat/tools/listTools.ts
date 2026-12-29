@@ -29,7 +29,7 @@ export const LIST_TOOLS = [
         function: {
             name: "add_list_item",
             description:
-                "Add a work item to this matter's list. kind 'task' for actionable work, 'fact' for a key fact worth pinning (optionally with a citation — an MNC like [2024] HCA 5 or an AGLC4 reference; never invent one), 'deadline' for date-bound obligations (set due_at). Use when the user asks you to track something, or when drafting/review surfaces a follow-up the user confirms should be tracked.",
+                "Add a work item to this matter's list. kind 'task' for actionable work, 'fact' for a key fact worth pinning (optionally with a citation — an MNC like [2024] HCA 5 or an AGLC4 reference; never invent one), 'deadline' for date-bound obligations (set due_at). On a project that is a Kendry & Slate matter, kind 'task' creates the task in K&S (where the matter's tasks live); facts and deadlines stay on the Rose list. Use when the user asks you to track something, or when drafting/review surfaces a follow-up the user confirms should be tracked.",
             parameters: {
                 type: "object",
                 properties: {
@@ -54,6 +54,11 @@ export const LIST_TOOLS = [
                         type: "string",
                         description:
                             "Optional authority reference for facts (MNC or AGLC4 text). Only cite authorities that appear in the conversation or verified sources.",
+                    },
+                    owner: {
+                        type: "string",
+                        description:
+                            "Optional owner for a task. On a Kendry & Slate matter's project this is the fee earner's name (e.g. 'Aisha Rahman'), because tasks there are created in K&S.",
                     },
                 },
                 required: ["kind", "title"],

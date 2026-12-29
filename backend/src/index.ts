@@ -33,6 +33,7 @@ import { runRegwatchScan } from "./lib/regwatch/scan";
 import { checkBudgetsAndNotify } from "./lib/usage";
 import { allowedOrigins } from "./lib/urls";
 import { checkDeadlinesAndNotify } from "./lib/lists";
+import { notifyUpcomingKsTasks } from "./lib/ksDeadlines";
 import { recoverOrphanedRuns } from "./lib/agents/executor";
 import { conversionIsolation } from "./lib/convert";
 import { sweepUnusedStudentCredentials } from "./lib/credentialSweep";
@@ -301,6 +302,16 @@ if (process.env.CREDENTIAL_SWEEP_DISABLED !== "1") {
   setInterval(
     () => void sweepUnusedStudentCredentials().catch(() => {}),
     24 * 60 * 60 * 1000,
+  );
+}
+
+// K&S task deadlines → Rose bell: one digest per matter member per day for
+// tasks due in the next 72h (not overdue ones — see lib/ksDeadlines.ts).
+if (process.env.KS_REMINDERS_DISABLED !== "1") {
+  setTimeout(() => void notifyUpcomingKsTasks().catch(() => {}), 200_000);
+  setInterval(
+    () => void notifyUpcomingKsTasks().catch(() => {}),
+    6 * 60 * 60 * 1000,
   );
 }
 

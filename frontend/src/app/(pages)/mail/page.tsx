@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
+import Link from "next/link";
 import {
     Inbox, Send, FileText, Flag, Search, Reply, ReplyAll, Forward, Trash2, MailOpen,
     Mail as MailIcon, Paperclip, Sparkles, X, Loader2, ChevronDown, PenSquare,
@@ -96,7 +97,15 @@ export default function MailPage() {
         try {
             const { mailboxes } = await listMailboxesApi();
             setMailboxes(mailboxes);
-            setBox((cur) => (cur ? mailboxes.find((m) => m.groupId === cur.groupId && m.caseId === cur.caseId) ?? mailboxes[0] ?? null : mailboxes[0] ?? null));
+            // ?matter=<K&S matter id> (from the Mail button on a K&S matter)
+            // opens that matter's mailbox first.
+            const wanted = new URLSearchParams(window.location.search).get("matter");
+            const forMatter = wanted ? mailboxes.find((m) => m.matterId === wanted) : undefined;
+            setBox((cur) =>
+                cur
+                    ? mailboxes.find((m) => m.groupId === cur.groupId && m.caseId === cur.caseId) ?? forMatter ?? mailboxes[0] ?? null
+                    : forMatter ?? mailboxes[0] ?? null,
+            );
         } catch (e) {
             setError(e instanceof Error ? e.message : "Could not load your mailbox.");
             setMailboxes([]);
@@ -230,7 +239,29 @@ export default function MailPage() {
                         </button>
                     )}
                 </div>
-                <div className="text-xs text-white/85">{box.caseTitle}</div>
+                <div className="hidden min-w-0 items-center gap-2 text-xs text-white/85 md:flex">
+                    <span className="truncate" title={box.matterTitle ?? box.caseTitle}>
+                        {box.matterTitle ?? box.caseTitle}
+                    </span>
+                    {box.matterId && (
+                        <Link
+                            href={`/workspace/dashboard/matter/${box.matterId}`}
+                            className="shrink-0 rounded border border-white/40 px-1.5 py-0.5 text-white hover:bg-white/15"
+                            title="Open the matter in Kendry & Slate — tasks, time and fees"
+                        >
+                            Matter
+                        </Link>
+                    )}
+                    {box.projectId && (
+                        <Link
+                            href={`/projects/${box.projectId}`}
+                            className="shrink-0 rounded border border-white/40 px-1.5 py-0.5 text-white hover:bg-white/15"
+                            title="Open your group's Rose project for this matter"
+                        >
+                            Project
+                        </Link>
+                    )}
+                </div>
             </div>
 
             {/* Command bar */}
@@ -563,6 +594,18 @@ function RecipientField({ label, value, onChange, people }: { label: string; val
         setText("");
         setOpen(false);
     };
+    // Allow a typed address that is not in the directory. Real mail clients do,
+    // and the Week-4 drill needs it: the look-alike trap is hidden from the
+    // address book, so a student must be able to paste the address the document
+    // gave them. The backend still rejects anything that is not a case contact.
+    const addRaw = () => {
+        const raw = text.trim().replace(/[,;]+$/, "").trim();
+        if (!raw || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) return false;
+        if (!value.some((v) => v.email === raw)) onChange([...value, { name: raw, email: raw }]);
+        setText("");
+        setOpen(false);
+        return true;
+    };
     return (
         <div className="relative flex items-center gap-2 border-b border-[#EDEBE9] px-1 py-1.5">
             <span className="w-8 text-[13px] text-[#616161]">{label}</span>
@@ -582,12 +625,16 @@ function RecipientField({ label, value, onChange, people }: { label: string; val
                         setOpen(e.target.value.trim().length > 0);
                     }}
                     onFocus={() => setOpen(text.trim().length > 0)}
-                    onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+                    onBlur={() => window.setTimeout(() => { addRaw(); setOpen(false); }, 150)}
                     onKeyDown={(e) => {
                         if (e.key === "Escape") setOpen(false);
-                        if (e.key === "Enter" && open && matches[0]) {
-                            e.preventDefault();
-                            add(matches[0]);
+                        if ((e.key === "Enter" || e.key === "," || e.key === ";" || e.key === "Tab")) {
+                            if (open && matches[0]) {
+                                e.preventDefault();
+                                add(matches[0]);
+                            } else if (addRaw()) {
+                                e.preventDefault();
+                            }
                         }
                     }}
                     className="min-w-[8rem] flex-1 bg-transparent text-[14px] outline-none"

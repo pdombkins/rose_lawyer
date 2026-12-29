@@ -21,7 +21,8 @@ import { Router } from "express";
 import { requireAuth } from "../middleware/auth";
 import { createServerSupabase } from "../lib/supabase";
 import { recordAudit } from "../lib/audit";
-import { accessibleMatterIds, assertMatterAccess } from "../lib/ks";
+import { accessibleMatterIds, assertMatterAccess, ksListTasks } from "../lib/ks";
+import { matterForProject, projectForMatter } from "../lib/ksLinks";
 
 export const ksRouter = Router();
 
@@ -131,5 +132,41 @@ ksRouter.get("/health", requireAuth, async (req, res) => {
         });
     } catch (err) {
         res.status(500).json({ ok: false, detail: (err as Error).message });
+    }
+});
+
+
+/**
+ * GET /ks/matters/:matterId/project
+ * The Rose project this caller should use for a K&S matter (their group's,
+ * for the shared NexaCare matter). 404 when there is none they can open.
+ */
+ksRouter.get("/matters/:matterId/project", requireAuth, async (req, res) => {
+    const userId = res.locals.userId as string;
+    const userEmail = res.locals.userEmail as string | undefined;
+    try {
+        const link = await projectForMatter(createServerSupabase(), userId, userEmail, req.params.matterId);
+        if (!link) return void res.status(404).json({ detail: "No Rose project for this matter" });
+        res.json(link);
+    } catch (err) {
+        res.status(500).json({ detail: (err as Error).message });
+    }
+});
+
+/**
+ * GET /ks/projects/:projectId/matter[?tasks=1]
+ * The K&S matter a Rose project belongs to, optionally with its tasks (the
+ * Lists tab shows them as the project's tasks). 404 when not a K&S project.
+ */
+ksRouter.get("/projects/:projectId/matter", requireAuth, async (req, res) => {
+    const userId = res.locals.userId as string;
+    try {
+        const matter = await matterForProject(userId, req.params.projectId);
+        if (!matter) return void res.status(404).json({ detail: "Not a Kendry & Slate matter" });
+        if (req.query.tasks !== "1") return void res.json({ matter });
+        const tasks = await ksListTasks(userId, { matter_id: matter.id });
+        res.json({ matter, tasks });
+    } catch (err) {
+        res.status(500).json({ detail: (err as Error).message });
     }
 });

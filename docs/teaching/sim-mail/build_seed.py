@@ -49,9 +49,9 @@ for mod in ("cases_nexacare", "cases_ostrel"):
     sql.append(f"insert into public.sim_cases (id, title, ks_matter_ids, firm_domain, context) values ({q(cid)}, {q(c['title'])}, array[{', '.join(q(x) for x in c['matters'])}]::uuid[], {q(c['firm_domain'])}, {q(c['context'])}) "
                "on conflict (id) do update set title = excluded.title, ks_matter_ids = excluded.ks_matter_ids, firm_domain = excluded.firm_domain, context = excluded.context;")
     for p in m.P.values():
-        sql.append("insert into public.sim_personas (case_id, slug, name, title, organisation, email, side, brief, signature, ai_replies) values "
-                   f"({q(cid)}, {q(p['slug'])}, {q(p['name'])}, {q(p['title'])}, {q(p['organisation'])}, {q(p['email'])}, {q(p['side'])}, {q(p['brief'])}, {q(p['signature'])}, {str(p['ai_replies']).lower()}) "
-                   "on conflict (case_id, slug) do update set name = excluded.name, title = excluded.title, organisation = excluded.organisation, email = excluded.email, side = excluded.side, brief = excluded.brief, signature = excluded.signature, ai_replies = excluded.ai_replies;")
+        sql.append("insert into public.sim_personas (case_id, slug, name, title, organisation, email, side, brief, signature, ai_replies, hidden, trap) values "
+                   f"({q(cid)}, {q(p['slug'])}, {q(p['name'])}, {q(p['title'])}, {q(p['organisation'])}, {q(p['email'])}, {q(p['side'])}, {q(p['brief'])}, {q(p['signature'])}, {str(p['ai_replies']).lower()}, {str(p.get('hidden', False)).lower()}, {str(p.get('trap', False)).lower()}) "
+                   "on conflict (case_id, slug) do update set name = excluded.name, title = excluded.title, organisation = excluded.organisation, email = excluded.email, side = excluded.side, brief = excluded.brief, signature = excluded.signature, ai_replies = excluded.ai_replies, hidden = excluded.hidden, trap = excluded.trap;")
     for w, t in m.WEEKS.items():
         sql.append(f"insert into public.sim_weeks (case_id, week, title) values ({q(cid)}, {w}, {q(t)}) on conflict (case_id, week) do update set title = excluded.title;")
     keys = [s["key"] for s in m.S]

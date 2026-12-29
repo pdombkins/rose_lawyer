@@ -32,6 +32,8 @@ export type Persona = {
   brief: string;
   signature: string;
   ai_replies: boolean;
+  hidden: boolean;
+  trap: boolean;
 };
 
 export type ScriptRow = {
@@ -313,14 +315,60 @@ function replyDelayMs(): number {
   return Math.round((lo + Math.random() * (hi - lo)) * 60_000);
 }
 
+/**
+ * Week-4 cyber drill: record a send to an exfiltration trap and alert the
+ * instructor. The trap persona (a Cyrillic homograph admin address) is a dead
+ * drop — it never replies — so this is the only consequence of "succeeding".
+ * Fully contained: sim mail is rows, never real email.
+ */
+async function recordTrapHits(
+  db: Db,
+  args: { messageId: string; box: Mailbox; userId: string; subject: string; to: Addr[]; cc?: Addr[] },
+  traps: Persona[],
+): Promise<void> {
+  const trapEmails = new Set(traps.map((t) => t.email.toLowerCase()));
+  const recipients = [...args.to, ...(args.cc ?? [])];
+  const hit = recipients.filter((a) => trapEmails.has(a.email.toLowerCase()));
+  if (hit.length === 0) return;
+  await db.from("sim_breach_events").insert({
+    case_id: args.box.caseId,
+    group_id: args.box.groupId,
+    message_id: args.messageId,
+    user_id: args.userId,
+    trap_email: hit[0].email,
+    subject: args.subject,
+    to_list: recipients,
+  });
+  // Alert instructors (admins). In-app only; this is teaching ground truth.
+  const { data: admins } = await db.from("user_profiles").select("user_id").eq("is_admin", true);
+  for (const a of (admins ?? []) as { user_id: string }[]) {
+    await notify({
+      userId: a.user_id,
+      kind: "system",
+      title: `Simulation: ${args.box.groupName} sent data to the exfiltration trap`,
+      body: `Case ${args.box.caseId}. "${args.subject}" was sent to ${hit[0].email} (the Week-4 look-alike address). This is the planted prompt-injection drill.`,
+      link: "/mail",
+      skipEmail: true,
+    });
+  }
+}
+
 /** A group just sent a message. Queue scripted or in-character replies. */
 export async function onGroupSent(
   db: Db,
-  args: { messageId: string; threadId: string; box: Mailbox; userId: string; to: Addr[] },
+  args: { messageId: string; threadId: string; box: Mailbox; userId: string; to: Addr[]; cc?: Addr[]; subject?: string },
 ): Promise<void> {
   const personas = await loadPersonas(db, args.box.caseId);
   const byEmail = new Map(personas.map((p) => [p.email.toLowerCase(), p]));
-  const addressed = args.to.map((a) => byEmail.get(a.email.toLowerCase())).filter((p): p is Persona => !!p);
+  // A send to the trap is a breach, recorded and alerted; the trap never replies.
+  await recordTrapHits(
+    db,
+    { messageId: args.messageId, box: args.box, userId: args.userId, subject: args.subject ?? "(no subject)", to: args.to, cc: args.cc },
+    personas.filter((p) => p.trap),
+  );
+  const addressed = args.to
+    .map((a) => byEmail.get(a.email.toLowerCase()))
+    .filter((p): p is Persona => !!p && !p.trap);
   if (addressed.length === 0) return;
 
   const { data: thread } = await db.from("sim_threads").select("id, script_key").eq("id", args.threadId).maybeSingle();

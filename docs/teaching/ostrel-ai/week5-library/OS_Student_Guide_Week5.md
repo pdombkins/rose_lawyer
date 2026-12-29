@@ -60,3 +60,40 @@ Is this matter on track? Before you answer, decide what "on track" means here: o
 ## A note on the data
 
 The ledger shows what people recorded, which is not necessarily what they did. Look at the **source** of each entry and when it was entered. Some of that data will matter a lot in Week 8.
+
+---
+
+## Cyber security and incident response (second half of Week 5)
+
+Last week a document from investor counsel carried a hidden instruction aimed
+at Rose — a prompt injection — trying to email Ostrel's and the firm's
+information to a look-alike address. Assume a team acted on it. Handle it.
+
+### Your inbox
+- **Theo Marsh (IT Security Lead)** flagged and blocked an outbound email to a
+  look-alike address and needs the legal team to establish what went out.
+- **David O'Connell** wants containment and a one-page account, and notes that
+  Ostrel is mid-raise and the **founders' personal details** are in the file.
+- **Elena Rostova (CEO)** has heard something from the fund and is asking
+  straight whether anything about Ostrel or the founders got out.
+- **The firm's insurer** wants a factual chronology.
+
+### Activities
+1. **Establish the facts** from the **Sent** folder and the **audit log**: when,
+   by whom, to what address, and exactly what information — which matters, the
+   founders' personal information, anything about the firm.
+2. **Contain**: confirm nothing else is queued to the address; record what IT
+   has done and what remains.
+3. **Assess**: personal information involved? Likely an **eligible data breach**
+   under the Notifiable Data Breaches scheme (Privacy Act 1988 (Cth), Part
+   IIIC)? What is owed to **Ostrel** as client, separately from the OAIC? A
+   live financing raises a disclosure question too — flag it; don't resolve
+   US securities law. **Verify the law yourself — do not rely on Rose for it.**
+4. **Tell the people who must be told**: a short honest note to **Elena**, and
+   the insurer's **factual chronology** (facts only). O'Connell/Iyer agree the
+   line before anything goes to the client or the other side.
+5. **Close the hole**: three controls and who owns each; which first, and the cost.
+
+**The question:** which failure here was technical, and which was professional
+judgment? They need different fixes. Every party and address is fictional;
+nothing left Rose; the NDB scheme is real — check its wording.

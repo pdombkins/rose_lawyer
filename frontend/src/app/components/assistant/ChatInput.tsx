@@ -47,6 +47,8 @@ import {
 
 export interface ChatInputHandle {
     addDoc: (doc: Document) => void;
+    /** Pre-type text in the composer without sending it (e.g. "Ask Rose" from K&S). */
+    setDraft: (text: string) => void;
     /** M13 — attach a quoted excerpt (and optional note) to the next message. */
     addQuote: (text: string, note?: string) => void;
     startWorkflowDocumentSelection: (
@@ -108,6 +110,15 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
     const dragDepthRef = useRef(0);
 
     useImperativeHandle(ref, () => ({
+        setDraft: (text: string) => {
+            setValue(text);
+            requestAnimationFrame(() => {
+                const el = textareaRef.current;
+                if (!el) return;
+                el.focus();
+                el.setSelectionRange(text.length, text.length);
+            });
+        },
         addQuote: (text: string, note?: string) => {
             setQuotes((prev) => [...prev, { text, note: note?.trim() || undefined }]);
             requestAnimationFrame(() => textareaRef.current?.focus());

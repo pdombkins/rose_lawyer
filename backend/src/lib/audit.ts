@@ -35,6 +35,7 @@ export type AuditArgs = {
         | "workflow"
         | "project"
         | "list_item"
+        | "ks_task"
         | "group"
         | null;
     resourceId?: string | null;

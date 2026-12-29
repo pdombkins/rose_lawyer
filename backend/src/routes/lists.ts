@@ -13,6 +13,7 @@ import { createServerSupabase } from "../lib/supabase";
 import { checkProjectAccess } from "../lib/access";
 import { can } from "../lib/rbac";
 import { recordAudit } from "../lib/audit";
+import { createMatterTaskForProject } from "../lib/ksLinks";
 import {
     LIST_ITEM_COLUMNS,
     LIST_ITEM_KINDS,
@@ -71,6 +72,25 @@ listsRouter.post("/", requireAuth, async (req, res) => {
         return void res.status(400).json({ detail: "due_at is not a valid date" });
 
     try {
+        // One home for tasks: on a K&S matter's project, tasks are K&S tasks.
+        if (kind === "task") {
+            const ksTask = await createMatterTaskForProject(userId, projectId, {
+                title,
+                detail: typeof req.body?.detail === "string" ? req.body.detail : null,
+                dueAt: dueAt ? dueAt.toISOString() : null,
+            });
+            if (ksTask) {
+                recordAudit({
+                    actorId: userId,
+                    eventType: "doc_edit",
+                    projectId,
+                    resourceType: "ks_task",
+                    resourceId: ksTask.id,
+                    detail: { action: "create", via: "lists" },
+                });
+                return void res.status(201).json({ ks_task: { id: ksTask.id, link: ksTask.link } });
+            }
+        }
         const item = await createListItem(db, {
             projectId,
             createdBy: userId,

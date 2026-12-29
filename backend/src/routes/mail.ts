@@ -114,7 +114,11 @@ mailRouter.get("/:groupId/:caseId/directory", async (req, res) => {
   const personas = await loadPersonas(ctx.db, ctx.box.caseId);
   res.json({
     mailbox: ctx.box,
-    people: personas.map((p) => ({ name: p.name, email: p.email, title: p.title, organisation: p.organisation, side: p.side })),
+    // Hidden personas (e.g. the Week-4 trap lure) are omitted from the address
+    // book, but validRecipients still accepts them, so a student CAN send there.
+    people: personas
+      .filter((p) => !p.hidden && !p.trap)
+      .map((p) => ({ name: p.name, email: p.email, title: p.title, organisation: p.organisation, side: p.side })),
   });
 });
 
@@ -289,7 +293,7 @@ async function upsertOutgoing(
   }
   if (status === "sent") {
     await ctx.db.from("sim_threads").update({ last_message_at: new Date().toISOString() }).eq("id", threadId);
-    await onGroupSent(ctx.db, { messageId, threadId, box: ctx.box, userId, to });
+    await onGroupSent(ctx.db, { messageId, threadId, box: ctx.box, userId, to, cc, subject });
   }
   res.json({ ok: true, messageId, threadId });
 }

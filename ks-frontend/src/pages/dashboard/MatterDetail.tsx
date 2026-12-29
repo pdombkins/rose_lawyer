@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { ksHealth } from "@/lib/roseBackend";
+import { openInRose } from "@/lib/roseHost";
 import { useToast } from "@/hooks/use-toast";
 import { generateWIPExcelReport } from "@/utils/wipExcelReport";
 import { generatePerformanceReport } from "@/utils/performanceReport";
@@ -51,7 +52,10 @@ import {
   WifiOff,
   MoreHorizontal,
   ChevronDown,
-  Loader2
+  Loader2,
+  FolderOpen,
+  MessageSquare,
+  Mail
 } from "lucide-react";
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
@@ -1638,6 +1642,19 @@ const [documents, setDocuments] = useState<Document[]>([]);
           </div>
           
           <div className="flex items-center space-x-2">
+            {/* Rose ↔ K&S: the same matter's Rose project, a chat about it, its mail. */}
+            <Button variant="outline" size="sm" onClick={() => openInRose('project', matter.id)} title="Open this matter's Rose project — documents, chats and reviews">
+              <FolderOpen className="w-4 h-4 mr-2" />
+              Rose project
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => openInRose('ask', matter.id)} title="Start a Rose chat about this matter">
+              <MessageSquare className="w-4 h-4 mr-2" />
+              Ask Rose
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => openInRose('mail', matter.id)} title="Open your group's mailbox for this matter">
+              <Mail className="w-4 h-4 mr-2" />
+              Mail
+            </Button>
             <Button variant="outline" size="sm" onClick={generateWIPReportExcel}>
               <Download className="w-4 h-4 mr-2" />
               WIP Report
@@ -1909,8 +1926,22 @@ const [documents, setDocuments] = useState<Document[]>([]);
             {/* Edit Task Dialog */}
             <Dialog open={showEditTaskDialog} onOpenChange={setShowEditTaskDialog}>
               <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
+                <DialogHeader className="flex flex-row items-center justify-between space-y-0 pr-8">
                   <DialogTitle>Edit Task</DialogTitle>
+                  {editingTask && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setShowEditTaskDialog(false);
+                        openInRose('ask', matter.id, { id: editingTask.id, title: editingTask.title });
+                      }}
+                      title="Start a Rose chat about this task"
+                    >
+                      <MessageSquare className="w-4 h-4 mr-2" />
+                      Ask Rose about this task
+                    </Button>
+                  )}
                 </DialogHeader>
                 <div className="space-y-4">
                    <div className="grid grid-cols-2 gap-4">

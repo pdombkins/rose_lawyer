@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useRef, useState } from "react";
 import {
+    Briefcase,
     CornerDownRight,
     Loader2,
     Pencil,
@@ -371,6 +372,8 @@ export function ProjectPageHeader({
     onNewChat,
     onNewReview,
     onAddDocuments,
+    ksMatter,
+    onOpenKsMatter,
 }: {
     project: Project | null;
     search: string;
@@ -387,6 +390,9 @@ export function ProjectPageHeader({
     onNewChat: () => void;
     onNewReview: () => void;
     onAddDocuments?: (() => void) | null;
+    /** The K&S matter this project is the workspace for — shows a link to it. */
+    ksMatter?: { id: string; title: string } | null;
+    onOpenKsMatter?: () => void;
 }) {
     const sectionAction: PageHeaderAction =
         activeSection === "documents"
@@ -450,6 +456,20 @@ export function ProjectPageHeader({
                         onChange: onSearchChange,
                         placeholder: "Search…",
                     },
+                    ...(ksMatter && onOpenKsMatter
+                        ? [
+                              {
+                                  onClick: onOpenKsMatter,
+                                  icon: <Briefcase className="h-4 w-4" />,
+                                  label: (
+                                      <span className="hidden sm:inline">
+                                          Kendry &amp; Slate
+                                      </span>
+                                  ),
+                                  title: `Open ${ksMatter.title} in Kendry & Slate — tasks, time and fees`,
+                              },
+                          ]
+                        : []),
                     {
                         onClick: onOpenPeople,
                         iconOnly: true,

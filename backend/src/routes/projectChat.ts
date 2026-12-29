@@ -22,6 +22,7 @@ import {
     getUserModelSettings,
 } from "../lib/userSettings";
 import { checkProjectAccess } from "../lib/access";
+import { ksMatterPromptSection, matterForProject } from "../lib/ksLinks";
 import { safeErrorLog, safeErrorMessage } from "../lib/safeError";
 
 const PROJECT_SYSTEM_PROMPT_EXTRA = `PROJECT CONTEXT:
@@ -150,6 +151,15 @@ projectChatRouter.post("/", requireAuth, async (req, res) => {
     // knows which docs the user is highlighting *now*, distinct from
     // the broader project doc list.
     let systemPromptExtra = PROJECT_SYSTEM_PROMPT_EXTRA;
+    // K&S link: a project that is a Kendry & Slate matter's workspace tells
+    // the model which matter "this matter" is. Best-effort — a lookup failure
+    // must never stop the chat.
+    try {
+        const ksMatter = await matterForProject(userId, projectId);
+        if (ksMatter) systemPromptExtra += `\n\n${ksMatterPromptSection(ksMatter)}`;
+    } catch {
+        /* no K&S context this turn */
+    }
     if (attached_documents?.length) {
         const slugByDocumentId = new Map<string, string>();
         for (const [slug, info] of Object.entries(docIndex)) {

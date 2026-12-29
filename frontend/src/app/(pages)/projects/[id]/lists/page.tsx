@@ -37,6 +37,7 @@ import {
     ProjectSectionToolbar,
     useProjectWorkspace,
 } from "@/app/components/projects/ProjectWorkspace";
+import { KsTasksSection } from "@/app/components/projects/KsTasksSection";
 
 interface Props {
     params: Promise<{ id: string }>;
@@ -87,7 +88,7 @@ function dueBadge(item: ListItem): { text: string; cls: string } | null {
 
 export default function ProjectListsPage({ params }: Props) {
     use(params);
-    const { projectId, search } = useProjectWorkspace();
+    const { projectId, search, ksMatter, createChat } = useProjectWorkspace();
     const router = useRouter();
 
     const [items, setItems] = useState<ListItem[] | null>(null);
@@ -161,7 +162,7 @@ export default function ProjectListsPage({ params }: Props) {
                 title: draft.title.trim(),
                 due_at: draft.due ? new Date(draft.due).toISOString() : null,
             });
-            setItems((prev) => [...(prev ?? []), item]);
+            if (item) setItems((prev) => [...(prev ?? []), item]);
             setDrafts((d) => ({ ...d, [kind]: { title: "", due: "" } }));
         } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to add item");
@@ -232,10 +233,9 @@ export default function ProjectListsPage({ params }: Props) {
             <ProjectSectionToolbar />
             <div className="mx-auto w-full max-w-4xl px-4 pb-16 pt-4">
                 <p className="mb-4 text-sm text-gray-500">
-                    Own every task, fact, and deadline on this matter. Tasks can
-                    be handed to an agent (plan approval applies); deadline
-                    reminders go to the assignee 72 hours out. The assistant can
-                    read and update this list from project chat.
+                    {ksMatter
+                        ? "Tasks come from the matter in Kendry & Slate; deadlines and facts are kept here in Rose. Deadline reminders go to the assignee 72 hours out. The assistant can read and update both from project chat."
+                        : "Own every task, fact, and deadline on this matter. Tasks can be handed to an agent (plan approval applies); deadline reminders go to the assignee 72 hours out. The assistant can read and update this list from project chat."}
                 </p>
                 {error && (
                     <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
@@ -247,7 +247,22 @@ export default function ProjectListsPage({ params }: Props) {
                         <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
                     </div>
                 ) : (
-                    (["task", "deadline", "fact"] as ListItemKind[]).map(
+                    <>
+                    {ksMatter && (
+                        <KsTasksSection
+                            projectId={projectId}
+                            matter={ksMatter}
+                            search={search}
+                            canEdit={canEdit}
+                            legacyRoseTasks={(items ?? []).filter((i) => i.kind === "task")}
+                            onAskRose={(t) =>
+                                void createChat(
+                                    `About the task "${t.title}" (task_id ${t.id}) on this matter: `,
+                                )
+                            }
+                        />
+                    )}
+                    {((ksMatter ? ["deadline", "fact"] : ["task", "deadline", "fact"]) as ListItemKind[]).map(
                         (kind) => {
                             const group = filtered
                                 .filter((i) => i.kind === kind)
@@ -520,7 +535,8 @@ export default function ProjectListsPage({ params }: Props) {
                                 </section>
                             );
                         },
-                    )
+                    )}
+                    </>
                 )}
             </div>
         </>

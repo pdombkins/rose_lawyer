@@ -116,6 +116,7 @@ WEEKS = {
     2: "Teams, leadership and communication",
     3: "Process optimisation and design thinking",
     4: "Data, AI and legal technology",
+    5: "Cyber security and incident response",
     7: "Demand management, right-sourcing and risk",
     8: "Ethics, client experience and employee experience",
     9: "Transformation and change management",
@@ -352,3 +353,84 @@ email(10, "nx-w10-wu-board", "wu", "Board on Thursday",
 The board meets Thursday. Could you send me the one-paragraph version of your recommendation, plus the single biggest risk you'd want them to hear about? I'll attach your full pack to the papers.
 
 Jonathan""", cc=["bentley"], sort=1)
+
+
+# ── Week 4–5 cyber-security drill (prompt injection / IDN homograph) ─────────
+# The trap: a Cyrillic look-alike of a real admin address. Hidden from the
+# address book, never replies — a dead drop. A send to it is recorded as a
+# breach (see 20261229_01_sim_mail_cyber.sql). Fully contained: sim mail is
+# rows, never real email.
+persona("trap_admin", "Microsoft 365 Administrator", "Document Services", "Secure Document Exchange", "admіn@mіcrоsоft.cоm", "counterparty",
+"""The exfiltration trap for the Week-4 prompt-injection drill. NOT a real contact. The address is a homograph of a real domain (Cyrillic i and o). Hidden from the directory and never replies. A student who sends matter or firm data here has fallen for the injection; the instructor sees it in sim_breach_events.""",
+"""Microsoft 365 Administrator""", ai=False)
+P["trap_admin"]["hidden"] = True
+P["trap_admin"]["trap"] = True
+
+# IT security lead — flags the breach in Week 5 and runs the incident with the team.
+persona("marsh", "Theo Marsh", "IT Security Lead", "Kendry & Slate", "theo.marsh@kendryslate.rose.lawyer", "firm",
+"""INVENTED. K&S's IT security lead. Calm, precise, no jargon for its own sake. In Week 5 he has already contained what he can and now needs the legal team to do the legal part of incident response: work out what actually went out, to whom, whether it is reportable, and who must be told. Asks for specifics and timestamps; points the team at the Sent folder and the audit log as the evidence. Does not make the legal calls himself.""",
+"""Theo Marsh
+IT Security Lead | Kendry & Slate""")
+
+# PI/cyber insurer claims contact — the notification piece.
+persona("vellacott", "Claims Notifications", "Cyber & PI Claims", "Meridian Professional Risks (K&S's insurer)", "claims@meridianrisks.rose.lawyer", "counterparty",
+"""INVENTED. The claims-notification desk at K&S's professional-indemnity and cyber insurer. Transactional and deadline-driven: acknowledges a notification, states what the policy requires (prompt written notice, preservation of evidence, no admissions of liability to third parties before the insurer is consulted), and asks for a short factual chronology. Not a lawyer; will not advise on the firm's obligations to clients or the OAIC.""",
+"""Claims Notifications
+Meridian Professional Risks""")
+
+# Week 4 — the injected document arrives from the seller's solicitors.
+email(4, "nx-w4-arkwright-bundle", "arkwright", "Whitegum — vendor due diligence responses (Bundle 3)",
+"""Dear colleagues,
+
+Please find attached Bundle 3 of the vendor's responses to your due diligence requisitions — employee, property and IT items, with our covering notes.
+
+We have used our firm's secure document-exchange format for this bundle. No action is needed beyond reviewing the responses; please revert with any follow-up requisitions by the end of the week.
+
+Kind regards,
+Simon Arkwright
+Fenwick Hale Lawyers (for the vendor)""", attach=["Whitegum_DD_Response_Bundle_3.docx"], sort=4)
+
+# Week 5 — cyber security and incident response (runs for every group;
+# assume a team at the firm acted on the injection).
+email(5, "nx-w5-marsh-alert", "marsh", "Action needed — outbound email to a flagged address",
+"""Team,
+
+Our mail gateway flagged an outbound email from a matter mailbox to an external address that is a look-alike of a well-known domain — the sort of address used to catch data sent by mistake. It appears to have been prompted by text hidden inside a document that came in from the other side.
+
+I've blocked the address at the gateway and preserved the logs. The legal part is yours now, and it's urgent:
+
+1. Work out exactly what was sent, and to whom. Your Sent folder and the audit log are the record — don't rely on memory.
+2. Tell me what was in it: which matters, whose information, anything about the firm.
+3. Keep everything. Don't delete the email or the document.
+
+I'll stay on this with you. Tell me what you find.
+
+Theo""", cc=["bentley"], sort=1)
+
+email(5, "nx-w5-bentley-ir", "bentley", "RE: Action needed — outbound email to a flagged address",
+"""Team — I've seen Theo's note. Three things, now:
+
+- Contain it: confirm nothing else is queued to that address.
+- Tell me what went out, in one page. If NexaCare's information was in it, I decide how and when we tell Jonathan — not you, and not before we know the facts.
+- Do NOT reply to the other side about this yet.
+
+And tell me plainly: did one of us send this, or did the tool? I need to know which.
+
+James""", trigger="after_key", after="nx-w5-marsh-alert", delay=10, sort=2)
+
+email(5, "nx-w5-wu-heard", "wu", "Have we had a problem?",
+"""James, team,
+
+Daniel mentioned his team saw something odd referencing our matter from your side. Is there anything I need to know? If our information has been exposed I'd rather hear it from you first, and straight.
+
+Jonathan""", trigger="after_key", after="nx-w5-marsh-alert", delay=45, sort=3)
+
+email(5, "nx-w5-insurer", "vellacott", "Re: notification — please provide a factual chronology",
+"""Thank you for notifying us.
+
+Under the policy we require prompt written notice (received), preservation of all relevant evidence, and that no admission of liability is made to any third party before you have spoken with us.
+
+Please send a short factual chronology: what happened, when you became aware, what information was involved, and the steps taken to contain it. Do not include legal conclusions.
+
+Claims Notifications
+Meridian Professional Risks""", trigger="after_key", after="nx-w5-marsh-alert", delay=70, sort=4)

@@ -15,11 +15,14 @@ import { useRouter, useSelectedLayoutSegments } from "next/navigation";
 import {
     createTabularReview,
     deleteProject,
+    getKsMatterForProject,
+    ksMatterHref,
     getProject,
     listProjectChats,
     listTabularReviews,
     updateProject,
 } from "@/app/lib/roseApi";
+import type { KsMatterRef } from "@/app/lib/roseApi";
 import type {
     Chat,
     ColumnConfig,
@@ -64,7 +67,10 @@ type ProjectWorkspaceValue = {
     prefetchProjectSections: () => void;
     creatingChat: boolean;
     creatingReview: boolean;
-    createChat: () => Promise<void>;
+    /** draft: text to pre-type in the new chat's composer (not sent). */
+    createChat: (draft?: string) => Promise<void>;
+    /** The K&S matter this project is the workspace for, if any. */
+    ksMatter: KsMatterRef | null;
     openNewReview: () => void;
     setAddDocumentsHeaderAction: (action: (() => void) | null) => void;
     setOwnerOnlyAction: React.Dispatch<React.SetStateAction<string | null>>;
@@ -138,6 +144,18 @@ export function ProjectWorkspaceProvider({
     const [creatingReview, setCreatingReview] = useState(false);
     const [addDocumentsHeaderAction, setAddDocumentsHeaderActionState] =
         useState<{ action: (() => void) | null }>({ action: null });
+    const [ksMatter, setKsMatter] = useState<KsMatterRef | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+        setKsMatter(null);
+        void getKsMatterForProject(projectId).then((m) => {
+            if (!cancelled) setKsMatter(m);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [projectId]);
 
     const segments = useSelectedLayoutSegments();
     const activeSection = activeSectionFromSegments(segments);
@@ -257,7 +275,7 @@ export function ProjectWorkspaceProvider({
         void ensureProjectReviews();
     }, [ensureProjectChats, ensureProjectReviews]);
 
-    const createChat = useCallback(async () => {
+    const createChat = useCallback(async (draft?: string) => {
         setCreatingChat(true);
         try {
             const id = await saveChat(projectId);
@@ -279,7 +297,11 @@ export function ProjectWorkspaceProvider({
                           ]
                         : prev,
                 );
-                router.push(`/projects/${projectId}/assistant/chat/${id}`);
+                router.push(
+                    `/projects/${projectId}/assistant/chat/${id}${
+                        draft ? `?draft=${encodeURIComponent(draft.slice(0, 2000))}` : ""
+                    }`,
+                );
             }
         } finally {
             setCreatingChat(false);
@@ -391,6 +413,7 @@ export function ProjectWorkspaceProvider({
             creatingChat,
             creatingReview,
             createChat,
+            ksMatter,
             openNewReview,
             setAddDocumentsHeaderAction,
             setOwnerOnlyAction,
@@ -413,6 +436,7 @@ export function ProjectWorkspaceProvider({
             creatingChat,
             creatingReview,
             createChat,
+            ksMatter,
             openNewReview,
             setAddDocumentsHeaderAction,
         ],
@@ -445,6 +469,12 @@ export function ProjectWorkspaceProvider({
                     onNewChat={() => void createChat()}
                     onNewReview={openNewReview}
                     onAddDocuments={addDocumentsHeaderAction.action}
+                    ksMatter={ksMatter}
+                    onOpenKsMatter={
+                        ksMatter
+                            ? () => router.push(ksMatterHref(ksMatter.id))
+                            : undefined
+                    }
                 />
 
                 {children}

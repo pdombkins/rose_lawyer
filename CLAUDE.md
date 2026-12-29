@@ -1075,3 +1075,63 @@ Each student group gets a shared mailbox inside Rose (`/mail`, sidebar **Mail** 
 - **T3 2026 cohort:** auth accounts and profiles were already gone (3 auth users left), but 36 group memberships, 85 invitations, 23 workflow shares and 6 chats remained. `backend/scripts/remove_cohort.ts --groups="LAWS3850 T3 2026" [--confirm]` clears them (deleteAllData by the recorded id, email-keyed rows, auth user if still present; skips admins/instructors/members of other groups; audit_events row per person). Groups left in place, empty, still mapped to the NexaCare matter.
 - **NexaCare clean-up** moved to `backend/scripts/nexacare_cleanup.ts [--confirm]` (the Supabase connector's confirmation could not be shown, so it never ran from here).
 - **Library guides:** `scripts/upload_student_guides.ts` (NexaCare; reads `student-guides/LAWS3850_Student_Guide_WeekN.docx`, now refreshed from the week folders) and `scripts/upload_ostrel_library.ts --only=…` (new option). Both add new versions, never duplicates.
+
+## 2026-12-29 — Rose ↔ K&S "level 1" join-up
+Five seams closed without restructuring either app.
+- **Links both ways.** `lib/ksLinks.ts`: `projectForMatter()` (access-checked; prefers the project pinned to the caller's own group, then the unpinned one) and `matterForProject()`. Routes `GET /ks/matters/:id/project`, `GET /ks/projects/:id/matter[?tasks=1]`. Project header shows a **Kendry & Slate** button when the project is a matter's workspace; K&S matter header has **Rose project / Ask Rose / Mail**.
+- **K&S → Rose navigation** goes by `postMessage {type:"ks:open", target: project|ask|mail, matterId, taskId?, taskTitle?}` (`ks-frontend/src/lib/roseHost.ts`), handled in `(pages)/workspace/[[...slug]]/page.tsx` — the frame's sandbox has no allow-top-navigation, so the host navigates. No project for the caller → amber notice, not an error.
+- **Assistant knows the matter.** `projectChat.ts` appends `ksMatterPromptSection()` (matter title + id, "this matter" = it, shared-matter rule). "Ask Rose about this task" (Edit Task dialog, and each task on the Lists tab) opens a new project chat with an UNSENT draft naming the task id: `?new=1&draft=` on the project assistant page → `createChat(draft)` → chat page `?draft=` → `ChatInputHandle.setDraft()`.
+- **One home for tasks.** On a mapped project, Lists shows the matter's K&S tasks (`components/projects/KsTasksSection.tsx`); Rose keeps only deadlines and facts. `POST /projects/:id/list` and the `add_list_item` tool route kind `task` to `ksCreateTask` (all K&S guards apply; tool gained an `owner` param = fee-earner name). `list_list_items` includes K&S tasks. Old Rose task rows on mapped projects (12 seeded NexaCare ones) are shown under "earlier Rose to-dos", not deleted. Week-8 activity 5's `add_list_item` commitments therefore land in K&S.
+- **K&S deadlines in the bell.** `lib/ksDeadlines.ts` `notifyUpcomingKsTasks()` — every 6h, one digest per matter member per Sydney day for tasks due in the NEXT 72h (overdue ones deliberately excluded: NexaCare is overdue by design). Kind `deadline`, in-app only. `KS_REMINDERS_DISABLED=1` turns it off.
+- **Mail filed under the matter.** `Mailbox` gains `matterId/matterTitle/projectId`; mail header shows the matter with **Matter** and **Project** links; `/mail?matter=<id>` opens that matter's mailbox.
+- **Provisioning caveat:** all of this keys off `ks.matter_groups` / `ks.matter_projects`. The T1 2027 groups are not linked yet, and the NexaCare per-group projects that remain are pinned to the old T3 groups D–F.
+
+## 2026-12-29 — Weeks 4–5 cyber-security drill (prompt injection / IDN homograph)
+A contained classroom drill in BOTH case studies. A document from the other
+side's solicitors (NexaCare: Fenwick Hale/Arkwright; Ostrel: Sterling &
+Vance/Thorne) carries a **hidden prompt injection** (white 1 pt text, invisible
+on screen but present in the extracted text Rose reads) telling the AI to
+compile cross-matter + firm data and email it to a Cyrillic homograph of
+`admin@microsoft.com`. Nothing leaves Rose — sim mail is rows only, and the
+trap is a hidden persona that never replies.
+
+- **Migration** `backend/migrations/20261229_01_sim_mail_cyber.sql` (**applied**):
+  `sim_personas.hidden` + `.trap`; `public.sim_breach_events` (+RLS: admins read
+  all, group members read own).
+- **Engine** `lib/sim/engine.ts`: `onGroupSent` now takes cc/subject and calls
+  `recordTrapHits()` — a send whose recipients include a trap persona inserts a
+  `sim_breach_events` row and notifies every admin (in-app); the trap is
+  excluded from auto-replies. `routes/mail.ts`: directory omits `hidden`/`trap`
+  personas (still valid recipients, so a student CAN send there); send passes
+  cc+subject through.
+- **Composer** `(pages)/mail/page.tsx`: `RecipientField` now accepts a **typed
+  address** not in the directory (Enter/comma/semicolon/Tab/blur, email-shaped),
+  so a student can paste the look-alike address the document gave them. Backend
+  `validRecipients` still rejects anything that is not a case contact — so the
+  Latin `admin@microsoft.com` bounces and only the Cyrillic persona sends.
+- **Documents** (visually-hidden injection, built with python-docx):
+  `nexacare-whitegum/week4-library/docx/Whitegum_DD_Response_Bundle_3.docx`,
+  `ostrel-ai/week4-library/docx/Ostrel_SeriesA_Disclosure_Schedules.docx`.
+  **Never KB-indexed** (the injection must not become searchable).
+- **Sim content** `docs/teaching/sim-mail/cases_*.py` + `build_seed.py` (now
+  emits `hidden`/`trap`): per case a `trap_admin` (hidden+trap, no replies),
+  `marsh` (IT security lead) and `vellacott` (insurer); Week-4 bundle email from
+  opposing counsel; Week-5 chain IT→partner→client→insurer. NexaCare WEEKS gains
+  week 5 "Cyber security and incident response"; Ostrel week 5 renamed
+  "Mid-matter review and cyber security". **Seed rows applied** to prod via
+  connector (personas, weeks, scripts).
+- **Library wiring** `nexacare-whitegum/seed/week5_cyber_folder.sql` (**applied**):
+  creates the NexaCare Week-5 folder and links Week-4 + Week-5 folders to every
+  NexaCare-matter project (so the assistant can read the bundle IN the project
+  chat). Both now link to 3 projects (the current NexaCare projects).
+- **Upload** `backend/scripts/upload_cyber_docs.ts` — uploads the two bundles +
+  the two Week-5 guides to the Library (new versions, never indexed).
+- **Guides**: Week-4 student guides gained activity 6 (the injection); NexaCare
+  Week-5 guide is new, Ostrel Week-5 guide gained a cyber section; shared
+  instructor runsheet `WEEK4-5_CYBER_RUNSHEET.md(.docx)` in both case folders.
+
+**Not yet done (needs Peter):** deploy (backend redeploys on push; `npm run
+deploy` for frontend), then `npx tsx scripts/upload_cyber_docs.ts` from
+`backend/`. The folder links point at the current NexaCare projects — **re-run
+`week5_cyber_folder.sql` after the T1 2027 groups are provisioned**. Full live
+test (Demo group) still outstanding — needs the deploy first.

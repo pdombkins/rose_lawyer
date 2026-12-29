@@ -215,6 +215,10 @@ export default function ProjectAssistantChatPage({ params }: Props) {
     // F3 — ?side=<chatId>: a second chat from this project beside this one.
     const searchParams = useSearchParams();
     const sideId = searchParams.get("side");
+    // ?draft=… — text pre-typed in the composer (from "Ask Rose" in K&S).
+    // Applied once, never sent automatically: the user reads it first.
+    const draftParam = searchParams.get("draft");
+    const draftApplied = useRef(false);
     const [sideWidth, setSideWidth] = useState(CHAT_DEFAULT);
     const setSide = (id: string | null) =>
         router.replace(
@@ -286,6 +290,17 @@ export default function ProjectAssistantChatPage({ params }: Props) {
             ? initialMessages[0]
             : null,
     );
+
+    useEffect(() => {
+        if (!draftParam || draftApplied.current) return;
+        const t = window.setTimeout(() => {
+            if (draftApplied.current || !chatInputRef.current) return;
+            draftApplied.current = true;
+            chatInputRef.current.setDraft(draftParam);
+            router.replace(`/projects/${projectId}/assistant/chat/${chatId}`);
+        }, 150);
+        return () => window.clearTimeout(t);
+    });
 
     const hasLoaded = useRef(false);
     const hasAutoSent = useRef(false);

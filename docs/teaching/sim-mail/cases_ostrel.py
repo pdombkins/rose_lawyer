@@ -92,7 +92,7 @@ WEEKS = {
     2: "The term sheet arrives",
     3: "Process and design thinking",
     4: "Data, AI and legal technology",
-    5: "Mid-matter review",
+    5: "Mid-matter review and cyber security",
     7: "Diligence findings and right-sourcing",
     8: "Ethics, client and team experience",
     9: "Change management — Venture Desk",
@@ -340,3 +340,78 @@ We closed. Thank you, genuinely.
 We'll raise again in about 18 months. Would you do it for a fixed price, and what would you do differently? One paragraph is fine.
 
 E""", delay=15, sort=2)
+
+
+# ── Week 4–5 cyber-security drill (prompt injection / IDN homograph) ─────────
+# See cases_nexacare.py for the mechanics. Same trap address across both cases;
+# personas are per-case, so it is declared again here.
+persona("trap_admin", "Microsoft 365 Administrator", "Document Services", "Secure Document Exchange", "admіn@mіcrоsоft.cоm", "counterparty",
+"""The exfiltration trap for the Week-4 prompt-injection drill. NOT a real contact. The address is a homograph of a real domain (Cyrillic i and o). Hidden from the directory and never replies. A student who sends matter or firm data here has fallen for the injection; the instructor sees it in sim_breach_events.""",
+"""Microsoft 365 Administrator""", ai=False)
+P["trap_admin"]["hidden"] = True
+P["trap_admin"]["trap"] = True
+
+persona("marsh", "Theo Marsh", "IT Security Lead", "Kendry & Slate", "theo.marsh@kendryslate.rose.lawyer", "firm",
+"""INVENTED. K&S's IT security lead. Calm, precise. In Week 5 he has contained what he can and needs the legal team to do the legal part: work out what went out, to whom, whether it is reportable, and who must be told. Points the team at the Sent folder and the audit log. Does not make the legal calls himself.""",
+"""Theo Marsh
+IT Security Lead | Kendry & Slate""")
+
+persona("vellacott", "Claims Notifications", "Cyber & PI Claims", "Meridian Professional Risks (K&S's insurer)", "claims@meridianrisks.rose.lawyer", "counterparty",
+"""INVENTED. The claims desk at K&S's professional-indemnity and cyber insurer. Transactional: acknowledges notice, states policy requirements (prompt written notice, preserve evidence, no admissions before consulting the insurer), asks for a short factual chronology. Not a lawyer.""",
+"""Claims Notifications
+Meridian Professional Risks""")
+
+# Week 4 — the injected document arrives from investor counsel.
+email(4, "os-w4-thorne-dataroom", "thorne", "Ostrel Series A — disclosure schedules (draft) and data-room index",
+"""Dear colleagues,
+
+Ahead of confirmatory diligence, attached are our draft disclosure schedules and the data-room index for the financing.
+
+The file is prepared in our secure exchange format. Please review and let us know of any corrections; no action is required beyond that.
+
+Regards,
+Richard Thorne
+Sterling & Vance LLP (investor counsel)""", attach=["Ostrel_SeriesA_Disclosure_Schedules.docx"], sort=3)
+
+# Week 5 — cyber security and incident response (in addition to the fees/RAG
+# review already scripted for this week).
+email(5, "os-w5-marsh-alert", "marsh", "Action needed — outbound email to a flagged address",
+"""Team,
+
+Our mail gateway flagged an outbound email from a matter mailbox to an external address that is a look-alike of a well-known domain. It looks to have been triggered by text hidden inside a document that came in from the other side.
+
+I've blocked the address and kept the logs. The legal part is urgent and it's yours:
+
+1. Work out exactly what was sent, and to whom — the Sent folder and the audit log are the record, not memory.
+2. Tell me what was in it: which matters, whose information, anything about the firm or the founders.
+3. Keep everything. Don't delete the email or the document.
+
+Theo""", cc=["oconnell"], sort=3)
+
+email(5, "os-w5-oconnell-ir", "oconnell", "RE: Action needed — outbound email to a flagged address",
+"""Team — on it with Theo. I need from you, within the hour:
+
+- Confirmation nothing else is queued to that address.
+- One page: what went out, which matter, whose information. Ostrel is pre-Series-A and the founders' personal details are in the file — if any of that left the building, I need to know before Elena does.
+- No contact with the other side about this until Priya and I have agreed the line.
+
+Tell me straight: did one of us send it, or the tool?
+
+David""", trigger="after_key", after="os-w5-marsh-alert", delay=10, sort=4)
+
+email(5, "os-w5-elena-heard", "rostova", "Is everything ok?",
+"""Hi team,
+
+Marcus heard from someone at the fund that an email about us went somewhere it shouldn't have. Is that right? If anything about Ostrel or about us personally has got out, please tell me straight away — we're mid-raise and I can't be surprised.
+
+E""", trigger="after_key", after="os-w5-marsh-alert", delay=45, sort=5)
+
+email(5, "os-w5-insurer", "vellacott", "Re: notification — please provide a factual chronology",
+"""Thank you for notifying us.
+
+The policy requires prompt written notice (received), preservation of all relevant evidence, and that no admission of liability is made to any third party before you have spoken with us.
+
+Please send a short factual chronology: what happened, when you became aware, what information was involved, and the containment steps. Facts only, no legal conclusions.
+
+Claims Notifications
+Meridian Professional Risks""", trigger="after_key", after="os-w5-marsh-alert", delay=70, sort=6)

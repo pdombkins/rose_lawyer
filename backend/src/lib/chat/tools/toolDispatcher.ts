@@ -1,4 +1,5 @@
 import { MAIL_TOOL_NAMES } from "./mailTools";
+import { createMatterTaskForProject, matterForProject } from "../../ksLinks";
 import { runMailTool } from "../../sim/assistant";
 import {
   getCourtlistenerCases,
@@ -904,15 +905,29 @@ export async function runToolCalls(
           const items = (await listItemsForProject(db, projectId)).filter(
             (i) => !kindFilter || i.kind === kindFilter,
           );
+          const ksMatter =
+            !kindFilter || kindFilter === "task"
+              ? await matterForProject(userId, projectId)
+              : null;
+          const ksTaskLines = ksMatter
+            ? (await ksListTasks(userId, { matter_id: ksMatter.id })).map(
+                (t) =>
+                  `- [task · Kendry & Slate] (${t.status}) ${t.title}${t.due_date ? ` — due ${String(t.due_date).slice(0, 10)}` : ""}${t.assignee ? ` — ${t.assignee}` : ""} (task_id ${t.id})`,
+              )
+            : [];
+          const ksNote = ksMatter
+            ? `\n\nTasks for this project live on the K&S matter "${ksMatter.title}" (matter_id ${ksMatter.id}); change them with ks_update_task, not update_list_item_status.`
+            : "";
           content =
-            items.length === 0
+            items.length === 0 && ksTaskLines.length === 0
               ? "No list items on this matter yet."
-              : items
-                  .map(
+              : [
+                  ...ksTaskLines,
+                  ...items.map(
                     (i) =>
                       `- [${i.kind}] (${i.status}) ${i.title}${i.due_at ? ` — due ${i.due_at.slice(0, 10)}` : ""}${i.citation ? ` — ${i.citation}` : ""} (id ${i.id})`,
-                  )
-                  .join("\n");
+                  ),
+                ].join("\n") + ksNote;
         } catch (err) {
           content = `LISTS: failed — ${(err as Error).message}`;
         }
@@ -930,6 +945,20 @@ export async function runToolCalls(
               throw new Error("due_at is not a valid ISO date");
             dueAt = d.toISOString();
           }
+          // One home for tasks: on a K&S matter's project a task goes to
+          // Kendry & Slate, not to a Rose list row (lib/ksLinks.ts).
+          const ksTask =
+            kind === "task"
+              ? await createMatterTaskForProject(userId, projectId, {
+                  title,
+                  detail: typeof args.detail === "string" ? args.detail : null,
+                  dueAt,
+                  ownerName: typeof args.owner === "string" ? args.owner : null,
+                })
+              : null;
+          if (ksTask) {
+            content = `${ksTask.confirmation}\nThis project is the K&S matter "${ksTask.matter.title}", so the task was created in Kendry & Slate, where the matter's tasks live: [Open the matter in Kendry & Slate](${ksTask.link}).`;
+          } else {
           const item = await createListItem(db, {
             projectId,
             createdBy: userId,
@@ -941,6 +970,7 @@ export async function runToolCalls(
               typeof args.citation === "string" ? args.citation : null,
           });
           content = `Added ${kind} "${item.title}" to the matter list (id ${item.id}${dueAt ? `, due ${dueAt.slice(0, 10)}` : ""}).`;
+          }
         } catch (err) {
           content = `LISTS: could not add item — ${(err as Error).message}`;
         }

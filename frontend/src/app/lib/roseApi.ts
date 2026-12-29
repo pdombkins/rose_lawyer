@@ -2311,7 +2311,7 @@ export async function createProjectListItem(
         document_id?: string | null;
         citation?: string | null;
     },
-): Promise<{ item: ListItem }> {
+): Promise<{ item?: ListItem; ks_task?: { id: string; link: string } }> {
     return apiRequest(`/projects/${projectId}/list`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2969,6 +2969,10 @@ export type MailMailbox = {
     address: string;
     displayName: string;
     unread: number;
+    /** The K&S matter this mailbox belongs to, and the group's Rose project. */
+    matterId?: string;
+    matterTitle?: string;
+    projectId?: string | null;
 };
 
 export type MailFolder = "inbox" | "sent" | "drafts" | "flagged";
@@ -3085,4 +3089,62 @@ export async function adminGetSimulation(): Promise<{ cases: SimCaseStatus[] }> 
 }
 export async function adminSimulationAction(caseId: string, week: number, action: "commence" | "pause" | "reset"): Promise<{ ok: boolean; groups?: number; queued?: number; release?: SimRelease | null }> {
     return apiRequest(`/admin/simulation/${caseId}/weeks/${week}/${action}`, { method: "POST" });
+}
+
+// ---------------------------------------------------------------------------
+// Rose ↔ Kendry & Slate links (29 Dec 2026)
+// ---------------------------------------------------------------------------
+
+export type KsMatterRef = { id: string; title: string; shared_teaching: boolean };
+
+export type KsTaskRow = {
+    id: string;
+    title: string;
+    status: string;
+    priority: string | null;
+    phase: string | null;
+    workstream: string | null;
+    assignee: string | null;
+    assignee_role: string | null;
+    due_date: string | null;
+    estimated_total_hours: number;
+    actual_hours: number;
+};
+
+/** K&S path for a matter inside Rose's shell. */
+export function ksMatterHref(matterId: string): string {
+    return `/workspace/dashboard/matter/${matterId}`;
+}
+
+/** The K&S matter a Rose project belongs to, or null if it is not one. */
+export async function getKsMatterForProject(
+    projectId: string,
+): Promise<KsMatterRef | null> {
+    try {
+        const r = await apiRequest<{ matter: KsMatterRef }>(`/ks/projects/${projectId}/matter`);
+        return r.matter;
+    } catch {
+        return null;
+    }
+}
+
+export async function getKsMatterTasksForProject(
+    projectId: string,
+): Promise<{ matter: KsMatterRef; tasks: KsTaskRow[] } | null> {
+    try {
+        return await apiRequest(`/ks/projects/${projectId}/matter?tasks=1`);
+    } catch {
+        return null;
+    }
+}
+
+/** The caller's Rose project for a K&S matter (their group's for NexaCare). */
+export async function getProjectForKsMatter(
+    matterId: string,
+): Promise<{ project_id: string; project_name: string } | null> {
+    try {
+        return await apiRequest(`/ks/matters/${matterId}/project`);
+    } catch {
+        return null;
+    }
 }

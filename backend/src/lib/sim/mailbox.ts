@@ -27,6 +27,10 @@ export type Mailbox = {
   caseTitle: string;
   address: string;
   displayName: string;
+  /** The K&S matter this mailbox belongs to, and the group's Rose project for it. */
+  matterId: string;
+  matterTitle: string;
+  projectId: string | null;
 };
 
 /** "LAWS3850 T3 2026 - Group A" → "group-a". */
@@ -70,6 +74,18 @@ async function mailboxesFor(db: Db, groupIds: string[] | null): Promise<Mailbox[
     .select("id, name")
     .in("id", [...new Set(pairs.map((p) => p.group_id))]);
   const nameById = new Map(((groups ?? []) as { id: string; name: string }[]).map((g) => [g.id, g.name]));
+  const matterIdsInPlay = [...new Set(pairs.map((p) => p.matter_id))];
+  const [{ data: matterRows }, { data: projectLinks }] = await Promise.all([
+    db.schema("ks").from("matters").select("id, title").in("id", matterIdsInPlay),
+    db.schema("ks").from("matter_projects").select("matter_id, project_id, group_id").in("matter_id", matterIdsInPlay),
+  ]);
+  const matterTitleById = new Map(((matterRows ?? []) as { id: string; title: string }[]).map((m) => [m.id, m.title]));
+  const projLinks = (projectLinks ?? []) as { matter_id: string; project_id: string; group_id: string | null }[];
+  // The group's own project for the matter, else the matter's shared one.
+  const projectFor = (matterId: string, groupId: string) =>
+    projLinks.find((l) => l.matter_id === matterId && l.group_id === groupId)?.project_id ??
+    projLinks.find((l) => l.matter_id === matterId && !l.group_id)?.project_id ??
+    null;
   return pairs
     .map((p) => {
       const c = matterToCase.get(p.matter_id)!;
@@ -83,6 +99,9 @@ async function mailboxesFor(db: Db, groupIds: string[] | null): Promise<Mailbox[
         caseTitle: c.title,
         address: `${local}@${c.firm_domain}`,
         displayName: `Kendry & Slate — ${label}`,
+        matterId: p.matter_id,
+        matterTitle: matterTitleById.get(p.matter_id) ?? c.title,
+        projectId: projectFor(p.matter_id, p.group_id),
       };
     })
     .sort((a, b) => a.caseTitle.localeCompare(b.caseTitle) || a.groupName.localeCompare(b.groupName));

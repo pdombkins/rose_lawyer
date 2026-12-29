@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { deleteChat, renameChat } from "@/app/lib/roseApi";
@@ -78,6 +78,14 @@ export default function ProjectAssistantPage({ params }: Props) {
     useEffect(() => {
         void ensureProjectChats();
     }, [ensureProjectChats]);
+
+    // ?new=1[&draft=…] — open a fresh chat (from "Ask Rose" in K&S).
+    const startedFromLink = useRef(false);
+    useEffect(() => {
+        if (searchParams.get("new") !== "1" || startedFromLink.current) return;
+        startedFromLink.current = true;
+        void workspace.createChat(searchParams.get("draft") ?? undefined);
+    }, [searchParams, workspace]);
 
     const q = search.toLowerCase();
     const filteredChats = q
