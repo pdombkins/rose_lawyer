@@ -29,9 +29,12 @@ const FOLDERS: [string, string][] = [
   ["ostrel", "Ostrel — Instructor materials (guides, runsheets, answer keys)"],
   ["nexacare", "NexaCare — Instructor materials (guides, runsheets, answer keys)"],
   // Visual collateral releases to students per the relevant week (like the rest
-  // of the case materials); personas are reference, available from Week 1.
-  ["ostrel_personas", "Ostrel — Personas (cast reference)"],
+  // of the case materials). Personas & profiles introduced Week 1 (stakeholders),
+  // used Week 2 (teams/leadership). Process map = Week 3. RACI = Week 2
+  // (same task sequence as the Week-1 matter plan / Gantt).
+  ["ostrel_personas", "Ostrel — Personas & profiles"],
   ["ostrel_process", "Ostrel — Week 3 — Process & design thinking"],
+  ["ostrel_raci", "Ostrel — Week 2 — Teams, leadership & communication"],
 ];
 
 const MIME: Record<string, string> = {
