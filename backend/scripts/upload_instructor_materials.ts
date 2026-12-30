@@ -28,7 +28,14 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 const FOLDERS: [string, string][] = [
   ["ostrel", "Ostrel — Instructor materials (guides, runsheets, answer keys)"],
   ["nexacare", "NexaCare — Instructor materials (guides, runsheets, answer keys)"],
+  ["ostrel_visual", "Ostrel — Visual collateral (personas, process maps, operating model)"],
 ];
+
+const MIME: Record<string, string> = {
+  docx: DOCX,
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  pdf: "application/pdf",
+};
 
 function requireEnv(): void {
   const missing = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "R2_ENDPOINT_URL", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"].filter(
@@ -63,6 +70,8 @@ async function existingDoc(fid: string, filename: string): Promise<string | null
 }
 
 async function putDoc(absPath: string, folderName: string, filename: string): Promise<void> {
+  const ext = (filename.split(".").pop() || "docx").toLowerCase();
+  const mime = MIME[ext] ?? DOCX;
   const bytes = await readFile(absPath);
   const fid = await folderId(folderName);
   let docId = await existingDoc(fid, filename);
@@ -77,7 +86,7 @@ async function putDoc(absPath: string, folderName: string, filename: string): Pr
     docId = data.id as string;
   }
   const key = storageKey(OWNER, docId, filename);
-  await uploadFile(key, ab(bytes), DOCX);
+  await uploadFile(key, ab(bytes), mime);
   const { data: last } = await db()
     .from("document_versions")
     .select("version_number")
@@ -95,7 +104,7 @@ async function putDoc(absPath: string, folderName: string, filename: string): Pr
       source: isNew ? "upload" : "user_upload",
       version_number: versionNumber,
       filename,
-      file_type: "docx",
+      file_type: ext,
       size_bytes: bytes.byteLength,
       page_count: null,
     })
@@ -115,7 +124,7 @@ async function main(): Promise<void> {
   let n = 0;
   for (const [dir, folderName] of FOLDERS) {
     const srcDir = resolve(ROOT, dir);
-    const files = (await readdir(srcDir)).filter((f) => f.toLowerCase().endsWith(".docx"));
+    const files = (await readdir(srcDir)).filter((f) => /\.(docx|pptx|pdf)$/i.test(f));
     console.log(`${folderName}  (${files.length} files)`);
     for (const f of files) {
       await putDoc(resolve(srcDir, f), folderName, f);
