@@ -32,7 +32,6 @@ const FOLDERS: [string, string][] = [
   // of the case materials); personas are reference, available from Week 1.
   ["ostrel_personas", "Ostrel — Personas (cast reference)"],
   ["ostrel_process", "Ostrel — Week 3 — Process & design thinking"],
-  ["ostrel_opmodel", "Ostrel — Week 7 — Demand management & right-sourcing"],
 ];
 
 const MIME: Record<string, string> = {
