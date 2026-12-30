@@ -64,20 +64,11 @@ export default function AdminScorecardPage() {
         if (week) void load(week);
     }, [week, load]);
 
-    const recompute = async () => {
+    const assess = async () => {
         if (!week) return;
-        setBusy("recompute");
+        setBusy("assess");
         try {
             await scorecardRecompute(CASE, week);
-            await load(week);
-        } finally {
-            setBusy(null);
-        }
-    };
-    const gradeWeek = async () => {
-        if (!week) return;
-        setBusy("grade");
-        try {
             await scorecardGrade({ case_id: CASE, week });
             await load(week);
         } finally {
@@ -103,18 +94,13 @@ export default function AdminScorecardPage() {
                 </div>
                 <div className="flex items-center gap-2">
                     <button
-                        onClick={recompute}
+                        onClick={assess}
                         disabled={busy !== null || !week}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-md border border-sky-300 bg-sky-50 px-3.5 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-100 disabled:opacity-50"
+                        title="Score telemetry and AI-grade uploaded evidence for this week"
                     >
-                        <RefreshCw className={`h-4 w-4 ${busy === "recompute" ? "animate-spin" : ""}`} /> Recompute
-                    </button>
-                    <button
-                        onClick={gradeWeek}
-                        disabled={busy !== null || !week}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-sky-300 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
-                    >
-                        <Sparkles className={`h-4 w-4 ${busy === "grade" ? "animate-pulse" : ""}`} /> AI-grade evidence
+                        <Sparkles className={`h-4 w-4 ${busy === "assess" ? "animate-pulse" : ""}`} />
+                        {busy === "assess" ? "Assessing\u2026" : "Assess"}
                     </button>
                     <button
                         onClick={() => setPresent((p) => !p)}
