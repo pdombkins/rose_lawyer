@@ -28,7 +28,11 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 const FOLDERS: [string, string][] = [
   ["ostrel", "Ostrel — Instructor materials (guides, runsheets, answer keys)"],
   ["nexacare", "NexaCare — Instructor materials (guides, runsheets, answer keys)"],
-  ["ostrel_visual", "Ostrel — Visual collateral (personas, process maps, operating model)"],
+  // Visual collateral releases to students per the relevant week (like the rest
+  // of the case materials); personas are reference, available from Week 1.
+  ["ostrel_personas", "Ostrel — Personas (cast reference)"],
+  ["ostrel_process", "Ostrel — Week 3 — Process & design thinking"],
+  ["ostrel_opmodel", "Ostrel — Week 7 — Demand management & right-sourcing"],
 ];
 
 const MIME: Record<string, string> = {
