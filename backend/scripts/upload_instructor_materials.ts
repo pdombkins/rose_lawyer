@@ -35,6 +35,10 @@ const FOLDERS: [string, string][] = [
   ["ostrel_personas", "Ostrel — Personas & profiles"],
   ["ostrel_process", "Ostrel — Week 3 — Process & design thinking"],
   ["ostrel_raci", "Ostrel — Week 2 — Teams, leadership & communication"],
+  // Ostrel AI course guides (Class & Reading Guide + Course Assessment Outline) —
+  // these reference the Ostrel AI case study, so Ostrel-only (linked to the Ostrel
+  // instructor project; NOT shared with NexaCare).
+  ["course_guides", "Ostrel AI — Course guides"],
 ];
 
 const MIME: Record<string, string> = {
@@ -128,7 +132,9 @@ async function main(): Promise<void> {
   requireEnv();
   console.log(`Uploading instructor-only materials from ${ROOT}\n`);
   let n = 0;
+  const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
   for (const [dir, folderName] of FOLDERS) {
+    if (only.length && !only.includes(dir)) continue;
     const srcDir = resolve(ROOT, dir);
     const files = (await readdir(srcDir)).filter((f) => /\.(docx|pptx|pdf)$/i.test(f));
     console.log(`${folderName}  (${files.length} files)`);
